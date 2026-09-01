@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Счётчик повторов</string>
+    <string name="squats_format">Приседания: %1$d</string>
+    <string name="raises_format">Подъёмы колена: %1$d</string>
+    <string name="reset">Сброс</string>
+    <string name="switch_camera">Камера</string>
+    <string name="status_no_pose">нет позы</string>
+    <string name="status_leg_hidden">нога не видна</string>
+    <string name="camera_denied">Без разрешения на камеру приложение работать не будет</string>
+    <string name="camera_error">Не удалось запустить камеру</string>
+</resources>
