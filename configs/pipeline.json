@@ -1,0 +1,19 @@
+{
+  "format_version": 1,
+  "filter": {
+    "type": "one_euro",
+    "min_cutoff_hz": 1.2,
+    "beta": 0.05,
+    "derivative_cutoff_hz": 1.0,
+    "reset_after_lost_ms": 500
+  },
+  "angles": {
+    "units": "deg",
+    "space": "pixel"
+  },
+  "prompt_policy": {
+    "max_active": 1,
+    "tts_cooldown_ms": 4000,
+    "priority": ["tracking", "technique", "phase"]
+  }
+}
