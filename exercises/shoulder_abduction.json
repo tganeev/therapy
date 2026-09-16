@@ -1,0 +1,104 @@
+{
+  "format_version": 1,
+  "id": "shoulder_abduction",
+  "title": "Отведение плеча",
+  "version": "0.1.0",
+  "notes": "Черновик порогов (неделя 4). Правая рука; левосторонний вариант — зеркальная замена имён точек. Ракурс фронтальный: отведение видно во фронтальной плоскости. Угол плечо-корпус — между линией бедро-плечо и плечо-локоть; свободно висящей руке соответствует ~5-10 градусов. Правило наклона корпуса: наклон в сторону поднимаемой руки завышает угол (классическая компенсация).",
+  "view": {
+    "recommended": "frontal",
+    "alternatives": ["diagonal-45"]
+  },
+  "landmarks": {
+    "left_shoulder": 11,
+    "right_shoulder": 12,
+    "left_hip": 23,
+    "right_hip": 24,
+    "right_elbow": 14
+  },
+  "virtual_points": {
+    "mid_shoulder": { "kind": "midpoint", "of": ["left_shoulder", "right_shoulder"] },
+    "mid_hip": { "kind": "midpoint", "of": ["left_hip", "right_hip"] }
+  },
+  "features": [
+    {
+      "id": "arm_torso_angle",
+      "kind": "angle",
+      "points": ["right_hip", "right_shoulder", "right_elbow"]
+    },
+    {
+      "id": "torso_tilt",
+      "kind": "tilt_from_vertical",
+      "points": ["mid_hip", "mid_shoulder"]
+    }
+  ],
+  "tracking": {
+    "required_points": [
+      "left_shoulder", "right_shoulder", "right_elbow",
+      "left_hip", "right_hip"
+    ],
+    "min_visibility": 0.5,
+    "lost_after_ms": 500,
+    "recover_after_ms": 150
+  },
+  "fsm": {
+    "initial": "READY",
+    "transitions": [
+      {
+        "from": "READY",
+        "to": "ABDUCTING",
+        "when": { "feature": "arm_torso_angle", "op": ">", "value": 40 }
+      },
+      {
+        "from": "ABDUCTING",
+        "to": "TOP",
+        "when": { "feature": "arm_torso_angle", "op": ">", "value": 80 },
+        "actions": ["start_rep"]
+      },
+      {
+        "from": "ABDUCTING",
+        "to": "READY",
+        "when": { "feature": "arm_torso_angle", "op": "<=", "value": 30 }
+      },
+      {
+        "from": "TOP",
+        "to": "RETURNING",
+        "when": { "feature": "arm_torso_angle", "op": "<", "value": 70 }
+      },
+      {
+        "from": "RETURNING",
+        "to": "TOP",
+        "when": { "feature": "arm_torso_angle", "op": ">", "value": 80 }
+      },
+      {
+        "from": "RETURNING",
+        "to": "READY",
+        "when": { "feature": "arm_torso_angle", "op": "<=", "value": 30, "for_frames": 3 },
+        "actions": ["complete_rep"]
+      }
+    ],
+    "timeouts": [
+      { "state": "ABDUCTING", "max_ms": 10000, "to": "READY" },
+      { "state": "TOP", "max_ms": 15000, "to": "READY" },
+      { "state": "RETURNING", "max_ms": 10000, "to": "READY" }
+    ]
+  },
+  "rep_quality": {
+    "correct_when": { "metric": "rep_max", "feature": "arm_torso_angle", "op": ">=", "value": 90 },
+    "on_incorrect": { "prompt": "raise_higher" }
+  },
+  "technique_rules": [
+    {
+      "id": "torso_tilt",
+      "severity": "warning",
+      "when": { "feature": "torso_tilt", "op": ">", "value": 15, "for_ms": 300 },
+      "prompt": "torso",
+      "cooldown_ms": 4000,
+      "views": ["frontal"]
+    }
+  ],
+  "prompts": {
+    "raise_higher": "Поднимите руку выше",
+    "torso": "Не наклоняйте корпус",
+    "tracking_lost": "Поза потеряна. Встаньте так, чтобы камера видела корпус и руку"
+  }
+}

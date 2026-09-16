@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-import gen_squat_fixtures as gen  # noqa: E402
+import gen_fixtures as gen  # noqa: E402
 from reference_engine import (  # noqa: E402
     OneEuroScalar, angle_deg, check_fixture, point_line_offset,
     run_fixture, tilt_from_vertical_deg,
@@ -109,22 +109,31 @@ class OneEuroTests(unittest.TestCase):
 
 class ConfigTests(unittest.TestCase):
 
-    def test_squat_config_matches_schema(self):
+    def test_exercise_configs_match_schema(self):
         try:
             import jsonschema
         except ImportError:
             self.skipTest("jsonschema не установлен")
-        jsonschema.validate(
-            load("exercises/squat.json"), load("exercises/exercise-config.schema.json"))
+        configs = [p for p in (ROOT / "exercises").glob("*.json")
+                   if not p.name.endswith(".schema.json")]
+        self.assertGreaterEqual(len(configs), 3, "ожидались конфиги трёх упражнений")
+        for path in configs:
+            with self.subTest(config=path.name):
+                jsonschema.validate(
+                    json.loads(path.read_text(encoding="utf-8")),
+                    load("exercises/exercise-config.schema.json"))
 
     def test_fixture_files_pass(self):
-        exercise = load("exercises/squat.json")
         pipeline = load("configs/pipeline.json")
-        fixtures = sorted((ROOT / "fixtures/squat").glob("*.json"))
-        self.assertGreaterEqual(len(fixtures), 6, "golden-фикстуры не сгенерированы")
+        fixtures = sorted((ROOT / "fixtures").glob("*/*.json"))
+        self.assertGreaterEqual(len(fixtures), 15, "golden-фикстуры не сгенерированы")
         for path in fixtures:
             with self.subTest(fixture=path.name):
-                problems = check_fixture(exercise, pipeline, load(path))
+                exercise_id = json.loads(
+                    path.read_text(encoding="utf-8"))["exercise"]
+                exercise = load(f"exercises/{exercise_id}.json")
+                problems = check_fixture(exercise, pipeline,
+                                         json.loads(path.read_text(encoding="utf-8")))
                 self.assertEqual(problems, [], path.name)
 
 
@@ -134,14 +143,14 @@ class ConfigTests(unittest.TestCase):
 class TrackingTests(unittest.TestCase):
 
     def test_brief_dropout_does_not_lose_tracking(self):
-        segments = [{"kind": "stand", "dur": 0.6}] + gen.cycle(80, 8)
+        segments = [{"kind": "stand", "dur": 0.6}] + gen.sagittal_cycle(80, 8)
         engine, _ = run_segments(segments, dropout=[(1.2, 1.4)])  # 200 мс < 500 мс
         self.assertEqual(events_of(engine, "tracking_lost"), [])
         self.assertEqual(len(events_of(engine, "rep_completed")), 1)
 
     def test_long_dropout_annuls_active_rep(self):
         # dropout накрывает нижнюю и восходящую фазу единственного цикла
-        segments = [{"kind": "stand", "dur": 0.6}] + gen.cycle(80, 8)
+        segments = [{"kind": "stand", "dur": 0.6}] + gen.sagittal_cycle(80, 8)
         engine, _ = run_segments(segments, dropout=[(2.0, 3.2)])
         self.assertEqual(len(events_of(engine, "tracking_lost")), 1)
         self.assertEqual(len(events_of(engine, "tracking_recovered")), 1)
@@ -150,8 +159,8 @@ class TrackingTests(unittest.TestCase):
     def test_recovery_resumes_counting(self):
         # dropout накрывает низ и подъём первого цикла; второй — засчитан
         segments = (
-            [{"kind": "stand", "dur": 0.6}] + gen.cycle(80, 8)
-            + [{"kind": "stand", "dur": 0.5}] + gen.cycle(80, 8)
+            [{"kind": "stand", "dur": 0.6}] + gen.sagittal_cycle(80, 8)
+            + [{"kind": "stand", "dur": 0.5}] + gen.sagittal_cycle(80, 8)
         )
         engine, _ = run_segments(segments, dropout=[(1.9, 3.1)])
         reps = events_of(engine, "rep_completed")
@@ -254,7 +263,7 @@ class TechniqueRuleTests(unittest.TestCase):
         self.assertEqual(events_of(engine, "technique_event"), [])
 
     def test_summary_shape(self):
-        segments = [{"kind": "stand", "dur": 0.6}] + gen.cycle(80, 8) * 2
+        segments = [{"kind": "stand", "dur": 0.6}] + gen.sagittal_cycle(80, 8) * 2
         engine, _ = run_segments(segments)
         summary = engine.summary()
         self.assertEqual(summary["reps"], 2)
@@ -268,7 +277,7 @@ class CrossPlatformContractTests(unittest.TestCase):
     """Контракт события/метрики, на который опираются Kotlin- и TS-порты."""
 
     def test_rep_event_fields(self):
-        segments = [{"kind": "stand", "dur": 0.6}] + gen.cycle(80, 8)
+        segments = [{"kind": "stand", "dur": 0.6}] + gen.sagittal_cycle(80, 8)
         engine, _ = run_segments(segments)
         rep = events_of(engine, "rep_completed")[0]
         self.assertEqual(

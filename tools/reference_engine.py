@@ -545,22 +545,38 @@ def check_fixture(exercise: dict, pipeline: dict, fixture: dict) -> list[str]:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fixtures", nargs="+", help="файлы фикстур .json")
-    parser.add_argument("--exercise", default="exercises/squat.json")
+    parser.add_argument("--exercise", default=None,
+                        help="путь к конфигу; по умолчанию exercises/<id>.json "
+                             "из поля fixture['exercise']")
     parser.add_argument("--pipeline", default="configs/pipeline.json")
     parser.add_argument("--events", action="store_true",
                         help="напечатать события вместо проверки")
     args = parser.parse_args(argv)
 
-    exercise = json.loads(Path(args.exercise).read_text(encoding="utf-8"))
     pipeline = json.loads(Path(args.pipeline).read_text(encoding="utf-8"))
+    exercise_cache: dict[str, dict] = {}
+
+    def exercise_for(fixture: dict, source: Path) -> dict:
+        if args.exercise:
+            path = Path(args.exercise)
+        else:
+            path = Path("exercises") / f"{fixture['exercise']}.json"
+        if str(path) not in exercise_cache:
+            exercise_cache[str(path)] = json.loads(
+                path.read_text(encoding="utf-8"))
+        exercise = exercise_cache[str(path)]
+        assert fixture["exercise"] == exercise["id"], \
+            (f"{source}: фикстура для «{fixture['exercise']}», "
+             f"а конфиг — «{exercise['id']}»")
+        return exercise
 
     failed = 0
     for pattern in args.fixtures:
-        for path in sorted(Path().glob(pattern) if any(c in pattern for c in "*?[")
-                           else [Path(pattern)]):
+        paths = sorted(Path().glob(pattern)) if any(c in pattern for c in "*?[") \
+            else [Path(pattern)]
+        for path in paths:
             fixture = json.loads(path.read_text(encoding="utf-8"))
-            assert fixture["exercise"] == exercise["id"], \
-                f"{path}: фикстура для «{fixture['exercise']}», а конфиг — «{exercise['id']}»"
+            exercise = exercise_for(fixture, path)
             if args.events:
                 engine = run_fixture(exercise, pipeline, fixture)
                 print(f"== {path}")
