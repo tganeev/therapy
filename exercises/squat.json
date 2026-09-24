@@ -1,0 +1,152 @@
+{
+  "format_version": 1,
+  "id": "squat",
+  "title": "Присед",
+  "version": "0.1.0",
+  "notes": "Пороги — стартовый черновик из прототипа squat_count.py. Согласовать с Маратом (нед. 1), финализировать на development-выборке (нед. 6). Пороги 110/90 градусов мягче анатомических: диагональный ракурс занижает коленный угол в проекции.",
+  "view": {
+    "recommended": "diagonal-45",
+    "alternatives": ["sagittal"]
+  },
+  "landmarks": {
+    "left_shoulder": 11,
+    "right_shoulder": 12,
+    "left_hip": 23,
+    "right_hip": 24,
+    "left_knee": 25,
+    "right_knee": 26,
+    "left_ankle": 27,
+    "right_ankle": 28,
+    "left_foot_index": 31,
+    "right_foot_index": 32
+  },
+  "virtual_points": {
+    "mid_shoulder": { "kind": "midpoint", "of": ["left_shoulder", "right_shoulder"] },
+    "mid_hip": { "kind": "midpoint", "of": ["left_hip", "right_hip"] }
+  },
+  "features": [
+    {
+      "id": "knee_angle_left",
+      "kind": "angle",
+      "points": ["left_hip", "left_knee", "left_ankle"]
+    },
+    {
+      "id": "knee_angle_right",
+      "kind": "angle",
+      "points": ["right_hip", "right_knee", "right_ankle"]
+    },
+    {
+      "id": "knee_angle",
+      "kind": "mean_visible",
+      "of": ["knee_angle_left", "knee_angle_right"],
+      "min_visibility": 0.5
+    },
+    {
+      "id": "torso_tilt",
+      "kind": "tilt_from_vertical",
+      "points": ["mid_hip", "mid_shoulder"]
+    },
+    {
+      "id": "knee_valgus_left",
+      "kind": "point_line_offset",
+      "point": "left_knee",
+      "line": ["left_ankle", "left_foot_index"]
+    },
+    {
+      "id": "knee_valgus_right",
+      "kind": "point_line_offset",
+      "point": "right_knee",
+      "line": ["right_ankle", "right_foot_index"]
+    }
+  ],
+  "tracking": {
+    "required_points": [
+      "left_shoulder", "right_shoulder",
+      "left_hip", "right_hip",
+      "left_knee", "right_knee",
+      "left_ankle", "right_ankle"
+    ],
+    "min_visibility": 0.5,
+    "lost_after_ms": 500,
+    "recover_after_ms": 150
+  },
+  "fsm": {
+    "initial": "READY",
+    "transitions": [
+      {
+        "from": "READY",
+        "to": "DESCENDING",
+        "when": { "feature": "knee_angle", "op": "<", "value": 140 }
+      },
+      {
+        "from": "DESCENDING",
+        "to": "BOTTOM",
+        "when": { "feature": "knee_angle", "op": "<", "value": 110 },
+        "actions": ["start_rep"]
+      },
+      {
+        "from": "DESCENDING",
+        "to": "READY",
+        "when": { "feature": "knee_angle", "op": ">=", "value": 160 }
+      },
+      {
+        "from": "BOTTOM",
+        "to": "ASCENDING",
+        "when": { "feature": "knee_angle", "op": ">", "value": 120 }
+      },
+      {
+        "from": "ASCENDING",
+        "to": "BOTTOM",
+        "when": { "feature": "knee_angle", "op": "<", "value": 110 }
+      },
+      {
+        "from": "ASCENDING",
+        "to": "READY",
+        "when": { "feature": "knee_angle", "op": ">=", "value": 160, "for_frames": 3 },
+        "actions": ["complete_rep"]
+      }
+    ],
+    "timeouts": [
+      { "state": "DESCENDING", "max_ms": 10000, "to": "READY" },
+      { "state": "BOTTOM", "max_ms": 15000, "to": "READY" },
+      { "state": "ASCENDING", "max_ms": 10000, "to": "READY" }
+    ]
+  },
+  "rep_quality": {
+    "correct_when": { "metric": "rep_min", "feature": "knee_angle", "op": "<=", "value": 90 },
+    "on_incorrect": { "prompt": "depth" }
+  },
+  "technique_rules": [
+    {
+      "id": "torso_tilt",
+      "severity": "warning",
+      "when": { "feature": "torso_tilt", "op": ">", "value": 25, "for_ms": 400 },
+      "prompt": "torso",
+      "cooldown_ms": 4000
+    },
+    {
+      "id": "knee_valgus_left",
+      "severity": "warning",
+      "when": { "feature": "knee_valgus_left", "op": ">", "value": 0.3, "abs": true, "for_ms": 200 },
+      "prompt": "knee_direction",
+      "cooldown_ms": 5000,
+      "views": ["frontal"],
+      "requires_points_visible": ["left_foot_index"]
+    },
+    {
+      "id": "knee_valgus_right",
+      "severity": "warning",
+      "when": { "feature": "knee_valgus_right", "op": ">", "value": 0.3, "abs": true, "for_ms": 200 },
+      "prompt": "knee_direction",
+      "cooldown_ms": 5000,
+      "views": ["frontal"],
+      "requires_points_visible": ["right_foot_index"]
+    }
+  ],
+  "prompts": {
+    "depth": "Опуститесь глубже",
+    "torso": "Выпрямите корпус",
+    "knee_direction": "Проверьте направление колена относительно стопы",
+    "tracking_lost": "Поза потеряна. Встаньте так, чтобы камера видела всё тело"
+  }
+}

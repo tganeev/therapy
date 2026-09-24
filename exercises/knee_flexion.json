@@ -1,0 +1,79 @@
+{
+  "format_version": 1,
+  "id": "knee_flexion",
+  "title": "Сгибание колена",
+  "version": "0.1.0",
+  "notes": "Черновик порогов (неделя 4). Работает на правой ноге; левосторонний вариант — зеркальная замена имён точек. Ракурс сбоку: угол hip-knee-ankle в проекции точный. Полное разгибание 150° вместо приседающих 160° — щадящий порог для реабилитационной амплитуды.",
+  "view": {
+    "recommended": "sagittal",
+    "alternatives": ["diagonal-45"]
+  },
+  "landmarks": {
+    "right_hip": 24,
+    "right_knee": 26,
+    "right_ankle": 28
+  },
+  "features": [
+    {
+      "id": "knee_angle",
+      "kind": "angle",
+      "points": ["right_hip", "right_knee", "right_ankle"]
+    }
+  ],
+  "tracking": {
+    "required_points": ["right_hip", "right_knee", "right_ankle"],
+    "min_visibility": 0.5,
+    "lost_after_ms": 500,
+    "recover_after_ms": 150
+  },
+  "fsm": {
+    "initial": "READY",
+    "transitions": [
+      {
+        "from": "READY",
+        "to": "FLEXING",
+        "when": { "feature": "knee_angle", "op": "<", "value": 130 }
+      },
+      {
+        "from": "FLEXING",
+        "to": "FLEXED",
+        "when": { "feature": "knee_angle", "op": "<", "value": 60 },
+        "actions": ["start_rep"]
+      },
+      {
+        "from": "FLEXING",
+        "to": "READY",
+        "when": { "feature": "knee_angle", "op": ">=", "value": 150 }
+      },
+      {
+        "from": "FLEXED",
+        "to": "EXTENDING",
+        "when": { "feature": "knee_angle", "op": ">", "value": 70 }
+      },
+      {
+        "from": "EXTENDING",
+        "to": "FLEXED",
+        "when": { "feature": "knee_angle", "op": "<", "value": 60 }
+      },
+      {
+        "from": "EXTENDING",
+        "to": "READY",
+        "when": { "feature": "knee_angle", "op": ">=", "value": 150, "for_frames": 3 },
+        "actions": ["complete_rep"]
+      }
+    ],
+    "timeouts": [
+      { "state": "FLEXING", "max_ms": 10000, "to": "READY" },
+      { "state": "FLEXED", "max_ms": 15000, "to": "READY" },
+      { "state": "EXTENDING", "max_ms": 10000, "to": "READY" }
+    ]
+  },
+  "rep_quality": {
+    "correct_when": { "metric": "rep_min", "feature": "knee_angle", "op": "<=", "value": 45 },
+    "on_incorrect": { "prompt": "amplitude" }
+  },
+  "prompts": {
+    "amplitude": "Увеличьте амплитуду",
+    "tracking_lost": "Нога пропала из кадра. Встаньте так, чтобы камера видела ногу целиком"
+  }
+}

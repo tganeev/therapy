@@ -1,0 +1,16 @@
+{
+  "name": "ЛФК — Кабинет врача",
+  "short_name": "ЛФК Врач",
+  "description": "Исследовательский прототип «Виртуальный инструктор ЛФК»: кабинет врача. Не является медицинским изделием.",
+  "lang": "ru",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f2f5f6",
+  "theme_color": "#0f766e",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
