@@ -1,0 +1,5 @@
+# Зависимости для разработки и CI (топятся поверх requirements.txt)
+-r requirements.txt
+pytest==9.1.1
+httpx==0.28.1
+ruff==0.16.8

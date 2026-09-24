@@ -1,0 +1,46 @@
+# Серверная часть MVP: PostgreSQL + FastAPI (+ web — появится в фазе 4)
+#
+# Поднять:   docker compose up --build
+# Остановить: docker compose down
+# БД без API: docker compose up -d db
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lfk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lfk}
+      POSTGRES_DB: ${POSTGRES_DB:-lfk}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lfk} -d ${POSTGRES_DB:-lfk}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  api:
+    build: ./server
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-lfk}:${POSTGRES_PASSWORD:-lfk}@db:5432/${POSTGRES_DB:-lfk}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      JWT_EXPIRES_MINUTES: ${JWT_EXPIRES_MINUTES:-10080}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8080}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)\""]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
+      retries: 6
+
+volumes:
+  pgdata:

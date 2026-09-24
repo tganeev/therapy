@@ -34,3 +34,6 @@ android-app/.idea/
 
 # Z.AI / GLM служебные планы
 .zcode/
+
+# Окружение сервера (секреты; шаблон — .env.example)
+.env
