@@ -11,9 +11,14 @@ __pycache__/
 probe_frame.jpg
 detections.jsonl
 snapshots/
+recordings/
 
 # Собранные артефакты
 *.apk
+
+# Web (кабинет врача)
+web/node_modules/
+web/dist/
 
 # Android / Gradle
 android-app/.gradle/

@@ -1,0 +1,5652 @@
+{
+ "format_version": 1,
+ "generated_by": "tools/gen_demo_data.py",
+ "anchor_date": "2026-09-24",
+ "doctor": {
+  "email": "demo@lfk.local",
+  "password": "demo123",
+  "full_name": "Смирнова Ольга Ивановна"
+ },
+ "patients": [
+  {
+   "id": "p-anna",
+   "full_name": "Иванова Анна Сергеевна",
+   "birth_year": 1992,
+   "program": {
+    "id": "prg-knee-rehab",
+    "title": "Реабилитация колена, недели 1–4",
+    "period_weeks": 4,
+    "exercises": [
+     {
+      "exercise_id": "knee_flexion",
+      "sessions_per_week": 5,
+      "target_reps": 10
+     }
+    ],
+    "assigned_at": "2026-09-06"
+   }
+  },
+  {
+   "id": "p-dmitry",
+   "full_name": "Петров Дмитрий Александрович",
+   "birth_year": 1985,
+   "program": {
+    "id": "prg-shoulder",
+    "title": "Восстановление отведения плеча",
+    "period_weeks": 4,
+    "exercises": [
+     {
+      "exercise_id": "shoulder_abduction",
+      "sessions_per_week": 4,
+      "target_reps": 8
+     }
+    ],
+    "assigned_at": "2026-09-03"
+   }
+  },
+  {
+   "id": "p-maria",
+   "full_name": "Сидорова Мария Петровна",
+   "birth_year": 1978,
+   "program": {
+    "id": "prg-general",
+    "title": "Общая активность, приседы",
+    "period_weeks": 4,
+    "exercises": [
+     {
+      "exercise_id": "squat",
+      "sessions_per_week": 3,
+      "target_reps": 12
+     }
+    ],
+    "assigned_at": "2026-09-10"
+   }
+  },
+  {
+   "id": "p-igor",
+   "full_name": "Козлов Игорь Валерьевич",
+   "birth_year": 2001,
+   "program": {
+    "id": "prg-knee-shoulder",
+    "title": "Колено и плечо, поддерживающая фаза",
+    "period_weeks": 4,
+    "exercises": [
+     {
+      "exercise_id": "knee_flexion",
+      "sessions_per_week": 3,
+      "target_reps": 8
+     },
+     {
+      "exercise_id": "shoulder_abduction",
+      "sessions_per_week": 3,
+      "target_reps": 8
+     }
+    ],
+    "assigned_at": "2026-09-12"
+   }
+  },
+  {
+   "id": "p-elena",
+   "full_name": "Новикова Елена Андреевна",
+   "birth_year": 1996,
+   "program": {
+    "id": "prg-squat-start",
+    "title": "Начальный этап: приседы",
+    "period_weeks": 4,
+    "exercises": [
+     {
+      "exercise_id": "squat",
+      "sessions_per_week": 3,
+      "target_reps": 10
+     }
+    ],
+    "assigned_at": "2026-09-22"
+   }
+  }
+ ],
+ "sessions": [
+  {
+   "id": "e42a0e9c-3f45-5e86-976d-b7b34983f61e",
+   "patient_id": "p-anna",
+   "exercise_id": "knee_flexion",
+   "started_at": "2026-09-23T17:00:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "knee_flexion",
+    "total_reps": 9,
+    "correct_reps": 6,
+    "correct_ratio": 0.667,
+    "rom": {
+     "knee_angle_min": [
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      55.6,
+      55.6,
+      55.6
+     ],
+     "knee_angle_max": [
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      157.7,
+      157.7,
+      157.7
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1600.0,
+     "t_end_ms": 3200.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 5000.0,
+     "t_end_ms": 6600.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8400.0,
+     "t_end_ms": 10000.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12367.0,
+     "t_end_ms": 13967.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15767.0,
+     "t_end_ms": 17367.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19167.0,
+     "t_end_ms": 20767.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 23334.0,
+     "t_end_ms": 24701.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61397699705616,
+      "knee_angle_max": 157.72001172756939
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26734.0,
+     "t_end_ms": 28101.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61398198288129,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 30134.0,
+     "t_end_ms": 31501.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.613981982881306,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "59916cd8-8477-5b70-9926-d961603d769c",
+   "patient_id": "p-maria",
+   "exercise_id": "squat",
+   "started_at": "2026-09-23T14:05:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "squat",
+    "total_reps": 8,
+    "correct_reps": 8,
+    "correct_ratio": 1.0,
+    "rom": {
+     "knee_angle_left_min": [
+      80.5,
+      80.5,
+      80.5,
+      122.7,
+      124.1,
+      80.5,
+      80.5,
+      80.5
+     ],
+     "knee_angle_left_max": [
+      163.7,
+      163.7,
+      163.7,
+      171.3,
+      166.2,
+      163.7,
+      163.7,
+      163.7
+     ],
+     "knee_angle_right_min": [
+      80.5,
+      80.5,
+      80.5,
+      3.2,
+      41.4,
+      80.5,
+      80.5,
+      80.5
+     ],
+     "knee_angle_right_max": [
+      163.7,
+      163.7,
+      163.7,
+      179.8,
+      178.0,
+      163.7,
+      163.7,
+      163.7
+     ],
+     "knee_angle_min": [
+      80.5,
+      80.5,
+      80.5,
+      80.1,
+      82.8,
+      80.5,
+      80.5,
+      80.5
+     ],
+     "knee_angle_max": [
+      163.7,
+      163.7,
+      163.7,
+      170.2,
+      170.4,
+      163.7,
+      163.7,
+      163.7
+     ],
+     "torso_tilt_min": [
+      5.2,
+      5.2,
+      5.2,
+      1.3,
+      9.0,
+      5.2,
+      5.2,
+      5.2
+     ],
+     "torso_tilt_max": [
+      8.0,
+      8.0,
+      8.0,
+      9.6,
+      9.9,
+      8.0,
+      8.0,
+      8.0
+     ],
+     "knee_valgus_left_min": [
+      1.0,
+      1.0,
+      1.0,
+      0.6,
+      0.5,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "knee_valgus_left_max": [
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      0.7,
+      1.3,
+      1.3,
+      1.3
+     ],
+     "knee_valgus_right_min": [
+      1.0,
+      1.0,
+      1.0,
+      -2.3,
+      0.1,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "knee_valgus_right_max": [
+      1.3,
+      1.3,
+      1.3,
+      2.1,
+      0.1,
+      1.3,
+      1.3,
+      1.3
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 4,
+    "tracked_ratio": 0.421,
+    "duration_ms": 121244,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1433.0,
+     "t_end_ms": 3233.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.5213174307104,
+      "knee_angle_left_max": 163.6793844074541,
+      "knee_angle_right_min": 80.5213174307104,
+      "knee_angle_right_max": 163.6793844074541,
+      "knee_angle_min": 80.5213174307104,
+      "knee_angle_max": 163.6793844074541,
+      "torso_tilt_min": 5.209763408730887,
+      "torso_tilt_max": 7.980824173399467,
+      "knee_valgus_left_min": 0.9704463198420119,
+      "knee_valgus_left_max": 1.289309621462106,
+      "knee_valgus_right_min": 0.9704463198420119,
+      "knee_valgus_right_max": 1.289309621462106
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 4833.0,
+     "t_end_ms": 6633.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52132097443292,
+      "knee_angle_left_max": 163.67938441489474,
+      "knee_angle_right_min": 80.52132097443292,
+      "knee_angle_right_max": 163.67938441489474,
+      "knee_angle_min": 80.52132097443292,
+      "knee_angle_max": 163.67938441489474,
+      "torso_tilt_min": 5.209763408345967,
+      "torso_tilt_max": 7.9808239905889895,
+      "knee_valgus_left_min": 0.9704463197980979,
+      "knee_valgus_left_max": 1.2893096148310421,
+      "knee_valgus_right_min": 0.9704463197980979,
+      "knee_valgus_right_max": 1.2893096148310421
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8233.0,
+     "t_end_ms": 10033.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52132097443294,
+      "knee_angle_left_max": 163.67938441489474,
+      "knee_angle_right_min": 80.52132097443294,
+      "knee_angle_right_max": 163.67938441489474,
+      "knee_angle_min": 80.52132097443294,
+      "knee_angle_max": 163.67938441489474,
+      "torso_tilt_min": 5.2097634083459825,
+      "torso_tilt_max": 7.980823990588961,
+      "knee_valgus_left_min": 0.9704463197980979,
+      "knee_valgus_left_max": 1.2893096148310423,
+      "knee_valgus_right_min": 0.9704463197980979,
+      "knee_valgus_right_max": 1.2893096148310423
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 66931.0,
+     "t_end_ms": 68613.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 122.68914759499447,
+      "knee_angle_left_max": 171.29059573217842,
+      "knee_angle_right_min": 3.2460605001828964,
+      "knee_angle_right_max": 179.81594424043104,
+      "knee_angle_min": 80.05343405360155,
+      "knee_angle_max": 170.15029011471023,
+      "torso_tilt_min": 1.3133631965978911,
+      "torso_tilt_max": 9.562416864661575,
+      "knee_valgus_left_min": 0.6354377819303457,
+      "knee_valgus_left_max": 1.2515091682265693,
+      "knee_valgus_right_min": -2.316921826014824,
+      "knee_valgus_right_max": 2.1291641994362682
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 76167.0,
+     "t_end_ms": 76458.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 124.10501801657419,
+      "knee_angle_left_max": 166.15256438473088,
+      "knee_angle_right_min": 41.4163176610366,
+      "knee_angle_right_max": 177.95060718828114,
+      "knee_angle_min": 82.7606678388054,
+      "knee_angle_max": 170.44488801496442,
+      "torso_tilt_min": 8.96026250976005,
+      "torso_tilt_max": 9.897697352618724,
+      "knee_valgus_left_min": 0.47188683250920704,
+      "knee_valgus_left_max": 0.7154892820729875,
+      "knee_valgus_right_min": 0.06729888188023057,
+      "knee_valgus_right_max": 0.10780772009325373
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 111910.0,
+     "t_end_ms": 113710.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52100798047373,
+      "knee_angle_left_max": 163.67889660764777,
+      "knee_angle_right_min": 80.51973405917035,
+      "knee_angle_right_max": 163.67809031701273,
+      "knee_angle_min": 80.52037101982204,
+      "knee_angle_max": 163.67849346233027,
+      "torso_tilt_min": 5.210132816101842,
+      "torso_tilt_max": 7.980587205257019,
+      "knee_valgus_left_min": 0.9702924127235356,
+      "knee_valgus_left_max": 1.289262149808662,
+      "knee_valgus_right_min": 0.9704471809849607,
+      "knee_valgus_right_max": 1.2893316489609317
+     },
+     "errors": []
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 115310.0,
+     "t_end_ms": 117110.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52025865866864,
+      "knee_angle_left_max": 163.67828215493063,
+      "knee_angle_right_min": 80.52147608262347,
+      "knee_angle_right_max": 163.6773952816911,
+      "knee_angle_min": 80.52086737064604,
+      "knee_angle_max": 163.67783871831085,
+      "torso_tilt_min": 5.210163775196622,
+      "torso_tilt_max": 7.981276887357873,
+      "knee_valgus_left_min": 0.9703554333218453,
+      "knee_valgus_left_max": 1.2891522303619445,
+      "knee_valgus_right_min": 0.9704795250788764,
+      "knee_valgus_right_max": 1.289223368109777
+     },
+     "errors": []
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 118710.0,
+     "t_end_ms": 120510.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52065584419942,
+      "knee_angle_left_max": 163.68077779448737,
+      "knee_angle_right_min": 80.52196695696604,
+      "knee_angle_right_max": 163.67834932741985,
+      "knee_angle_min": 80.52131140058273,
+      "knee_angle_max": 163.67956356095362,
+      "torso_tilt_min": 5.209423860913131,
+      "torso_tilt_max": 7.980910464389911,
+      "knee_valgus_left_min": 0.9703674108653402,
+      "knee_valgus_left_max": 1.2893626483504195,
+      "knee_valgus_right_min": 0.9704130376862682,
+      "knee_valgus_right_max": 1.2892006583692537
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "d0bfd318-80ab-54c3-bdf8-5825986190ff",
+   "patient_id": "p-dmitry",
+   "exercise_id": "shoulder_abduction",
+   "started_at": "2026-09-22T12:00:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "shoulder_abduction",
+    "total_reps": 9,
+    "correct_reps": 9,
+    "correct_ratio": 1.0,
+    "rom": {
+     "arm_torso_angle_min": [
+      17.1,
+      17.1,
+      17.1,
+      17.1,
+      17.1,
+      17.1,
+      17.1,
+      17.1,
+      17.1
+     ],
+     "arm_torso_angle_max": [
+      99.4,
+      99.4,
+      99.4,
+      99.4,
+      99.4,
+      99.4,
+      99.4,
+      99.4,
+      99.4
+     ],
+     "torso_tilt_min": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "torso_tilt_max": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1567.0,
+     "t_end_ms": 3500.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485579625183,
+      "arm_torso_angle_max": 99.40075205174536,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 4967.0,
+     "t_end_ms": 6900.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485565014055,
+      "arm_torso_angle_max": 99.4007520290049,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8367.0,
+     "t_end_ms": 10300.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.08648556501401,
+      "arm_torso_angle_max": 99.40075202900488,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12334.0,
+     "t_end_ms": 14267.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485579625183,
+      "arm_torso_angle_max": 99.40075205174536,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15734.0,
+     "t_end_ms": 17667.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485565014055,
+      "arm_torso_angle_max": 99.4007520290049,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19134.0,
+     "t_end_ms": 21067.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.08648556501401,
+      "arm_torso_angle_max": 99.40075202900488,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 23101.0,
+     "t_end_ms": 25034.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485579625183,
+      "arm_torso_angle_max": 99.40075205174536,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26501.0,
+     "t_end_ms": 28434.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485565014055,
+      "arm_torso_angle_max": 99.4007520290049,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 29901.0,
+     "t_end_ms": 31834.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.08648556501401,
+      "arm_torso_angle_max": 99.40075202900488,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "7deb168e-95e0-5cbc-8233-6cbc04a2e151",
+   "patient_id": "p-anna",
+   "exercise_id": "knee_flexion",
+   "started_at": "2026-09-22T11:40:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "knee_flexion",
+    "total_reps": 9,
+    "correct_reps": 9,
+    "correct_ratio": 1.0,
+    "rom": {
+     "knee_angle_min": [
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7
+     ],
+     "knee_angle_max": [
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1600.0,
+     "t_end_ms": 3200.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 5000.0,
+     "t_end_ms": 6600.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8400.0,
+     "t_end_ms": 10000.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12367.0,
+     "t_end_ms": 13967.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15767.0,
+     "t_end_ms": 17367.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19167.0,
+     "t_end_ms": 20767.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 23134.0,
+     "t_end_ms": 24734.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26534.0,
+     "t_end_ms": 28134.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 29934.0,
+     "t_end_ms": 31534.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "4a3efcad-066b-53d8-b4f4-bd6c1a32359c",
+   "patient_id": "p-igor",
+   "exercise_id": "shoulder_abduction",
+   "started_at": "2026-09-22T09:30:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "shoulder_abduction",
+    "total_reps": 9,
+    "correct_reps": 6,
+    "correct_ratio": 0.667,
+    "rom": {
+     "arm_torso_angle_min": [
+      17.1,
+      17.1,
+      17.1,
+      16.4,
+      16.4,
+      16.4,
+      16.3,
+      16.3,
+      16.3
+     ],
+     "arm_torso_angle_max": [
+      99.4,
+      99.4,
+      99.4,
+      84.4,
+      84.4,
+      84.4,
+      117.9,
+      117.9,
+      117.9
+     ],
+     "torso_tilt_min": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      3.2,
+      3.2,
+      3.2
+     ],
+     "torso_tilt_max": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      19.1,
+      19.1,
+      19.1
+     ]
+    },
+    "technique_counts": {
+     "torso": 3
+    },
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1567.0,
+     "t_end_ms": 3500.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485579625183,
+      "arm_torso_angle_max": 99.40075205174536,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 4967.0,
+     "t_end_ms": 6900.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485565014055,
+      "arm_torso_angle_max": 99.4007520290049,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8367.0,
+     "t_end_ms": 10300.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.08648556501401,
+      "arm_torso_angle_max": 99.40075202900488,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12534.0,
+     "t_end_ms": 14267.0,
+     "correct": false,
+     "metrics": {
+      "arm_torso_angle_min": 16.40493653796927,
+      "arm_torso_angle_max": 84.4007325370715,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": [
+      "raise_higher"
+     ]
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15934.0,
+     "t_end_ms": 17667.0,
+     "correct": false,
+     "metrics": {
+      "arm_torso_angle_min": 16.40493652272569,
+      "arm_torso_angle_max": 84.4007325188011,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": [
+      "raise_higher"
+     ]
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19334.0,
+     "t_end_ms": 21067.0,
+     "correct": false,
+     "metrics": {
+      "arm_torso_angle_min": 16.404936522725666,
+      "arm_torso_angle_max": 84.4007325188011,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": [
+      "raise_higher"
+     ]
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 22967.0,
+     "t_end_ms": 25067.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 16.287514068394774,
+      "arm_torso_angle_max": 117.93350234093315,
+      "torso_tilt_min": 3.1628675073888823,
+      "torso_tilt_max": 19.09429804082191
+     },
+     "errors": []
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26367.0,
+     "t_end_ms": 28467.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 16.287514059773383,
+      "arm_torso_angle_max": 117.93350231785315,
+      "torso_tilt_min": 3.1628675040577954,
+      "torso_tilt_max": 19.09429803987221
+     },
+     "errors": []
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 29767.0,
+     "t_end_ms": 31867.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 16.287514059773383,
+      "arm_torso_angle_max": 117.93350231785318,
+      "torso_tilt_min": 3.1628675040577954,
+      "torso_tilt_max": 19.09429803987221
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": [
+    {
+     "rule": "torso_tilt",
+     "prompt_key": "torso",
+     "severity": "warning",
+     "t_ms": 23367.0
+    },
+    {
+     "rule": "torso_tilt",
+     "prompt_key": "torso",
+     "severity": "warning",
+     "t_ms": 27367.0
+    },
+    {
+     "rule": "torso_tilt",
+     "prompt_key": "torso",
+     "severity": "warning",
+     "t_ms": 31367.0
+    }
+   ]
+  },
+  {
+   "id": "ffd0fcc2-70ef-585f-9d3d-9a767c2c527c",
+   "patient_id": "p-dmitry",
+   "exercise_id": "shoulder_abduction",
+   "started_at": "2026-09-21T15:45:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "shoulder_abduction",
+    "total_reps": 9,
+    "correct_reps": 6,
+    "correct_ratio": 0.667,
+    "rom": {
+     "arm_torso_angle_min": [
+      17.1,
+      17.1,
+      17.1,
+      17.1,
+      17.1,
+      17.1,
+      16.4,
+      16.4,
+      16.4
+     ],
+     "arm_torso_angle_max": [
+      99.4,
+      99.4,
+      99.4,
+      99.4,
+      99.4,
+      99.4,
+      84.4,
+      84.4,
+      84.4
+     ],
+     "torso_tilt_min": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "torso_tilt_max": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1567.0,
+     "t_end_ms": 3500.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485579625183,
+      "arm_torso_angle_max": 99.40075205174536,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 4967.0,
+     "t_end_ms": 6900.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485565014055,
+      "arm_torso_angle_max": 99.4007520290049,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8367.0,
+     "t_end_ms": 10300.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.08648556501401,
+      "arm_torso_angle_max": 99.40075202900488,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12334.0,
+     "t_end_ms": 14267.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485579625183,
+      "arm_torso_angle_max": 99.40075205174536,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15734.0,
+     "t_end_ms": 17667.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485565014055,
+      "arm_torso_angle_max": 99.4007520290049,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19134.0,
+     "t_end_ms": 21067.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.08648556501401,
+      "arm_torso_angle_max": 99.40075202900488,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 23301.0,
+     "t_end_ms": 25034.0,
+     "correct": false,
+     "metrics": {
+      "arm_torso_angle_min": 16.40493653796927,
+      "arm_torso_angle_max": 84.4007325370715,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": [
+      "raise_higher"
+     ]
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26701.0,
+     "t_end_ms": 28434.0,
+     "correct": false,
+     "metrics": {
+      "arm_torso_angle_min": 16.40493652272569,
+      "arm_torso_angle_max": 84.4007325188011,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": [
+      "raise_higher"
+     ]
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 30101.0,
+     "t_end_ms": 31834.0,
+     "correct": false,
+     "metrics": {
+      "arm_torso_angle_min": 16.404936522725666,
+      "arm_torso_angle_max": 84.4007325188011,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": [
+      "raise_higher"
+     ]
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "e049a0b5-07da-50cf-88db-c3b58bc9bf71",
+   "patient_id": "p-anna",
+   "exercise_id": "knee_flexion",
+   "started_at": "2026-09-20T09:15:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "knee_flexion",
+    "total_reps": 9,
+    "correct_reps": 9,
+    "correct_ratio": 1.0,
+    "rom": {
+     "knee_angle_min": [
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7
+     ],
+     "knee_angle_max": [
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1600.0,
+     "t_end_ms": 3200.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 5000.0,
+     "t_end_ms": 6600.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8400.0,
+     "t_end_ms": 10000.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12367.0,
+     "t_end_ms": 13967.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15767.0,
+     "t_end_ms": 17367.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19167.0,
+     "t_end_ms": 20767.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 23134.0,
+     "t_end_ms": 24734.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26534.0,
+     "t_end_ms": 28134.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 29934.0,
+     "t_end_ms": 31534.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "ba84df9e-ec16-5bc8-be39-6017c5f91ebd",
+   "patient_id": "p-maria",
+   "exercise_id": "squat",
+   "started_at": "2026-09-20T09:05:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "squat",
+    "total_reps": 9,
+    "correct_reps": 9,
+    "correct_ratio": 1.0,
+    "rom": {
+     "knee_angle_left_min": [
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5
+     ],
+     "knee_angle_left_max": [
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7
+     ],
+     "knee_angle_right_min": [
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5
+     ],
+     "knee_angle_right_max": [
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7
+     ],
+     "knee_angle_min": [
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5
+     ],
+     "knee_angle_max": [
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7
+     ],
+     "torso_tilt_min": [
+      5.2,
+      5.2,
+      5.2,
+      7.4,
+      7.4,
+      7.4,
+      5.2,
+      5.2,
+      5.2
+     ],
+     "torso_tilt_max": [
+      8.0,
+      8.0,
+      8.0,
+      37.8,
+      37.8,
+      37.8,
+      8.0,
+      8.0,
+      8.0
+     ],
+     "knee_valgus_left_min": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "knee_valgus_left_max": [
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3
+     ],
+     "knee_valgus_right_min": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "knee_valgus_right_max": [
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3
+     ]
+    },
+    "technique_counts": {
+     "torso": 2
+    },
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1433.0,
+     "t_end_ms": 3233.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52100798047373,
+      "knee_angle_left_max": 163.67889660764777,
+      "knee_angle_right_min": 80.51973405917035,
+      "knee_angle_right_max": 163.67809031701273,
+      "knee_angle_min": 80.52037101982204,
+      "knee_angle_max": 163.67849346233027,
+      "torso_tilt_min": 5.210132816101842,
+      "torso_tilt_max": 7.980587205257019,
+      "knee_valgus_left_min": 0.9702924127235356,
+      "knee_valgus_left_max": 1.289262149808662,
+      "knee_valgus_right_min": 0.9704471809849607,
+      "knee_valgus_right_max": 1.2893316489609317
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 4833.0,
+     "t_end_ms": 6633.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52025865866864,
+      "knee_angle_left_max": 163.67828215493063,
+      "knee_angle_right_min": 80.52147608262347,
+      "knee_angle_right_max": 163.6773952816911,
+      "knee_angle_min": 80.52086737064604,
+      "knee_angle_max": 163.67783871831085,
+      "torso_tilt_min": 5.210163775196622,
+      "torso_tilt_max": 7.981276887357873,
+      "knee_valgus_left_min": 0.9703554333218453,
+      "knee_valgus_left_max": 1.2891522303619445,
+      "knee_valgus_right_min": 0.9704795250788764,
+      "knee_valgus_right_max": 1.289223368109777
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8233.0,
+     "t_end_ms": 10033.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52065584419942,
+      "knee_angle_left_max": 163.68077779448737,
+      "knee_angle_right_min": 80.52196695696604,
+      "knee_angle_right_max": 163.67834932741985,
+      "knee_angle_min": 80.52131140058273,
+      "knee_angle_max": 163.67956356095362,
+      "torso_tilt_min": 5.209423860913131,
+      "torso_tilt_max": 7.980910464389911,
+      "knee_valgus_left_min": 0.9703674108653402,
+      "knee_valgus_left_max": 1.2893626483504195,
+      "knee_valgus_right_min": 0.9704130376862682,
+      "knee_valgus_right_max": 1.2892006583692537
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12200.0,
+     "t_end_ms": 14000.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.5213174307104,
+      "knee_angle_left_max": 163.6793844074541,
+      "knee_angle_right_min": 80.5213174307104,
+      "knee_angle_right_max": 163.6793844074541,
+      "knee_angle_min": 80.5213174307104,
+      "knee_angle_max": 163.6793844074541,
+      "torso_tilt_min": 7.353736129554208,
+      "torso_tilt_max": 37.81074219058489,
+      "knee_valgus_left_min": 0.9704463198420119,
+      "knee_valgus_left_max": 1.289309621462106,
+      "knee_valgus_right_min": 0.9704463198420119,
+      "knee_valgus_right_max": 1.289309621462106
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15600.0,
+     "t_end_ms": 17400.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52132097443292,
+      "knee_angle_left_max": 163.67938441489474,
+      "knee_angle_right_min": 80.52132097443292,
+      "knee_angle_right_max": 163.67938441489474,
+      "knee_angle_min": 80.52132097443292,
+      "knee_angle_max": 163.67938441489474,
+      "torso_tilt_min": 7.353736127172005,
+      "torso_tilt_max": 37.810741086155225,
+      "knee_valgus_left_min": 0.9704463197980979,
+      "knee_valgus_left_max": 1.2893096148310421,
+      "knee_valgus_right_min": 0.9704463197980979,
+      "knee_valgus_right_max": 1.2893096148310421
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19000.0,
+     "t_end_ms": 20800.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52132097443294,
+      "knee_angle_left_max": 163.67938441489474,
+      "knee_angle_right_min": 80.52132097443294,
+      "knee_angle_right_max": 163.67938441489474,
+      "knee_angle_min": 80.52132097443294,
+      "knee_angle_max": 163.67938441489474,
+      "torso_tilt_min": 7.353736127172021,
+      "torso_tilt_max": 37.81074108615521,
+      "knee_valgus_left_min": 0.9704463197980979,
+      "knee_valgus_left_max": 1.2893096148310423,
+      "knee_valgus_right_min": 0.9704463197980979,
+      "knee_valgus_right_max": 1.2893096148310423
+     },
+     "errors": []
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 22967.0,
+     "t_end_ms": 24767.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.5213174307104,
+      "knee_angle_left_max": 163.6793844074541,
+      "knee_angle_right_min": 80.5213174307104,
+      "knee_angle_right_max": 163.6793844074541,
+      "knee_angle_min": 80.5213174307104,
+      "knee_angle_max": 163.6793844074541,
+      "torso_tilt_min": 5.209763408730887,
+      "torso_tilt_max": 7.980824173399467,
+      "knee_valgus_left_min": 0.9704463198420119,
+      "knee_valgus_left_max": 1.289309621462106,
+      "knee_valgus_right_min": 0.9704463198420119,
+      "knee_valgus_right_max": 1.289309621462106
+     },
+     "errors": []
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26367.0,
+     "t_end_ms": 28167.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52132097443292,
+      "knee_angle_left_max": 163.67938441489474,
+      "knee_angle_right_min": 80.52132097443292,
+      "knee_angle_right_max": 163.67938441489474,
+      "knee_angle_min": 80.52132097443292,
+      "knee_angle_max": 163.67938441489474,
+      "torso_tilt_min": 5.209763408345967,
+      "torso_tilt_max": 7.9808239905889895,
+      "knee_valgus_left_min": 0.9704463197980979,
+      "knee_valgus_left_max": 1.2893096148310421,
+      "knee_valgus_right_min": 0.9704463197980979,
+      "knee_valgus_right_max": 1.2893096148310421
+     },
+     "errors": []
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 29767.0,
+     "t_end_ms": 31567.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52132097443294,
+      "knee_angle_left_max": 163.67938441489474,
+      "knee_angle_right_min": 80.52132097443294,
+      "knee_angle_right_max": 163.67938441489474,
+      "knee_angle_min": 80.52132097443294,
+      "knee_angle_max": 163.67938441489474,
+      "torso_tilt_min": 5.2097634083459825,
+      "torso_tilt_max": 7.980823990588961,
+      "knee_valgus_left_min": 0.9704463197980979,
+      "knee_valgus_left_max": 1.2893096148310423,
+      "knee_valgus_right_min": 0.9704463197980979,
+      "knee_valgus_right_max": 1.2893096148310423
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": [
+    {
+     "rule": "torso_tilt",
+     "prompt_key": "torso",
+     "severity": "warning",
+     "t_ms": 12567.0
+    },
+    {
+     "rule": "torso_tilt",
+     "prompt_key": "torso",
+     "severity": "warning",
+     "t_ms": 16567.0
+    }
+   ]
+  },
+  {
+   "id": "875d808f-a810-5d84-88cc-ca165b6b1832",
+   "patient_id": "p-igor",
+   "exercise_id": "knee_flexion",
+   "started_at": "2026-09-19T15:40:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "knee_flexion",
+    "total_reps": 9,
+    "correct_reps": 6,
+    "correct_ratio": 0.667,
+    "rom": {
+     "knee_angle_min": [
+      40.7,
+      40.7,
+      40.7,
+      55.6,
+      55.6,
+      55.6,
+      40.7,
+      40.7,
+      40.7
+     ],
+     "knee_angle_max": [
+      158.9,
+      158.9,
+      158.9,
+      157.7,
+      157.7,
+      157.7,
+      158.9,
+      158.9,
+      158.9
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1600.0,
+     "t_end_ms": 3200.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 5000.0,
+     "t_end_ms": 6600.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8400.0,
+     "t_end_ms": 10000.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12567.0,
+     "t_end_ms": 13934.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61397699705616,
+      "knee_angle_max": 157.72001172756939
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15967.0,
+     "t_end_ms": 17334.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61398198288129,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19367.0,
+     "t_end_ms": 20734.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.613981982881306,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 23134.0,
+     "t_end_ms": 24734.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26534.0,
+     "t_end_ms": 28134.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 29934.0,
+     "t_end_ms": 31534.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "91f68e4a-09da-59b0-ab99-e0c70f8d8f58",
+   "patient_id": "p-anna",
+   "exercise_id": "knee_flexion",
+   "started_at": "2026-09-19T08:00:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "knee_flexion",
+    "total_reps": 9,
+    "correct_reps": 9,
+    "correct_ratio": 1.0,
+    "rom": {
+     "knee_angle_min": [
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7
+     ],
+     "knee_angle_max": [
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1600.0,
+     "t_end_ms": 3200.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 5000.0,
+     "t_end_ms": 6600.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8400.0,
+     "t_end_ms": 10000.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12367.0,
+     "t_end_ms": 13967.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15767.0,
+     "t_end_ms": 17367.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19167.0,
+     "t_end_ms": 20767.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 23134.0,
+     "t_end_ms": 24734.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.65908828489529,
+      "knee_angle_max": 158.87704051594685
+     },
+     "errors": []
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26534.0,
+     "t_end_ms": 28134.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66029759647775,
+      "knee_angle_max": 158.87730058557656
+     },
+     "errors": []
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 29934.0,
+     "t_end_ms": 31534.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660684396512245,
+      "knee_angle_max": 158.87840455202374
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "2eb4ce1c-b0e4-5329-b2a4-c7b4c6651bb0",
+   "patient_id": "p-maria",
+   "exercise_id": "squat",
+   "started_at": "2026-09-18T11:25:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "squat",
+    "total_reps": 6,
+    "correct_reps": 6,
+    "correct_ratio": 1.0,
+    "rom": {
+     "knee_angle_left_min": [
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5
+     ],
+     "knee_angle_left_max": [
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7
+     ],
+     "knee_angle_right_min": [
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5
+     ],
+     "knee_angle_right_max": [
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7
+     ],
+     "knee_angle_min": [
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5
+     ],
+     "knee_angle_max": [
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7
+     ],
+     "torso_tilt_min": [
+      5.2,
+      5.2,
+      5.2,
+      5.2,
+      5.2,
+      5.2
+     ],
+     "torso_tilt_max": [
+      8.0,
+      8.0,
+      8.0,
+      8.0,
+      8.0,
+      8.0
+     ],
+     "knee_valgus_left_min": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "knee_valgus_left_max": [
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3
+     ],
+     "knee_valgus_right_min": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "knee_valgus_right_max": [
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3
+     ]
+    },
+    "technique_counts": {
+     "knee_direction": 1
+    },
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 26301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 6200.0,
+     "t_end_ms": 8000.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.5213174307104,
+      "knee_angle_left_max": 163.6793844074541,
+      "knee_angle_right_min": 80.5213174307104,
+      "knee_angle_right_max": 163.6793844074541,
+      "knee_angle_min": 80.5213174307104,
+      "knee_angle_max": 163.6793844074541,
+      "torso_tilt_min": 5.209763408730887,
+      "torso_tilt_max": 7.980824173399467,
+      "knee_valgus_left_min": 0.9704463198420119,
+      "knee_valgus_left_max": 1.289309621462106,
+      "knee_valgus_right_min": 0.9704463198420119,
+      "knee_valgus_right_max": 1.289309621462106
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 9600.0,
+     "t_end_ms": 11400.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52132097443292,
+      "knee_angle_left_max": 163.67938441489474,
+      "knee_angle_right_min": 80.52132097443292,
+      "knee_angle_right_max": 163.67938441489474,
+      "knee_angle_min": 80.52132097443292,
+      "knee_angle_max": 163.67938441489474,
+      "torso_tilt_min": 5.209763408345967,
+      "torso_tilt_max": 7.9808239905889895,
+      "knee_valgus_left_min": 0.9704463197980979,
+      "knee_valgus_left_max": 1.2893096148310421,
+      "knee_valgus_right_min": 0.9704463197980979,
+      "knee_valgus_right_max": 1.2893096148310421
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 13000.0,
+     "t_end_ms": 14800.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52132097443294,
+      "knee_angle_left_max": 163.67938441489474,
+      "knee_angle_right_min": 80.52132097443294,
+      "knee_angle_right_max": 163.67938441489474,
+      "knee_angle_min": 80.52132097443294,
+      "knee_angle_max": 163.67938441489474,
+      "torso_tilt_min": 5.2097634083459825,
+      "torso_tilt_max": 7.980823990588961,
+      "knee_valgus_left_min": 0.9704463197980979,
+      "knee_valgus_left_max": 1.2893096148310423,
+      "knee_valgus_right_min": 0.9704463197980979,
+      "knee_valgus_right_max": 1.2893096148310423
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 16967.0,
+     "t_end_ms": 18767.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.5213174307104,
+      "knee_angle_left_max": 163.6793844074541,
+      "knee_angle_right_min": 80.5213174307104,
+      "knee_angle_right_max": 163.6793844074541,
+      "knee_angle_min": 80.5213174307104,
+      "knee_angle_max": 163.6793844074541,
+      "torso_tilt_min": 5.209763408730887,
+      "torso_tilt_max": 7.980824173399467,
+      "knee_valgus_left_min": 0.9704463198420119,
+      "knee_valgus_left_max": 1.289309621462106,
+      "knee_valgus_right_min": 0.9704463198420119,
+      "knee_valgus_right_max": 1.289309621462106
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 20367.0,
+     "t_end_ms": 22167.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52132097443292,
+      "knee_angle_left_max": 163.67938441489474,
+      "knee_angle_right_min": 80.52132097443292,
+      "knee_angle_right_max": 163.67938441489474,
+      "knee_angle_min": 80.52132097443292,
+      "knee_angle_max": 163.67938441489474,
+      "torso_tilt_min": 5.209763408345967,
+      "torso_tilt_max": 7.9808239905889895,
+      "knee_valgus_left_min": 0.9704463197980979,
+      "knee_valgus_left_max": 1.2893096148310421,
+      "knee_valgus_right_min": 0.9704463197980979,
+      "knee_valgus_right_max": 1.2893096148310421
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 23767.0,
+     "t_end_ms": 25567.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52132097443294,
+      "knee_angle_left_max": 163.67938441489474,
+      "knee_angle_right_min": 80.52132097443294,
+      "knee_angle_right_max": 163.67938441489474,
+      "knee_angle_min": 80.52132097443294,
+      "knee_angle_max": 163.67938441489474,
+      "torso_tilt_min": 5.2097634083459825,
+      "torso_tilt_max": 7.980823990588961,
+      "knee_valgus_left_min": 0.9704463197980979,
+      "knee_valgus_left_max": 1.2893096148310423,
+      "knee_valgus_right_min": 0.9704463197980979,
+      "knee_valgus_right_max": 1.2893096148310423
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": [
+    {
+     "rule": "knee_valgus_left",
+     "prompt_key": "knee_direction",
+     "severity": "warning",
+     "t_ms": 1767.0
+    }
+   ]
+  },
+  {
+   "id": "90db4928-a833-5c0c-99f5-d7dee320701d",
+   "patient_id": "p-anna",
+   "exercise_id": "knee_flexion",
+   "started_at": "2026-09-17T17:30:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "knee_flexion",
+    "total_reps": 9,
+    "correct_reps": 9,
+    "correct_ratio": 1.0,
+    "rom": {
+     "knee_angle_min": [
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7
+     ],
+     "knee_angle_max": [
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1600.0,
+     "t_end_ms": 3200.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 5000.0,
+     "t_end_ms": 6600.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8400.0,
+     "t_end_ms": 10000.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12367.0,
+     "t_end_ms": 13967.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15767.0,
+     "t_end_ms": 17367.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19167.0,
+     "t_end_ms": 20767.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 23134.0,
+     "t_end_ms": 24734.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26534.0,
+     "t_end_ms": 28134.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 29934.0,
+     "t_end_ms": 31534.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "bb36e472-aeb8-5438-8a32-6dd85a0aa64b",
+   "patient_id": "p-igor",
+   "exercise_id": "shoulder_abduction",
+   "started_at": "2026-09-16T17:20:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "shoulder_abduction",
+    "total_reps": 6,
+    "correct_reps": 3,
+    "correct_ratio": 0.5,
+    "rom": {
+     "arm_torso_angle_min": [
+      16.4,
+      16.4,
+      16.4,
+      16.3,
+      16.3,
+      16.3
+     ],
+     "arm_torso_angle_max": [
+      84.4,
+      84.4,
+      84.4,
+      117.9,
+      117.9,
+      117.9
+     ],
+     "torso_tilt_min": [
+      0.0,
+      0.0,
+      0.0,
+      3.2,
+      3.2,
+      3.2
+     ],
+     "torso_tilt_max": [
+      0.0,
+      0.0,
+      0.0,
+      19.1,
+      19.1,
+      19.1
+     ]
+    },
+    "technique_counts": {
+     "torso": 3
+    },
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 21534,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1767.0,
+     "t_end_ms": 3500.0,
+     "correct": false,
+     "metrics": {
+      "arm_torso_angle_min": 16.40493653796927,
+      "arm_torso_angle_max": 84.4007325370715,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": [
+      "raise_higher"
+     ]
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 5167.0,
+     "t_end_ms": 6900.0,
+     "correct": false,
+     "metrics": {
+      "arm_torso_angle_min": 16.40493652272569,
+      "arm_torso_angle_max": 84.4007325188011,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": [
+      "raise_higher"
+     ]
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8567.0,
+     "t_end_ms": 10300.0,
+     "correct": false,
+     "metrics": {
+      "arm_torso_angle_min": 16.404936522725666,
+      "arm_torso_angle_max": 84.4007325188011,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": [
+      "raise_higher"
+     ]
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12200.0,
+     "t_end_ms": 14300.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 16.287514068394774,
+      "arm_torso_angle_max": 117.93350234093315,
+      "torso_tilt_min": 3.1628675073888823,
+      "torso_tilt_max": 19.09429804082191
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15600.0,
+     "t_end_ms": 17700.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 16.287514059773383,
+      "arm_torso_angle_max": 117.93350231785315,
+      "torso_tilt_min": 3.1628675040577954,
+      "torso_tilt_max": 19.09429803987221
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19000.0,
+     "t_end_ms": 21100.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 16.287514059773383,
+      "arm_torso_angle_max": 117.93350231785318,
+      "torso_tilt_min": 3.1628675040577954,
+      "torso_tilt_max": 19.09429803987221
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": [
+    {
+     "rule": "torso_tilt",
+     "prompt_key": "torso",
+     "severity": "warning",
+     "t_ms": 12600.0
+    },
+    {
+     "rule": "torso_tilt",
+     "prompt_key": "torso",
+     "severity": "warning",
+     "t_ms": 16600.0
+    },
+    {
+     "rule": "torso_tilt",
+     "prompt_key": "torso",
+     "severity": "warning",
+     "t_ms": 20600.0
+    }
+   ]
+  },
+  {
+   "id": "aa0985c7-c800-592f-8a4d-46b88e217c07",
+   "patient_id": "p-anna",
+   "exercise_id": "knee_flexion",
+   "started_at": "2026-09-16T16:05:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "knee_flexion",
+    "total_reps": 9,
+    "correct_reps": 6,
+    "correct_ratio": 0.667,
+    "rom": {
+     "knee_angle_min": [
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      55.6,
+      55.6,
+      55.6
+     ],
+     "knee_angle_max": [
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      157.7,
+      157.7,
+      157.7
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1600.0,
+     "t_end_ms": 3200.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 5000.0,
+     "t_end_ms": 6600.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8400.0,
+     "t_end_ms": 10000.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12367.0,
+     "t_end_ms": 13967.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15767.0,
+     "t_end_ms": 17367.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19167.0,
+     "t_end_ms": 20767.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 23334.0,
+     "t_end_ms": 24701.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61397699705616,
+      "knee_angle_max": 157.72001172756939
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26734.0,
+     "t_end_ms": 28101.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61398198288129,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 30134.0,
+     "t_end_ms": 31501.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.613981982881306,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "d3ec8b71-47b1-5625-a346-b033401ac2fb",
+   "patient_id": "p-igor",
+   "exercise_id": "knee_flexion",
+   "started_at": "2026-09-16T08:55:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "knee_flexion",
+    "total_reps": 6,
+    "correct_reps": 3,
+    "correct_ratio": 0.5,
+    "rom": {
+     "knee_angle_min": [
+      55.6,
+      55.6,
+      55.6,
+      40.7,
+      40.7,
+      40.7
+     ],
+     "knee_angle_max": [
+      157.7,
+      157.7,
+      157.7,
+      158.9,
+      158.9,
+      158.9
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 21534,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1800.0,
+     "t_end_ms": 3167.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61397699705616,
+      "knee_angle_max": 157.72001172756939
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 5200.0,
+     "t_end_ms": 6567.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61398198288129,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8600.0,
+     "t_end_ms": 9967.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.613981982881306,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12367.0,
+     "t_end_ms": 13967.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.65908828489529,
+      "knee_angle_max": 158.87704051594685
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15767.0,
+     "t_end_ms": 17367.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66029759647775,
+      "knee_angle_max": 158.87730058557656
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19167.0,
+     "t_end_ms": 20767.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660684396512245,
+      "knee_angle_max": 158.87840455202374
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "c72f25aa-793f-5731-be83-895c25834faa",
+   "patient_id": "p-maria",
+   "exercise_id": "squat",
+   "started_at": "2026-09-15T12:10:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "squat",
+    "total_reps": 9,
+    "correct_reps": 9,
+    "correct_ratio": 1.0,
+    "rom": {
+     "knee_angle_left_min": [
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5
+     ],
+     "knee_angle_left_max": [
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7
+     ],
+     "knee_angle_right_min": [
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5
+     ],
+     "knee_angle_right_max": [
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7
+     ],
+     "knee_angle_min": [
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5,
+      80.5
+     ],
+     "knee_angle_max": [
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7,
+      163.7
+     ],
+     "torso_tilt_min": [
+      7.4,
+      7.4,
+      7.4,
+      5.2,
+      5.2,
+      5.2,
+      5.2,
+      5.2,
+      5.2
+     ],
+     "torso_tilt_max": [
+      37.8,
+      37.8,
+      37.8,
+      8.0,
+      8.0,
+      8.0,
+      8.0,
+      8.0,
+      8.0
+     ],
+     "knee_valgus_left_min": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "knee_valgus_left_max": [
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3
+     ],
+     "knee_valgus_right_min": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "knee_valgus_right_max": [
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3,
+      1.3
+     ]
+    },
+    "technique_counts": {
+     "torso": 2
+    },
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1433.0,
+     "t_end_ms": 3233.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.5213174307104,
+      "knee_angle_left_max": 163.6793844074541,
+      "knee_angle_right_min": 80.5213174307104,
+      "knee_angle_right_max": 163.6793844074541,
+      "knee_angle_min": 80.5213174307104,
+      "knee_angle_max": 163.6793844074541,
+      "torso_tilt_min": 7.353736129554208,
+      "torso_tilt_max": 37.81074219058489,
+      "knee_valgus_left_min": 0.9704463198420119,
+      "knee_valgus_left_max": 1.289309621462106,
+      "knee_valgus_right_min": 0.9704463198420119,
+      "knee_valgus_right_max": 1.289309621462106
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 4833.0,
+     "t_end_ms": 6633.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52132097443292,
+      "knee_angle_left_max": 163.67938441489474,
+      "knee_angle_right_min": 80.52132097443292,
+      "knee_angle_right_max": 163.67938441489474,
+      "knee_angle_min": 80.52132097443292,
+      "knee_angle_max": 163.67938441489474,
+      "torso_tilt_min": 7.353736127172005,
+      "torso_tilt_max": 37.810741086155225,
+      "knee_valgus_left_min": 0.9704463197980979,
+      "knee_valgus_left_max": 1.2893096148310421,
+      "knee_valgus_right_min": 0.9704463197980979,
+      "knee_valgus_right_max": 1.2893096148310421
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8233.0,
+     "t_end_ms": 10033.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52132097443294,
+      "knee_angle_left_max": 163.67938441489474,
+      "knee_angle_right_min": 80.52132097443294,
+      "knee_angle_right_max": 163.67938441489474,
+      "knee_angle_min": 80.52132097443294,
+      "knee_angle_max": 163.67938441489474,
+      "torso_tilt_min": 7.353736127172021,
+      "torso_tilt_max": 37.81074108615521,
+      "knee_valgus_left_min": 0.9704463197980979,
+      "knee_valgus_left_max": 1.2893096148310423,
+      "knee_valgus_right_min": 0.9704463197980979,
+      "knee_valgus_right_max": 1.2893096148310423
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12200.0,
+     "t_end_ms": 14000.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.5213174307104,
+      "knee_angle_left_max": 163.6793844074541,
+      "knee_angle_right_min": 80.5213174307104,
+      "knee_angle_right_max": 163.6793844074541,
+      "knee_angle_min": 80.5213174307104,
+      "knee_angle_max": 163.6793844074541,
+      "torso_tilt_min": 5.209763408730887,
+      "torso_tilt_max": 7.980824173399467,
+      "knee_valgus_left_min": 0.9704463198420119,
+      "knee_valgus_left_max": 1.289309621462106,
+      "knee_valgus_right_min": 0.9704463198420119,
+      "knee_valgus_right_max": 1.289309621462106
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15600.0,
+     "t_end_ms": 17400.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52132097443292,
+      "knee_angle_left_max": 163.67938441489474,
+      "knee_angle_right_min": 80.52132097443292,
+      "knee_angle_right_max": 163.67938441489474,
+      "knee_angle_min": 80.52132097443292,
+      "knee_angle_max": 163.67938441489474,
+      "torso_tilt_min": 5.209763408345967,
+      "torso_tilt_max": 7.9808239905889895,
+      "knee_valgus_left_min": 0.9704463197980979,
+      "knee_valgus_left_max": 1.2893096148310421,
+      "knee_valgus_right_min": 0.9704463197980979,
+      "knee_valgus_right_max": 1.2893096148310421
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19000.0,
+     "t_end_ms": 20800.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52132097443294,
+      "knee_angle_left_max": 163.67938441489474,
+      "knee_angle_right_min": 80.52132097443294,
+      "knee_angle_right_max": 163.67938441489474,
+      "knee_angle_min": 80.52132097443294,
+      "knee_angle_max": 163.67938441489474,
+      "torso_tilt_min": 5.2097634083459825,
+      "torso_tilt_max": 7.980823990588961,
+      "knee_valgus_left_min": 0.9704463197980979,
+      "knee_valgus_left_max": 1.2893096148310423,
+      "knee_valgus_right_min": 0.9704463197980979,
+      "knee_valgus_right_max": 1.2893096148310423
+     },
+     "errors": []
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 22967.0,
+     "t_end_ms": 24767.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52100798047373,
+      "knee_angle_left_max": 163.67889660764777,
+      "knee_angle_right_min": 80.51973405917035,
+      "knee_angle_right_max": 163.67809031701273,
+      "knee_angle_min": 80.52037101982204,
+      "knee_angle_max": 163.67849346233027,
+      "torso_tilt_min": 5.210132816101842,
+      "torso_tilt_max": 7.980587205257019,
+      "knee_valgus_left_min": 0.9702924127235356,
+      "knee_valgus_left_max": 1.289262149808662,
+      "knee_valgus_right_min": 0.9704471809849607,
+      "knee_valgus_right_max": 1.2893316489609317
+     },
+     "errors": []
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26367.0,
+     "t_end_ms": 28167.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52025865866864,
+      "knee_angle_left_max": 163.67828215493063,
+      "knee_angle_right_min": 80.52147608262347,
+      "knee_angle_right_max": 163.6773952816911,
+      "knee_angle_min": 80.52086737064604,
+      "knee_angle_max": 163.67783871831085,
+      "torso_tilt_min": 5.210163775196622,
+      "torso_tilt_max": 7.981276887357873,
+      "knee_valgus_left_min": 0.9703554333218453,
+      "knee_valgus_left_max": 1.2891522303619445,
+      "knee_valgus_right_min": 0.9704795250788764,
+      "knee_valgus_right_max": 1.289223368109777
+     },
+     "errors": []
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 29767.0,
+     "t_end_ms": 31567.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52065584419942,
+      "knee_angle_left_max": 163.68077779448737,
+      "knee_angle_right_min": 80.52196695696604,
+      "knee_angle_right_max": 163.67834932741985,
+      "knee_angle_min": 80.52131140058273,
+      "knee_angle_max": 163.67956356095362,
+      "torso_tilt_min": 5.209423860913131,
+      "torso_tilt_max": 7.980910464389911,
+      "knee_valgus_left_min": 0.9703674108653402,
+      "knee_valgus_left_max": 1.2893626483504195,
+      "knee_valgus_right_min": 0.9704130376862682,
+      "knee_valgus_right_max": 1.2892006583692537
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": [
+    {
+     "rule": "torso_tilt",
+     "prompt_key": "torso",
+     "severity": "warning",
+     "t_ms": 1800.0
+    },
+    {
+     "rule": "torso_tilt",
+     "prompt_key": "torso",
+     "severity": "warning",
+     "t_ms": 5800.0
+    }
+   ]
+  },
+  {
+   "id": "3ed012d5-f3c4-5f99-867f-f01d43b4fd10",
+   "patient_id": "p-anna",
+   "exercise_id": "knee_flexion",
+   "started_at": "2026-09-14T18:55:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "knee_flexion",
+    "total_reps": 6,
+    "correct_reps": 6,
+    "correct_ratio": 1.0,
+    "rom": {
+     "knee_angle_min": [
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7
+     ],
+     "knee_angle_max": [
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 21534,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1600.0,
+     "t_end_ms": 3200.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 5000.0,
+     "t_end_ms": 6600.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8400.0,
+     "t_end_ms": 10000.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12367.0,
+     "t_end_ms": 13967.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.65908828489529,
+      "knee_angle_max": 158.87704051594685
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15767.0,
+     "t_end_ms": 17367.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66029759647775,
+      "knee_angle_max": 158.87730058557656
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19167.0,
+     "t_end_ms": 20767.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660684396512245,
+      "knee_angle_max": 158.87840455202374
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "809a4a06-0b83-5f4b-944f-1fd481955e7b",
+   "patient_id": "p-anna",
+   "exercise_id": "knee_flexion",
+   "started_at": "2026-09-13T19:05:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "knee_flexion",
+    "total_reps": 9,
+    "correct_reps": 6,
+    "correct_ratio": 0.667,
+    "rom": {
+     "knee_angle_min": [
+      40.7,
+      40.7,
+      40.7,
+      55.6,
+      55.6,
+      55.6,
+      40.7,
+      40.7,
+      40.7
+     ],
+     "knee_angle_max": [
+      158.9,
+      158.9,
+      158.9,
+      157.7,
+      157.7,
+      157.7,
+      158.9,
+      158.9,
+      158.9
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1600.0,
+     "t_end_ms": 3200.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 5000.0,
+     "t_end_ms": 6600.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8400.0,
+     "t_end_ms": 10000.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12567.0,
+     "t_end_ms": 13934.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61397699705616,
+      "knee_angle_max": 157.72001172756939
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15967.0,
+     "t_end_ms": 17334.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61398198288129,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19367.0,
+     "t_end_ms": 20734.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.613981982881306,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 23134.0,
+     "t_end_ms": 24734.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26534.0,
+     "t_end_ms": 28134.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 29934.0,
+     "t_end_ms": 31534.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "6aba235c-4799-5f6e-a3a6-d1bf907efa8d",
+   "patient_id": "p-maria",
+   "exercise_id": "squat",
+   "started_at": "2026-09-13T14:25:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "squat",
+    "total_reps": 9,
+    "correct_reps": 6,
+    "correct_ratio": 0.667,
+    "rom": {
+     "knee_angle_left_min": [
+      80.5,
+      80.5,
+      80.5,
+      100.4,
+      100.4,
+      100.4,
+      80.5,
+      80.5,
+      80.5
+     ],
+     "knee_angle_left_max": [
+      163.7,
+      163.7,
+      163.7,
+      163.8,
+      163.8,
+      163.8,
+      163.7,
+      163.7,
+      163.7
+     ],
+     "knee_angle_right_min": [
+      80.5,
+      80.5,
+      80.5,
+      100.4,
+      100.4,
+      100.4,
+      80.5,
+      80.5,
+      80.5
+     ],
+     "knee_angle_right_max": [
+      163.7,
+      163.7,
+      163.7,
+      163.8,
+      163.8,
+      163.8,
+      163.7,
+      163.7,
+      163.7
+     ],
+     "knee_angle_min": [
+      80.5,
+      80.5,
+      80.5,
+      100.4,
+      100.4,
+      100.4,
+      80.5,
+      80.5,
+      80.5
+     ],
+     "knee_angle_max": [
+      163.7,
+      163.7,
+      163.7,
+      163.8,
+      163.8,
+      163.8,
+      163.7,
+      163.7,
+      163.7
+     ],
+     "torso_tilt_min": [
+      5.2,
+      5.2,
+      5.2,
+      5.3,
+      5.3,
+      5.3,
+      5.2,
+      5.2,
+      5.2
+     ],
+     "torso_tilt_max": [
+      8.0,
+      8.0,
+      8.0,
+      8.0,
+      8.0,
+      8.0,
+      8.0,
+      8.0,
+      8.0
+     ],
+     "knee_valgus_left_min": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "knee_valgus_left_max": [
+      1.3,
+      1.3,
+      1.3,
+      1.2,
+      1.2,
+      1.2,
+      1.3,
+      1.3,
+      1.3
+     ],
+     "knee_valgus_right_min": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "knee_valgus_right_max": [
+      1.3,
+      1.3,
+      1.3,
+      1.2,
+      1.2,
+      1.2,
+      1.3,
+      1.3,
+      1.3
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1433.0,
+     "t_end_ms": 3233.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.5213174307104,
+      "knee_angle_left_max": 163.6793844074541,
+      "knee_angle_right_min": 80.5213174307104,
+      "knee_angle_right_max": 163.6793844074541,
+      "knee_angle_min": 80.5213174307104,
+      "knee_angle_max": 163.6793844074541,
+      "torso_tilt_min": 5.209763408730887,
+      "torso_tilt_max": 7.980824173399467,
+      "knee_valgus_left_min": 0.9704463198420119,
+      "knee_valgus_left_max": 1.289309621462106,
+      "knee_valgus_right_min": 0.9704463198420119,
+      "knee_valgus_right_max": 1.289309621462106
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 4833.0,
+     "t_end_ms": 6633.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52132097443292,
+      "knee_angle_left_max": 163.67938441489474,
+      "knee_angle_right_min": 80.52132097443292,
+      "knee_angle_right_max": 163.67938441489474,
+      "knee_angle_min": 80.52132097443292,
+      "knee_angle_max": 163.67938441489474,
+      "torso_tilt_min": 5.209763408345967,
+      "torso_tilt_max": 7.9808239905889895,
+      "knee_valgus_left_min": 0.9704463197980979,
+      "knee_valgus_left_max": 1.2893096148310421,
+      "knee_valgus_right_min": 0.9704463197980979,
+      "knee_valgus_right_max": 1.2893096148310421
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8233.0,
+     "t_end_ms": 10033.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52132097443294,
+      "knee_angle_left_max": 163.67938441489474,
+      "knee_angle_right_min": 80.52132097443294,
+      "knee_angle_right_max": 163.67938441489474,
+      "knee_angle_min": 80.52132097443294,
+      "knee_angle_max": 163.67938441489474,
+      "torso_tilt_min": 5.2097634083459825,
+      "torso_tilt_max": 7.980823990588961,
+      "knee_valgus_left_min": 0.9704463197980979,
+      "knee_valgus_left_max": 1.2893096148310423,
+      "knee_valgus_right_min": 0.9704463197980979,
+      "knee_valgus_right_max": 1.2893096148310423
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12400.0,
+     "t_end_ms": 13967.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_left_min": 100.42668709997243,
+      "knee_angle_left_max": 163.78961676023775,
+      "knee_angle_right_min": 100.42668709997243,
+      "knee_angle_right_max": 163.78961676023775,
+      "knee_angle_min": 100.42668709997243,
+      "knee_angle_max": 163.78961676023775,
+      "torso_tilt_min": 5.26404716141569,
+      "torso_tilt_max": 7.981080668253864,
+      "knee_valgus_left_min": 0.9697427515435129,
+      "knee_valgus_left_max": 1.2408489194453214,
+      "knee_valgus_right_min": 0.9697427515435129,
+      "knee_valgus_right_max": 1.2408489194453214
+     },
+     "errors": [
+      "depth"
+     ]
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15800.0,
+     "t_end_ms": 17367.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_left_min": 100.42668933164124,
+      "knee_angle_left_max": 163.78961676710588,
+      "knee_angle_right_min": 100.42668933164124,
+      "knee_angle_right_max": 163.78961676710588,
+      "knee_angle_min": 100.42668933164124,
+      "knee_angle_max": 163.78961676710588,
+      "torso_tilt_min": 5.2640471609795885,
+      "torso_tilt_max": 7.981080512341365,
+      "knee_valgus_left_min": 0.9697427515036047,
+      "knee_valgus_left_max": 1.2408489131151164,
+      "knee_valgus_right_min": 0.9697427515036047,
+      "knee_valgus_right_max": 1.2408489131151164
+     },
+     "errors": [
+      "depth"
+     ]
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19200.0,
+     "t_end_ms": 20767.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_left_min": 100.42668933164124,
+      "knee_angle_left_max": 163.7896167671059,
+      "knee_angle_right_min": 100.42668933164124,
+      "knee_angle_right_max": 163.7896167671059,
+      "knee_angle_min": 100.42668933164124,
+      "knee_angle_max": 163.7896167671059,
+      "torso_tilt_min": 5.264047160979573,
+      "torso_tilt_max": 7.981080512341337,
+      "knee_valgus_left_min": 0.9697427515036047,
+      "knee_valgus_left_max": 1.2408489131151166,
+      "knee_valgus_right_min": 0.9697427515036047,
+      "knee_valgus_right_max": 1.2408489131151166
+     },
+     "errors": [
+      "depth"
+     ]
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 22967.0,
+     "t_end_ms": 24767.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52100798047373,
+      "knee_angle_left_max": 163.67889660764777,
+      "knee_angle_right_min": 80.51973405917035,
+      "knee_angle_right_max": 163.67809031701273,
+      "knee_angle_min": 80.52037101982204,
+      "knee_angle_max": 163.67849346233027,
+      "torso_tilt_min": 5.210132816101842,
+      "torso_tilt_max": 7.980587205257019,
+      "knee_valgus_left_min": 0.9702924127235356,
+      "knee_valgus_left_max": 1.289262149808662,
+      "knee_valgus_right_min": 0.9704471809849607,
+      "knee_valgus_right_max": 1.2893316489609317
+     },
+     "errors": []
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26367.0,
+     "t_end_ms": 28167.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52025865866864,
+      "knee_angle_left_max": 163.67828215493063,
+      "knee_angle_right_min": 80.52147608262347,
+      "knee_angle_right_max": 163.6773952816911,
+      "knee_angle_min": 80.52086737064604,
+      "knee_angle_max": 163.67783871831085,
+      "torso_tilt_min": 5.210163775196622,
+      "torso_tilt_max": 7.981276887357873,
+      "knee_valgus_left_min": 0.9703554333218453,
+      "knee_valgus_left_max": 1.2891522303619445,
+      "knee_valgus_right_min": 0.9704795250788764,
+      "knee_valgus_right_max": 1.289223368109777
+     },
+     "errors": []
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 29767.0,
+     "t_end_ms": 31567.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52065584419942,
+      "knee_angle_left_max": 163.68077779448737,
+      "knee_angle_right_min": 80.52196695696604,
+      "knee_angle_right_max": 163.67834932741985,
+      "knee_angle_min": 80.52131140058273,
+      "knee_angle_max": 163.67956356095362,
+      "torso_tilt_min": 5.209423860913131,
+      "torso_tilt_max": 7.980910464389911,
+      "knee_valgus_left_min": 0.9703674108653402,
+      "knee_valgus_left_max": 1.2893626483504195,
+      "knee_valgus_right_min": 0.9704130376862682,
+      "knee_valgus_right_max": 1.2892006583692537
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "1681350d-fb0f-5adf-8fa1-18d50df6c76e",
+   "patient_id": "p-igor",
+   "exercise_id": "knee_flexion",
+   "started_at": "2026-09-13T13:25:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "knee_flexion",
+    "total_reps": 9,
+    "correct_reps": 6,
+    "correct_ratio": 0.667,
+    "rom": {
+     "knee_angle_min": [
+      40.7,
+      40.7,
+      40.7,
+      55.6,
+      55.6,
+      55.6,
+      40.7,
+      40.7,
+      40.7
+     ],
+     "knee_angle_max": [
+      158.9,
+      158.9,
+      158.9,
+      157.7,
+      157.7,
+      157.7,
+      158.9,
+      158.9,
+      158.9
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 1,
+    "tracked_ratio": 0.946,
+    "duration_ms": 36201,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1600.0,
+     "t_end_ms": 3200.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 5000.0,
+     "t_end_ms": 6600.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8400.0,
+     "t_end_ms": 10000.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12567.0,
+     "t_end_ms": 13934.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61397699705616,
+      "knee_angle_max": 157.72001172756939
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15967.0,
+     "t_end_ms": 17334.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61398198288129,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19367.0,
+     "t_end_ms": 20734.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.613981982881306,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 23134.0,
+     "t_end_ms": 24734.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 30434.0,
+     "t_end_ms": 32034.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660950036348154,
+      "knee_angle_max": 158.87896257202456
+     },
+     "errors": []
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 33834.0,
+     "t_end_ms": 35434.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095557878197,
+      "knee_angle_max": 158.87896258389142
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "a60040b3-f04c-5a95-934f-aa40e7886cef",
+   "patient_id": "p-anna",
+   "exercise_id": "knee_flexion",
+   "started_at": "2026-09-11T11:10:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "knee_flexion",
+    "total_reps": 9,
+    "correct_reps": 6,
+    "correct_ratio": 0.667,
+    "rom": {
+     "knee_angle_min": [
+      40.7,
+      40.7,
+      40.7,
+      55.6,
+      55.6,
+      55.6,
+      40.7,
+      40.7,
+      40.7
+     ],
+     "knee_angle_max": [
+      158.9,
+      158.9,
+      158.9,
+      157.7,
+      157.7,
+      157.7,
+      158.9,
+      158.9,
+      158.9
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1600.0,
+     "t_end_ms": 3200.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.65908828489529,
+      "knee_angle_max": 158.87704051594685
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 5000.0,
+     "t_end_ms": 6600.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66029759647775,
+      "knee_angle_max": 158.87730058557656
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8400.0,
+     "t_end_ms": 10000.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660684396512245,
+      "knee_angle_max": 158.87840455202374
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12567.0,
+     "t_end_ms": 13934.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61397699705616,
+      "knee_angle_max": 157.72001172756939
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15967.0,
+     "t_end_ms": 17334.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61398198288129,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19367.0,
+     "t_end_ms": 20734.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.613981982881306,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 23134.0,
+     "t_end_ms": 24734.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26534.0,
+     "t_end_ms": 28134.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 29934.0,
+     "t_end_ms": 31534.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "0012c321-c259-533e-973d-70b66929bd8a",
+   "patient_id": "p-maria",
+   "exercise_id": "squat",
+   "started_at": "2026-09-11T10:55:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "squat",
+    "total_reps": 9,
+    "correct_reps": 3,
+    "correct_ratio": 0.333,
+    "rom": {
+     "knee_angle_left_min": [
+      100.4,
+      100.4,
+      100.4,
+      80.5,
+      80.5,
+      80.5,
+      100.4,
+      100.4,
+      100.4
+     ],
+     "knee_angle_left_max": [
+      163.8,
+      163.8,
+      163.8,
+      163.7,
+      163.7,
+      163.7,
+      163.8,
+      163.8,
+      163.8
+     ],
+     "knee_angle_right_min": [
+      100.4,
+      100.4,
+      100.4,
+      80.5,
+      80.5,
+      80.5,
+      100.4,
+      100.4,
+      100.4
+     ],
+     "knee_angle_right_max": [
+      163.8,
+      163.8,
+      163.8,
+      163.7,
+      163.7,
+      163.7,
+      163.8,
+      163.8,
+      163.8
+     ],
+     "knee_angle_min": [
+      100.4,
+      100.4,
+      100.4,
+      80.5,
+      80.5,
+      80.5,
+      100.4,
+      100.4,
+      100.4
+     ],
+     "knee_angle_max": [
+      163.8,
+      163.8,
+      163.8,
+      163.7,
+      163.7,
+      163.7,
+      163.8,
+      163.8,
+      163.8
+     ],
+     "torso_tilt_min": [
+      5.3,
+      5.3,
+      5.3,
+      5.2,
+      5.2,
+      5.2,
+      5.3,
+      5.3,
+      5.3
+     ],
+     "torso_tilt_max": [
+      8.0,
+      8.0,
+      8.0,
+      8.0,
+      8.0,
+      8.0,
+      8.0,
+      8.0,
+      8.0
+     ],
+     "knee_valgus_left_min": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "knee_valgus_left_max": [
+      1.2,
+      1.2,
+      1.2,
+      1.3,
+      1.3,
+      1.3,
+      1.2,
+      1.2,
+      1.2
+     ],
+     "knee_valgus_right_min": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "knee_valgus_right_max": [
+      1.2,
+      1.2,
+      1.2,
+      1.3,
+      1.3,
+      1.3,
+      1.2,
+      1.2,
+      1.2
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1633.0,
+     "t_end_ms": 3200.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_left_min": 100.42668709997243,
+      "knee_angle_left_max": 163.78961676023775,
+      "knee_angle_right_min": 100.42668709997243,
+      "knee_angle_right_max": 163.78961676023775,
+      "knee_angle_min": 100.42668709997243,
+      "knee_angle_max": 163.78961676023775,
+      "torso_tilt_min": 5.26404716141569,
+      "torso_tilt_max": 7.981080668253864,
+      "knee_valgus_left_min": 0.9697427515435129,
+      "knee_valgus_left_max": 1.2408489194453214,
+      "knee_valgus_right_min": 0.9697427515435129,
+      "knee_valgus_right_max": 1.2408489194453214
+     },
+     "errors": [
+      "depth"
+     ]
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 5033.0,
+     "t_end_ms": 6600.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_left_min": 100.42668933164124,
+      "knee_angle_left_max": 163.78961676710588,
+      "knee_angle_right_min": 100.42668933164124,
+      "knee_angle_right_max": 163.78961676710588,
+      "knee_angle_min": 100.42668933164124,
+      "knee_angle_max": 163.78961676710588,
+      "torso_tilt_min": 5.2640471609795885,
+      "torso_tilt_max": 7.981080512341365,
+      "knee_valgus_left_min": 0.9697427515036047,
+      "knee_valgus_left_max": 1.2408489131151164,
+      "knee_valgus_right_min": 0.9697427515036047,
+      "knee_valgus_right_max": 1.2408489131151164
+     },
+     "errors": [
+      "depth"
+     ]
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8433.0,
+     "t_end_ms": 10000.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_left_min": 100.42668933164124,
+      "knee_angle_left_max": 163.7896167671059,
+      "knee_angle_right_min": 100.42668933164124,
+      "knee_angle_right_max": 163.7896167671059,
+      "knee_angle_min": 100.42668933164124,
+      "knee_angle_max": 163.7896167671059,
+      "torso_tilt_min": 5.264047160979573,
+      "torso_tilt_max": 7.981080512341337,
+      "knee_valgus_left_min": 0.9697427515036047,
+      "knee_valgus_left_max": 1.2408489131151166,
+      "knee_valgus_right_min": 0.9697427515036047,
+      "knee_valgus_right_max": 1.2408489131151166
+     },
+     "errors": [
+      "depth"
+     ]
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12200.0,
+     "t_end_ms": 14000.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52100798047373,
+      "knee_angle_left_max": 163.67889660764777,
+      "knee_angle_right_min": 80.51973405917035,
+      "knee_angle_right_max": 163.67809031701273,
+      "knee_angle_min": 80.52037101982204,
+      "knee_angle_max": 163.67849346233027,
+      "torso_tilt_min": 5.210132816101842,
+      "torso_tilt_max": 7.980587205257019,
+      "knee_valgus_left_min": 0.9702924127235356,
+      "knee_valgus_left_max": 1.289262149808662,
+      "knee_valgus_right_min": 0.9704471809849607,
+      "knee_valgus_right_max": 1.2893316489609317
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15600.0,
+     "t_end_ms": 17400.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52025865866864,
+      "knee_angle_left_max": 163.67828215493063,
+      "knee_angle_right_min": 80.52147608262347,
+      "knee_angle_right_max": 163.6773952816911,
+      "knee_angle_min": 80.52086737064604,
+      "knee_angle_max": 163.67783871831085,
+      "torso_tilt_min": 5.210163775196622,
+      "torso_tilt_max": 7.981276887357873,
+      "knee_valgus_left_min": 0.9703554333218453,
+      "knee_valgus_left_max": 1.2891522303619445,
+      "knee_valgus_right_min": 0.9704795250788764,
+      "knee_valgus_right_max": 1.289223368109777
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19000.0,
+     "t_end_ms": 20800.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_left_min": 80.52065584419942,
+      "knee_angle_left_max": 163.68077779448737,
+      "knee_angle_right_min": 80.52196695696604,
+      "knee_angle_right_max": 163.67834932741985,
+      "knee_angle_min": 80.52131140058273,
+      "knee_angle_max": 163.67956356095362,
+      "torso_tilt_min": 5.209423860913131,
+      "torso_tilt_max": 7.980910464389911,
+      "knee_valgus_left_min": 0.9703674108653402,
+      "knee_valgus_left_max": 1.2893626483504195,
+      "knee_valgus_right_min": 0.9704130376862682,
+      "knee_valgus_right_max": 1.2892006583692537
+     },
+     "errors": []
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 23167.0,
+     "t_end_ms": 24734.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_left_min": 100.42668709997243,
+      "knee_angle_left_max": 163.78961676023775,
+      "knee_angle_right_min": 100.42668709997243,
+      "knee_angle_right_max": 163.78961676023775,
+      "knee_angle_min": 100.42668709997243,
+      "knee_angle_max": 163.78961676023775,
+      "torso_tilt_min": 5.26404716141569,
+      "torso_tilt_max": 7.981080668253864,
+      "knee_valgus_left_min": 0.9697427515435129,
+      "knee_valgus_left_max": 1.2408489194453214,
+      "knee_valgus_right_min": 0.9697427515435129,
+      "knee_valgus_right_max": 1.2408489194453214
+     },
+     "errors": [
+      "depth"
+     ]
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26567.0,
+     "t_end_ms": 28134.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_left_min": 100.42668933164124,
+      "knee_angle_left_max": 163.78961676710588,
+      "knee_angle_right_min": 100.42668933164124,
+      "knee_angle_right_max": 163.78961676710588,
+      "knee_angle_min": 100.42668933164124,
+      "knee_angle_max": 163.78961676710588,
+      "torso_tilt_min": 5.2640471609795885,
+      "torso_tilt_max": 7.981080512341365,
+      "knee_valgus_left_min": 0.9697427515036047,
+      "knee_valgus_left_max": 1.2408489131151164,
+      "knee_valgus_right_min": 0.9697427515036047,
+      "knee_valgus_right_max": 1.2408489131151164
+     },
+     "errors": [
+      "depth"
+     ]
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 29967.0,
+     "t_end_ms": 31534.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_left_min": 100.42668933164124,
+      "knee_angle_left_max": 163.7896167671059,
+      "knee_angle_right_min": 100.42668933164124,
+      "knee_angle_right_max": 163.7896167671059,
+      "knee_angle_min": 100.42668933164124,
+      "knee_angle_max": 163.7896167671059,
+      "torso_tilt_min": 5.264047160979573,
+      "torso_tilt_max": 7.981080512341337,
+      "knee_valgus_left_min": 0.9697427515036047,
+      "knee_valgus_left_max": 1.2408489131151166,
+      "knee_valgus_right_min": 0.9697427515036047,
+      "knee_valgus_right_max": 1.2408489131151166
+     },
+     "errors": [
+      "depth"
+     ]
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "845a818e-d6aa-5329-8448-d8947da0cc23",
+   "patient_id": "p-anna",
+   "exercise_id": "knee_flexion",
+   "started_at": "2026-09-10T12:15:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "knee_flexion",
+    "total_reps": 9,
+    "correct_reps": 6,
+    "correct_ratio": 0.667,
+    "rom": {
+     "knee_angle_min": [
+      55.6,
+      55.6,
+      55.6,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7,
+      40.7
+     ],
+     "knee_angle_max": [
+      157.7,
+      157.7,
+      157.7,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9,
+      158.9
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1800.0,
+     "t_end_ms": 3167.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61397699705616,
+      "knee_angle_max": 157.72001172756939
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 5200.0,
+     "t_end_ms": 6567.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61398198288129,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8600.0,
+     "t_end_ms": 9967.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.613981982881306,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12367.0,
+     "t_end_ms": 13967.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.65908828489529,
+      "knee_angle_max": 158.87704051594685
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15767.0,
+     "t_end_ms": 17367.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66029759647775,
+      "knee_angle_max": 158.87730058557656
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19167.0,
+     "t_end_ms": 20767.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660684396512245,
+      "knee_angle_max": 158.87840455202374
+     },
+     "errors": []
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 23134.0,
+     "t_end_ms": 24734.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66095003634811,
+      "knee_angle_max": 158.8789625720246
+     },
+     "errors": []
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26534.0,
+     "t_end_ms": 28134.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 29934.0,
+     "t_end_ms": 31534.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660955578782016,
+      "knee_angle_max": 158.87896258389134
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "9d1f146b-70cd-5834-9748-df596e5fa2f4",
+   "patient_id": "p-dmitry",
+   "exercise_id": "shoulder_abduction",
+   "started_at": "2026-09-08T14:15:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "shoulder_abduction",
+    "total_reps": 6,
+    "correct_reps": 6,
+    "correct_ratio": 1.0,
+    "rom": {
+     "arm_torso_angle_min": [
+      16.3,
+      16.3,
+      16.3,
+      17.1,
+      17.1,
+      17.1
+     ],
+     "arm_torso_angle_max": [
+      117.9,
+      117.9,
+      117.9,
+      99.4,
+      99.4,
+      99.4
+     ],
+     "torso_tilt_min": [
+      3.2,
+      3.2,
+      3.2,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "torso_tilt_max": [
+      19.1,
+      19.1,
+      19.1,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "technique_counts": {
+     "torso": 3
+    },
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 21534,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1433.0,
+     "t_end_ms": 3533.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 16.287514068394774,
+      "arm_torso_angle_max": 117.93350234093315,
+      "torso_tilt_min": 3.1628675073888823,
+      "torso_tilt_max": 19.09429804082191
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 4833.0,
+     "t_end_ms": 6933.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 16.287514059773383,
+      "arm_torso_angle_max": 117.93350231785315,
+      "torso_tilt_min": 3.1628675040577954,
+      "torso_tilt_max": 19.09429803987221
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8233.0,
+     "t_end_ms": 10333.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 16.287514059773383,
+      "arm_torso_angle_max": 117.93350231785318,
+      "torso_tilt_min": 3.1628675040577954,
+      "torso_tilt_max": 19.09429803987221
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12334.0,
+     "t_end_ms": 14267.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485579625183,
+      "arm_torso_angle_max": 99.40075205174536,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15734.0,
+     "t_end_ms": 17667.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485565014055,
+      "arm_torso_angle_max": 99.4007520290049,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19134.0,
+     "t_end_ms": 21067.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.08648556501401,
+      "arm_torso_angle_max": 99.40075202900488,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": [
+    {
+     "rule": "torso_tilt",
+     "prompt_key": "torso",
+     "severity": "warning",
+     "t_ms": 1833.0
+    },
+    {
+     "rule": "torso_tilt",
+     "prompt_key": "torso",
+     "severity": "warning",
+     "t_ms": 5833.0
+    },
+    {
+     "rule": "torso_tilt",
+     "prompt_key": "torso",
+     "severity": "warning",
+     "t_ms": 9833.0
+    }
+   ]
+  },
+  {
+   "id": "130ec51c-8126-5d28-941f-28834263de18",
+   "patient_id": "p-anna",
+   "exercise_id": "knee_flexion",
+   "started_at": "2026-09-08T08:55:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "knee_flexion",
+    "total_reps": 6,
+    "correct_reps": 0,
+    "correct_ratio": 0.0,
+    "rom": {
+     "knee_angle_min": [
+      55.6,
+      55.6,
+      55.6,
+      55.6,
+      55.6,
+      55.6
+     ],
+     "knee_angle_max": [
+      157.7,
+      157.7,
+      157.7,
+      157.7,
+      157.7,
+      157.7
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 21534,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1800.0,
+     "t_end_ms": 3167.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61397699705616,
+      "knee_angle_max": 157.72001172756939
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 5200.0,
+     "t_end_ms": 6567.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61398198288129,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8600.0,
+     "t_end_ms": 9967.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.613981982881306,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12567.0,
+     "t_end_ms": 13934.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61397699705616,
+      "knee_angle_max": 157.72001172756939
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15967.0,
+     "t_end_ms": 17334.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61398198288129,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19367.0,
+     "t_end_ms": 20734.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.613981982881306,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "4d491871-41c9-5a4b-8c83-e2d98c87692d",
+   "patient_id": "p-dmitry",
+   "exercise_id": "shoulder_abduction",
+   "started_at": "2026-09-07T19:40:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "shoulder_abduction",
+    "total_reps": 9,
+    "correct_reps": 9,
+    "correct_ratio": 1.0,
+    "rom": {
+     "arm_torso_angle_min": [
+      17.1,
+      17.1,
+      17.1,
+      16.3,
+      16.3,
+      16.3,
+      17.1,
+      17.1,
+      17.1
+     ],
+     "arm_torso_angle_max": [
+      99.4,
+      99.4,
+      99.4,
+      117.9,
+      117.9,
+      117.9,
+      99.4,
+      99.4,
+      99.4
+     ],
+     "torso_tilt_min": [
+      0.0,
+      0.0,
+      0.0,
+      3.2,
+      3.2,
+      3.2,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "torso_tilt_max": [
+      0.0,
+      0.0,
+      0.0,
+      19.1,
+      19.1,
+      19.1,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "technique_counts": {
+     "torso": 3
+    },
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1567.0,
+     "t_end_ms": 3500.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485579625183,
+      "arm_torso_angle_max": 99.40075205174536,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 4967.0,
+     "t_end_ms": 6900.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485565014055,
+      "arm_torso_angle_max": 99.4007520290049,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8367.0,
+     "t_end_ms": 10300.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.08648556501401,
+      "arm_torso_angle_max": 99.40075202900488,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12200.0,
+     "t_end_ms": 14300.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 16.287514068394774,
+      "arm_torso_angle_max": 117.93350234093315,
+      "torso_tilt_min": 3.1628675073888823,
+      "torso_tilt_max": 19.09429804082191
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15600.0,
+     "t_end_ms": 17700.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 16.287514059773383,
+      "arm_torso_angle_max": 117.93350231785315,
+      "torso_tilt_min": 3.1628675040577954,
+      "torso_tilt_max": 19.09429803987221
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19000.0,
+     "t_end_ms": 21100.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 16.287514059773383,
+      "arm_torso_angle_max": 117.93350231785318,
+      "torso_tilt_min": 3.1628675040577954,
+      "torso_tilt_max": 19.09429803987221
+     },
+     "errors": []
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 23101.0,
+     "t_end_ms": 25034.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485579625183,
+      "arm_torso_angle_max": 99.40075205174536,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26501.0,
+     "t_end_ms": 28434.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485565014055,
+      "arm_torso_angle_max": 99.4007520290049,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 29901.0,
+     "t_end_ms": 31834.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.08648556501401,
+      "arm_torso_angle_max": 99.40075202900488,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    }
+   ],
+   "technique_events": [
+    {
+     "rule": "torso_tilt",
+     "prompt_key": "torso",
+     "severity": "warning",
+     "t_ms": 12600.0
+    },
+    {
+     "rule": "torso_tilt",
+     "prompt_key": "torso",
+     "severity": "warning",
+     "t_ms": 16600.0
+    },
+    {
+     "rule": "torso_tilt",
+     "prompt_key": "torso",
+     "severity": "warning",
+     "t_ms": 20600.0
+    }
+   ]
+  },
+  {
+   "id": "eaf30f15-b110-57d4-a30d-ed06f8baacda",
+   "patient_id": "p-anna",
+   "exercise_id": "knee_flexion",
+   "started_at": "2026-09-07T18:05:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "knee_flexion",
+    "total_reps": 9,
+    "correct_reps": 3,
+    "correct_ratio": 0.333,
+    "rom": {
+     "knee_angle_min": [
+      55.6,
+      55.6,
+      55.6,
+      40.7,
+      40.7,
+      40.7,
+      55.6,
+      55.6,
+      55.6
+     ],
+     "knee_angle_max": [
+      157.7,
+      157.7,
+      157.7,
+      158.9,
+      158.9,
+      158.9,
+      157.7,
+      157.7,
+      157.7
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1800.0,
+     "t_end_ms": 3167.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61397699705616,
+      "knee_angle_max": 157.72001172756939
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 5200.0,
+     "t_end_ms": 6567.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61398198288129,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8600.0,
+     "t_end_ms": 9967.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.613981982881306,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12367.0,
+     "t_end_ms": 13967.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.65908828489529,
+      "knee_angle_max": 158.87704051594685
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15767.0,
+     "t_end_ms": 17367.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.66029759647775,
+      "knee_angle_max": 158.87730058557656
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19167.0,
+     "t_end_ms": 20767.0,
+     "correct": true,
+     "metrics": {
+      "knee_angle_min": 40.660684396512245,
+      "knee_angle_max": 158.87840455202374
+     },
+     "errors": []
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 23334.0,
+     "t_end_ms": 24701.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61397699705616,
+      "knee_angle_max": 157.72001172756939
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26734.0,
+     "t_end_ms": 28101.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.61398198288129,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 30134.0,
+     "t_end_ms": 31501.0,
+     "correct": false,
+     "metrics": {
+      "knee_angle_min": 55.613981982881306,
+      "knee_angle_max": 157.72001174107515
+     },
+     "errors": [
+      "amplitude"
+     ]
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "5d6014be-f5c6-5427-ac0a-56b17c879100",
+   "patient_id": "p-dmitry",
+   "exercise_id": "shoulder_abduction",
+   "started_at": "2026-09-05T19:50:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "shoulder_abduction",
+    "total_reps": 6,
+    "correct_reps": 3,
+    "correct_ratio": 0.5,
+    "rom": {
+     "arm_torso_angle_min": [
+      17.1,
+      17.1,
+      17.1,
+      16.4,
+      16.4,
+      16.4
+     ],
+     "arm_torso_angle_max": [
+      99.4,
+      99.4,
+      99.4,
+      84.4,
+      84.4,
+      84.4
+     ],
+     "torso_tilt_min": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "torso_tilt_max": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 21534,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1567.0,
+     "t_end_ms": 3500.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485579625183,
+      "arm_torso_angle_max": 99.40075205174536,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 4967.0,
+     "t_end_ms": 6900.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485565014055,
+      "arm_torso_angle_max": 99.4007520290049,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8367.0,
+     "t_end_ms": 10300.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.08648556501401,
+      "arm_torso_angle_max": 99.40075202900488,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12534.0,
+     "t_end_ms": 14267.0,
+     "correct": false,
+     "metrics": {
+      "arm_torso_angle_min": 16.40493653796927,
+      "arm_torso_angle_max": 84.4007325370715,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": [
+      "raise_higher"
+     ]
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15934.0,
+     "t_end_ms": 17667.0,
+     "correct": false,
+     "metrics": {
+      "arm_torso_angle_min": 16.40493652272569,
+      "arm_torso_angle_max": 84.4007325188011,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": [
+      "raise_higher"
+     ]
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19334.0,
+     "t_end_ms": 21067.0,
+     "correct": false,
+     "metrics": {
+      "arm_torso_angle_min": 16.404936522725666,
+      "arm_torso_angle_max": 84.4007325188011,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": [
+      "raise_higher"
+     ]
+    }
+   ],
+   "technique_events": []
+  },
+  {
+   "id": "a44bae12-2414-544d-9ae3-c773f25fc96a",
+   "patient_id": "p-dmitry",
+   "exercise_id": "shoulder_abduction",
+   "started_at": "2026-09-04T16:15:00",
+   "device": "android",
+   "summary": {
+    "exercise_id": "shoulder_abduction",
+    "total_reps": 9,
+    "correct_reps": 3,
+    "correct_ratio": 0.333,
+    "rom": {
+     "arm_torso_angle_min": [
+      16.4,
+      16.4,
+      16.4,
+      17.1,
+      17.1,
+      17.1,
+      16.4,
+      16.4,
+      16.4
+     ],
+     "arm_torso_angle_max": [
+      84.4,
+      84.4,
+      84.4,
+      99.4,
+      99.4,
+      99.4,
+      84.4,
+      84.4,
+      84.4
+     ],
+     "torso_tilt_min": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "torso_tilt_max": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "technique_counts": {},
+    "tracking_lost_count": 0,
+    "tracked_ratio": 1.0,
+    "duration_ms": 32301,
+    "summary_state": "completed"
+   },
+   "reps": [
+    {
+     "rep": 1,
+     "t_start_ms": 1767.0,
+     "t_end_ms": 3500.0,
+     "correct": false,
+     "metrics": {
+      "arm_torso_angle_min": 16.40493653796927,
+      "arm_torso_angle_max": 84.4007325370715,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": [
+      "raise_higher"
+     ]
+    },
+    {
+     "rep": 2,
+     "t_start_ms": 5167.0,
+     "t_end_ms": 6900.0,
+     "correct": false,
+     "metrics": {
+      "arm_torso_angle_min": 16.40493652272569,
+      "arm_torso_angle_max": 84.4007325188011,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": [
+      "raise_higher"
+     ]
+    },
+    {
+     "rep": 3,
+     "t_start_ms": 8567.0,
+     "t_end_ms": 10300.0,
+     "correct": false,
+     "metrics": {
+      "arm_torso_angle_min": 16.404936522725666,
+      "arm_torso_angle_max": 84.4007325188011,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": [
+      "raise_higher"
+     ]
+    },
+    {
+     "rep": 4,
+     "t_start_ms": 12334.0,
+     "t_end_ms": 14267.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485579625183,
+      "arm_torso_angle_max": 99.40075205174536,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 5,
+     "t_start_ms": 15734.0,
+     "t_end_ms": 17667.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.086485565014055,
+      "arm_torso_angle_max": 99.4007520290049,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 6,
+     "t_start_ms": 19134.0,
+     "t_end_ms": 21067.0,
+     "correct": true,
+     "metrics": {
+      "arm_torso_angle_min": 17.08648556501401,
+      "arm_torso_angle_max": 99.40075202900488,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": []
+    },
+    {
+     "rep": 7,
+     "t_start_ms": 23301.0,
+     "t_end_ms": 25034.0,
+     "correct": false,
+     "metrics": {
+      "arm_torso_angle_min": 16.40493653796927,
+      "arm_torso_angle_max": 84.4007325370715,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": [
+      "raise_higher"
+     ]
+    },
+    {
+     "rep": 8,
+     "t_start_ms": 26701.0,
+     "t_end_ms": 28434.0,
+     "correct": false,
+     "metrics": {
+      "arm_torso_angle_min": 16.40493652272569,
+      "arm_torso_angle_max": 84.4007325188011,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": [
+      "raise_higher"
+     ]
+    },
+    {
+     "rep": 9,
+     "t_start_ms": 30101.0,
+     "t_end_ms": 31834.0,
+     "correct": false,
+     "metrics": {
+      "arm_torso_angle_min": 16.404936522725666,
+      "arm_torso_angle_max": 84.4007325188011,
+      "torso_tilt_min": 0.0,
+      "torso_tilt_max": 0.0
+     },
+     "errors": [
+      "raise_higher"
+     ]
+    }
+   ],
+   "technique_events": []
+  }
+ ]
+}
