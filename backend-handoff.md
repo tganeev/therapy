@@ -538,6 +538,16 @@ Api-клиент уже написан — `web/src/api/live.ts` + `types.ts`. �
     `tools/`: `build_demo(date(2026,9,24))` возвращает dict, **не** меняет файл
     и совпадает с ним байт-в-байт. Мелочь из той же серии: `merge_runs` считает
     `duration += run.t_last_ms or 0.0`, потому что `t_last_ms: float | None`.
+18. **Красные `import gen_demo_data` / `import reference_engine` в VS Code — не
+    баг.** ML-модули из `tools/` подключаются по имени, а `tools/` попадает в
+    `sys.path` только во время выполнения (`seed_demo.py`, `tests/conftest.py`,
+    root `tests/test_reference_engine.py`); статический анализ этого не видит и
+    рисует «Import could not be resolved». Пути прописаны для анализатора:
+    `pyrightconfig.json` в корне (когда воркспейс — корень репозитория) и
+    `[tool.pyright] extraPaths = ["../tools"]` в `server/pyproject.toml` (когда
+    воркспейс — `server/`). Проверка без VS Code:
+    `npx pyright --pythonpath server/venv/bin/python server/scripts/seed_demo.py`
+    → «0 errors».
 
 ---
 
@@ -546,11 +556,12 @@ Api-клиент уже написан — `web/src/api/live.ts` + `types.ts`. �
 ```
 docker-compose.yml                 db (postgres:16) + api (FastAPI)
 .env.example                       шаблон окружения (копировать в .env)
+pyrightconfig.json                 Pylance/pyright: extraPaths=["tools"] (ML-импорты по имени)
 .github/workflows/ci.yml           backend / frontend / docker
 server/
 ├── Dockerfile, docker-entrypoint.sh, .dockerignore
 ├── requirements.txt (pinned), requirements-dev.txt
-├── pyproject.toml                 ruff (line-length 100) + pytest (pythonpath=".")
+├── pyproject.toml                 ruff + pytest + pyright (extraPaths для tools/)
 ├── alembic.ini
 ├── alembic/{env.py, script.py.mako, versions/2026…_initial_schema_*.py}
 ├── README.md                      запуск, миграции, сид, эндпоинты, структура

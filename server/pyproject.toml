@@ -24,3 +24,11 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Header"]
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q"
+
+[tool.pyright]
+# Скрипты и тесты server/ импортируют ML-модули из tools/ по имени
+# (`from gen_demo_data import ...`): во время выполнения tools/ попадает в
+# sys.path из scripts/seed_demo.py и tests/conftest.py, но статический анализ
+# этого не видит и рисует «Import could not be resolved».
+# Здесь путь подсказан анализатору (Pylance/pyright).
+extraPaths = ["../tools"]

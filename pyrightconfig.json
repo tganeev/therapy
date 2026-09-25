@@ -1,0 +1,8 @@
+{
+  // Для Pylance/pyright: ML-модули из tools/ импортируются по имени
+  // (from gen_demo_data import ...). Во время выполнения tools/ добавляется
+  // в sys.path (server/scripts/seed_demo.py, server/tests/conftest.py,
+  // tests/test_reference_engine.py), статический анализ этого не видит.
+  "extraPaths": ["tools"],
+  "exclude": ["**/node_modules", "**/__pycache__", "**/.*", "**/venv"]
+}
