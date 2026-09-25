@@ -67,12 +67,21 @@ docker compose up -d db
 | Метод | Путь | Назначение |
 |---|---|---|
 | `GET` | `/health` | статус API и БД (200 / 503) |
+| `POST` | `/api/v1/auth/login` | вход по e-mail/паролю: 200 с JWT, 401 (неверный пароль или несуществующий e-mail) |
 | `POST` | `/api/v1/sessions` | загрузка сессии клиентом: 201 создание, 200 повтор (идемпотентно), 404 пациент не найден |
+| `GET` | `/api/v1/doctor/patients` | список пациентов кабинета с агрегатами (агрегаты считаются по `web/src/lib/aggregates.ts`) |
+| `GET` | `/api/v1/doctor/patients/{id}` | карточка пациента: программа и сессии по убыванию даты (404) |
 | `GET` | `/api/v1/doctor/sessions/{id}` | детальная сессия для кабинета врача (404) |
 
 Полный контракт — [`docs/web-api-contract.md`](../docs/web-api-contract.md).
-Авторизация (JWT, роли `doctor`/`patient`) — фаза 2, эндпоинты кабинета пока
-открыты.
+
+**Авторизация:** эндпоинты `/api/v1/doctor/*` требуют заголовок
+`Authorization: Bearer <jwt>` и роль `doctor` — иначе 401 (нет/битый/протухший
+токен) или 403 (токен роли `patient`). `POST /api/v1/sessions` пока открыт:
+привязка пациента к токену — фаза 3.
+
+Демо-доступ после `seed_demo.py`: врач `demo@lfk.local` / `demo123`,
+пациенты (`anna@demo.local` и т.д.) — тот же пароль.
 
 ## Тесты
 
@@ -83,6 +92,11 @@ docker compose up -d db
 ./venv/bin/ruff check . && ./venv/bin/ruff format --check .
 ```
 
+Покрытие (26 тестов): `/health` (200/503), сессии (создание, идемпотентность,
+404/422), авторизация (`login`, 401 без/с битым/протухшим токеном, 403 для
+роли `patient`) и агрегаты кабинета — они сверяются с ожиданиями из
+`build_demo()`, то есть live- и демо-режимы дашборда не могут разойтись молча.
+
 ## Структура
 
 | Путь | Содержимое |
@@ -92,9 +106,12 @@ docker compose up -d db
 | `app/db/` | engine, сессии, `Base` |
 | `app/models/` | ORM: `User`, `Program`, `ProgramExercise`, `Session` |
 | `app/schemas/` | Pydantic-схемы API (контракт) |
-| `app/api/v1/` | роутеры: `health`, `sessions` (далее — `auth`, `doctor`) |
+| `app/services/` | агрегаты кабинета врача (`cabinet.py`) |
+| `app/api/v1/` | роутеры: `health`, `auth`, `doctor`, `sessions` |
+| `app/core/security.py` | bcrypt-хеши паролей и JWT (HS256) |
+| `app/api/deps.py` | зависимости `get_current_user` / `require_doctor` |
 | `alembic/` | миграции |
-| `scripts/seed_demo.py` | демо-данные в БД (из `tools/gen_demo_data.py`) |
+| `scripts/seed_demo.py` | демо-данные в БД (из `tools/gen_demo_data.py`), функция `seed(db)` |
 | `tests/` | pytest + TestClient (отдельная БД `lfk_test`) |
 | `Dockerfile`, `docker-entrypoint.sh` | образ API; миграции + uvicorn |
 

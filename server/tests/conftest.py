@@ -5,7 +5,9 @@ PostgreSQL, что указана в DATABASE_URL (создаётся на ле�
 запущенный PostgreSQL: `docker compose up -d db`.
 """
 
+import sys
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,11 +15,21 @@ from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.orm import Session as DbSession
 
 from app.core.config import get_settings
+from app.core.security import create_access_token, hash_password
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
+from app.models.user import User
 
 TEST_DB_NAME = "lfk_test"
+
+# ML-контур (tools/) — источник демо-данных для тестов кабинета (`build_demo`).
+TOOLS_DIR = Path(__file__).resolve().parents[2] / "tools"
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
+
+DOCTOR_PASSWORD = "doctor-pass"
+PATIENT_PASSWORD = "patient-pass"
 
 
 def _test_database_url() -> str:
@@ -71,3 +83,56 @@ def client(db: DbSession) -> Iterator[TestClient]:
             yield test_client
     finally:
         app.dependency_overrides.clear()
+
+
+def _bearer(user: User) -> dict[str, str]:
+    return {"Authorization": f"Bearer {create_access_token(str(user.id), user.role)}"}
+
+
+@pytest.fixture()
+def doctor(db: DbSession) -> User:
+    """Врач кабинета с bcrypt-паролем `DOCTOR_PASSWORD`."""
+    user = User(
+        email="doctor@test.local",
+        password_hash=hash_password(DOCTOR_PASSWORD),
+        full_name="Смирнова Ольга Ивановна",
+        role="doctor",
+    )
+    db.add(user)
+    db.commit()
+    return user
+
+
+@pytest.fixture()
+def doctor_credentials(doctor: User) -> dict[str, str]:
+    return {"email": doctor.email, "password": DOCTOR_PASSWORD}
+
+
+@pytest.fixture()
+def doctor_headers(doctor: User) -> dict[str, str]:
+    return _bearer(doctor)
+
+
+@pytest.fixture()
+def patient_user(db: DbSession) -> User:
+    """Пациент Android-контура (для проверок ролей)."""
+    user = User(
+        email="patient@test.local",
+        password_hash=hash_password(PATIENT_PASSWORD),
+        full_name="Иванова Анна Сергеевна",
+        role="patient",
+        birth_year=1992,
+    )
+    db.add(user)
+    db.commit()
+    return user
+
+
+@pytest.fixture()
+def patient_credentials(patient_user: User) -> dict[str, str]:
+    return {"email": patient_user.email, "password": PATIENT_PASSWORD}
+
+
+@pytest.fixture()
+def patient_headers(patient_user: User) -> dict[str, str]:
+    return _bearer(patient_user)

@@ -85,7 +85,7 @@ def test_create_session_created(client, patient) -> None:
     assert [rep["rep"] for rep in body["reps"]] == [1, 2]
 
 
-def test_create_session_is_idempotent(client, patient) -> None:
+def test_create_session_is_idempotent(client, patient, doctor_headers) -> None:
     session_id = str(uuid.uuid4())
     payload = session_payload(session_id)
     assert client.post("/api/v1/sessions", json=payload).status_code == 201
@@ -96,7 +96,7 @@ def test_create_session_is_idempotent(client, patient) -> None:
     assert response.status_code == 200
     assert response.json()["summary"]["total_reps"] == 3
 
-    detail = client.get(f"/api/v1/doctor/sessions/{session_id}")
+    detail = client.get(f"/api/v1/doctor/sessions/{session_id}", headers=doctor_headers)
     assert detail.status_code == 200
     body = detail.json()
     assert body["summary"]["total_reps"] == 3
@@ -119,11 +119,11 @@ def test_create_session_invalid_summary(client, patient) -> None:
     assert response.status_code == 422
 
 
-def test_get_session_detail(client, patient) -> None:
+def test_get_session_detail(client, patient, doctor_headers) -> None:
     session_id = str(uuid.uuid4())
     client.post("/api/v1/sessions", json=session_payload(session_id))
 
-    response = client.get(f"/api/v1/doctor/sessions/{session_id}")
+    response = client.get(f"/api/v1/doctor/sessions/{session_id}", headers=doctor_headers)
     assert response.status_code == 200
     body = response.json()
     assert body["started_at"] == "2026-09-23T17:00:00"
@@ -132,7 +132,7 @@ def test_get_session_detail(client, patient) -> None:
     assert body["summary"]["technique_counts"] == {"torso": 1}
 
 
-def test_get_session_not_found(client) -> None:
-    response = client.get("/api/v1/doctor/sessions/does-not-exist")
+def test_get_session_not_found(client, doctor_headers) -> None:
+    response = client.get("/api/v1/doctor/sessions/does-not-exist", headers=doctor_headers)
     assert response.status_code == 404
     assert response.json()["detail"] == "Сессия не найдена"

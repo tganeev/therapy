@@ -8,7 +8,8 @@
 
 Запуск (из server/, БД с применёнными миграциями):
     ./venv/bin/python scripts/seed_demo.py
-Повторный запуск идемпотентен (upsert по ключам).
+Повторный запуск идемпотентен (upsert по ключам). Функция `seed(db)` работает
+с любой сессией SQLAlchemy (её использует и pytest-фикстура в tests/).
 """
 
 from __future__ import annotations
@@ -18,8 +19,8 @@ import uuid
 from datetime import date, datetime
 from pathlib import Path
 
-import bcrypt
 from sqlalchemy.exc import ProgrammingError
+from sqlalchemy.orm import Session as DbSession
 
 REPO = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO / "tools"))
@@ -27,17 +28,13 @@ sys.path.insert(0, str(REPO / "server"))
 
 from gen_demo_data import DOCTOR, build_demo  # noqa: E402
 
+from app.core.security import hash_password  # noqa: E402
 from app.db.session import SessionLocal  # noqa: E402
 from app.models.program import Program, ProgramExercise  # noqa: E402
 from app.models.session import Session  # noqa: E402
 from app.models.user import User  # noqa: E402
 
 DEMO_PASSWORD = "demo123"
-
-
-def hash_password(password: str) -> str:
-    """bcrypt-хеш пароля (проверка — app.core.security, фаза 2)."""
-    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 
 def upsert_doctor(db, password_hash: str) -> User:
@@ -98,20 +95,29 @@ def upsert_session(db, session: dict, patient_ids: dict[str, uuid.UUID]) -> None
     row.technique_events = session["technique_events"]
 
 
-def main() -> int:
+def seed(db: DbSession) -> dict:
+    """Наполняет БД демо-данными из `build_demo()`; возвращает сам датасет.
+
+    Идемпотентно (upsert по ключам). Используется скриптом и тестами кабинета.
+    """
     demo = build_demo()
     password_hash = hash_password(DEMO_PASSWORD)
 
+    upsert_doctor(db, password_hash)
+    patient_ids: dict[str, uuid.UUID] = {}
+    for patient in demo["patients"]:
+        patient_ids[patient["id"]] = upsert_patient(db, patient, password_hash).id
+    db.flush()
+    for session in demo["sessions"]:
+        upsert_session(db, session, patient_ids)
+    db.commit()
+    return demo
+
+
+def main() -> int:
     try:
         with SessionLocal() as db:
-            upsert_doctor(db, password_hash)
-            patient_ids: dict[str, uuid.UUID] = {}
-            for patient in demo["patients"]:
-                patient_ids[patient["id"]] = upsert_patient(db, patient, password_hash).id
-            db.flush()
-            for session in demo["sessions"]:
-                upsert_session(db, session, patient_ids)
-            db.commit()
+            demo = seed(db)
     except ProgrammingError:
         print("В БД нет таблиц — сначала примените миграции:")
         print("  ./venv/bin/alembic upgrade head")

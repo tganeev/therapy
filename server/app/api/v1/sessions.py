@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session as DbSession
 
+from app.api.deps import require_doctor
 from app.db.session import get_db
 from app.models.session import Session as SessionModel
 from app.models.user import User
@@ -54,6 +55,7 @@ def create_session(
     "/doctor/sessions/{session_id}",
     response_model=SessionDetailOut,
     tags=["doctor"],
+    dependencies=[Depends(require_doctor)],
 )
 def get_session(session_id: str, db: DbSession = Depends(get_db)) -> SessionModel:
     """Детальная сессия: сводка, повторы и события техники."""

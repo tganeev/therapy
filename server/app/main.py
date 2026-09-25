@@ -9,7 +9,7 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import health, sessions
+from app.api.v1 import auth, doctor, health, sessions
 from app.core.config import get_settings
 
 settings = get_settings()
@@ -36,6 +36,8 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.include_router(health.router)
+    app.include_router(auth.router, prefix="/api/v1")
+    app.include_router(doctor.router, prefix="/api/v1")
     app.include_router(sessions.router, prefix="/api/v1")
     return app
 
