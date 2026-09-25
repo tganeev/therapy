@@ -1,10 +1,13 @@
 # Handoff: backend/DevOps — «Виртуальный инструктор ЛФК»
 
 **Дата:** 25.09.2026 · **Автор:** Максим (Backend/DevOps) · **Ветка:** `feat/backend`, запушена
-**Коммиты:** `73f60bf` (фаза 0) → `21af343` (фаза 1) → `924d187` (handoff фаз 0–1)
-→ `e5215bd` (фаза 2 — авторизация и кабинет врача) → `ab16c5e` (этот документ);
-последующие doc-only правки — отдельными коммитами.
-**Статус:** фазы 0–2 закрыты и проверены на живом стеке. Следующее — фазы 3–5.
+**Коммиты:** `73f60bf` (фаза 0) → `21af343` (фаза 1) → `e5215bd` (фаза 2 —
+авторизация и кабинет врача) → `d56fe7f` (fix tools: pyright + чистая
+`build_demo()`) → `2f5b000` (web: vitest 5). Хендофф и мелкие правки — между
+ними (`924d187`, `ab16c5e`, `7547ac9`, `2c9726b`, `345e19f`).
+**Статус:** фазы 0–2 закрыты и проверены на живом стеке; хвосты после фазы 2
+(подсветка Pylance, vitest 5, чистота `build_demo()`) закрыты — раздел 6.8.
+Следующее — фазы 3–5.
 
 Документ писался как передача работы другому агенту/инженеру: здесь состояние
 репозитория, принятые решения (их лучше не пересматривать), точные команды
@@ -42,13 +45,21 @@
 | 3 | Программы/назначение пациенту, API пациента для Android | ⏳ |
 | 4 | Устойчивость, безопасность, структурированные логи | ⏳ |
 | 5 | CI/CD полностью, web в Compose, окружения, staging, релиз | ⏳ |
+| — | Хвосты после фазы 2: подсветка Pylance, vitest 5, чистота `build_demo()` | ✅ `d56fe7f`, `345e19f`, `2f5b000` |
 
 CI **ещё не запускался ни разу**: workflow срабатывает на push в `main` и на PR,
 а PR `feat/backend → main` пока не открыт. Первый прогон — самый рискованный
-момент. Часть риска снята в фазе 2: фронт-джоба была прогнана локально
-(`npm ci && npm test && npm run build` в `web/` — 27 тестов vitest, сборка
-зелёная), backend-джоба (ruff + pytest на postgres-сервисе) воспроизводится
-командами из раздела 7.
+момент, но оба локально проверяемых риска сняты (детали и цифры — в разделе 6.8):
+
+- фронт-джоба проверена **ровно как в CI** (`npm ci` → `npm test` →
+  `npm run build` в `web/`, vitest 5.0.2, 27 тестов, `tsc --noEmit` + vite build;
+  `npm ci` ставит из закоммиченного lockfile — 0 vulnerabilities, lock в синхроне);
+- backend-джоба (ruff + pytest на postgres-сервисе) воспроизводится командами
+  раздела 7 (26 passed);
+- дополнительно `npx pyright@1.1.414` даёт **0 errors** на файлах, где раньше
+  были красные импорты `gen_demo_data` / `reference_engine`.
+
+Непроверенным остаётся только сам запуск GitHub Actions (`docker`-джоба).
 
 ## 3. Окружение (специфика этой машины — важно!)
 
@@ -71,11 +82,20 @@ CI **ещё не запускался ни разу**: workflow срабатыв
    pydantic-settings 2.15.0, PyJWT 2.15.0, bcrypt 5.0.0, pytest 9.1.1, ruff 0.16.8).
    `passlib` **не используется** — при работе с bcrypt 5.x он ломается; хешируем
    напрямую через `bcrypt` (см. `server/scripts/seed_demo.py`).
+8. Web-контур: Node 22.23.2 / npm 10.9.8; `web/node_modules` (ставится `npm ci`) и
+   `web/dist` в git не попадают. Тест-раннер — **vitest 5.0.2** (был 3.2.7,
+   обновлён вместе с lockfile в `2f5b000`).
+9. **Pylance/pyright**: `tools/` подключается к `sys.path` только в рантайме,
+   поэтому анализатору путь объявлен явно — `pyrightconfig.json` в корне
+   (воркспейс = корень репозитория) и `[tool.pyright] extraPaths = ["../tools"]`
+   в `server/pyproject.toml` (воркспейс = `server/`). Проверка без VS Code:
+   `npx --yes pyright@1.1.414 --pythonpath server/venv/bin/python <файл>`
+   (грабля 18).
 
 ## 4. Git
 
 ```
-* feat/backend          ab16c5e   (HEAD; доки поверх phase-2; == origin/feat/backend)
+* feat/backend          2f5b000   (HEAD; == origin/feat/backend)
   main                  0e11909   == origin/main           (ML + web + план)
   rosalvak_front_test   7bb4d41
   almedamo              63ffffd
@@ -85,9 +105,11 @@ CI **ещё не запускался ни разу**: workflow срабатыв
 
 - `73f60bf` — `feat(server): фаза 0 — FastAPI-каркас + PostgreSQL + Docker + CI`
 - `21af343` — `feat(server): фаза 1 — модели, миграция, API сессий, демо-сид`
-- `924d187` — `docs: handoff серверной части (фазы 0-1)`
 - `e5215bd` — `feat(server): фаза 2 — JWT-авторизация и API кабинета врача`
-- `ab16c5e` — `docs(handoff): фаза 2 закрыта — авторизация, кабинет врача, проверки`
+- `d56fe7f` — `fix(tools): merge_runs не роняет pyright; вернуть чистую build_demo()`
+- `2f5b000` — `chore(web): vitest 3.2.7 -> 5.0.2 (devDependency, пересобранный lockfile)`
+- doc-коммиты (хендофф и мелочи): `924d187`, `ab16c5e`, `7547ac9`, `2c9726b`,
+  `345e19f` (последний — конфиг Pylance).
 
 Ветка `feat/backend` создана от `main` (в который влит `rosalvak_front_test` —
 кабинет врача и демо-данные). Рабочее дерево чистое, ветка запушена.
@@ -282,6 +304,45 @@ demo.json                не изменён (git diff пуст)
 (`cd web && npm install && VITE_API_BASE=http://localhost:8000 npm run dev`,
 вход `demo@lfk.local`/`demo123`) — контракт проверен по JSON, но глазами
 дашборд в live-режиме ещё не сверяли. Это первый шаг фазы 3 или PR-ревью.
+
+### 6.8 Хвосты после фазы 2 (сессия 25.09.2026)
+
+Три правки вне кода фазы 2; все запушены и проверены.
+
+1. **`tools/gen_demo_data.py` — тип и структура (`d56fe7f`).**
+   - `merge_runs`: `duration += run.t_last_ms or 0.0`. `t_last_ms` объявлен
+     `float | None` (None только у движка без кадров), поэтому IDE подсвечивала
+     «Operator "+=" not supported for types "float" and "float | None"».
+   - В рабочей копии файл оказался «склеен»: запись `demo.json` и `return 0`
+     уехали внутрь `build_demo()`, `def main()` исчез. Это ломало
+     `server/scripts/seed_demo.py` и `tests/test_doctor.py`
+     (`TypeError: 'int' object is not subscriptable`), а прогон pytest
+     перегенерировал артефакт демо с якорем на «сегодня» (2026-09-24 → 2026-09-25).
+     Структура восстановлена (чистый `build_demo()` + запись только в `main()`),
+     `demo.json` возвращён к закоммиченному состоянию. Зафиксировано граблей 17.
+2. **Подсветка Pylance (`345e19f`).** `pyrightconfig.json` в корне +
+   `[tool.pyright] extraPaths = ["../tools"]` в `server/pyproject.toml` — красный
+   `from gen_demo_data import ...` ушёл (грабля 18). Код и рантайм не менялись.
+3. **vitest 3.2.7 → 5.0.2 (`2f5b000`).** Мажорное обновление тест-раннера в `web/`
+   вместе с пересобранным lockfile (chai 5.3 → 6.2, magic-string 0.30 → 1.4,
+   tinybench 2.9 → 6.2, std-env 3.10 → 4.2; устаревшие `@vitest/*` и `vite-node`
+   удалены; `lockfileVersion` остался 3, react/vite/typescript не менялись).
+
+Итоговые прогоны (порядок — как в CI-джобах):
+
+```
+pytest -p no:warnings       26 passed
+ruff check / format --check All checks passed / 35 files formatted
+ML-unittest (Семёна)        20 OK (1 skipped: нет jsonschema)
+pyright 1.1.414             0 errors: seed_demo.py, test_doctor.py,
+                            tests/test_reference_engine.py
+npm ci                      0 vulnerabilities, lock в синхроне с package.json
+npm test (vitest 5.0.2)     4 файла, 27 passed
+npm run build               tsc --noEmit + vite build — успешно
+build_demo(2026-09-24)      == web/src/data/demo.json байт-в-байт, файл не пишется
+seed_demo.py + живая сверка ок: 5 пациентов, агрегаты == build_demo()
+git status                  чисто (все правки закоммичены)
+```
 
 ---
 
@@ -604,7 +665,9 @@ server/
 - [ ] `.env` не коммитить (секреты), `.env.example` — поддерживать актуальным
 - [ ] изменения схемы БД — только новой миграцией (autogenerate + глазами diff)
 - [ ] прогоны после правок: `pytest`, `ruff check`/`format --check`, ML-unittest,
-      `cd web && npm test` (27 тестов), при правках сида — раздел 7.1
+      `cd web && npm ci && npm test` (27 тестов), при правках импортов —
+      `npx pyright@1.1.414 --pythonpath server/venv/bin/python <файл>`,
+      при правках сида — раздел 7.1
 - [ ] PR `feat/backend → main` ещё не открыт; CI ни разу не прогонялся
 - [ ] `JWT_SECRET` менять на demo/staging (dev-заглушка в `.env.example`)
 - [ ] `docs/web-api-contract.md` обновлять вместе с кодом (это контракт трёх команд)
@@ -656,5 +719,13 @@ server/
     `login` → 5 пациентов, агрегаты == `build_demo()`, 401 без токена, 403 для
     роли `patient`; `demo.json` не изменён. Не сделано: ручная сверка кабинета
     в браузере (live Vite) — см. 6.7.
+13. **Хвосты после фазы 2 (та же сессия):** правка IDE-подсветки в
+    `tools/gen_demo_data.py` вскрыла «склеенную» рабочую копию (запись
+    `demo.json` внутри `build_demo()`) — падали сид и `test_doctor.py`, а
+    артефакт демо уезжал на «сегодня»; структура восстановлена, чистота
+    закреплена граблей 17 и проверкой байт-в-байт. Красные импорты Pylance
+    закрыты конфигом (грабля 18). vitest в `web/` обновлён до 5.0.2 вместе с
+    lockfile и проверен прогоном, идентичным CI-джобе `frontend`. Итоги и цифры
+    — раздел 6.8.
 
 
