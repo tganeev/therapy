@@ -1,8 +1,9 @@
 # Handoff: backend/DevOps — «Виртуальный инструктор ЛФК»
 
 **Дата:** 25.09.2026 · **Автор:** Максим (Backend/DevOps) · **Ветка:** `feat/backend`, запушена
-**Коммиты:** `73f60bf` (фаза 0) → `21af343` (фаза 1) → `924d187` (этот документ)
-**Статус:** фазы 0–1 закрыты и проверены на живом стеке. Следующее — фазы 2–5.
+**Коммиты:** `73f60bf` (фаза 0) → `21af343` (фаза 1) → `924d187` (handoff фаз 0–1)
+→ `e5215bd` (фаза 2 — авторизация и кабинет врача)
+**Статус:** фазы 0–2 закрыты и проверены на живом стеке. Следующее — фазы 3–5.
 
 Документ писался как передача работы другому агенту/инженеру: здесь состояние
 репозитория, принятые решения (их лучше не пересматривать), точные команды
@@ -36,15 +37,17 @@
 |---|---|---|
 | 0 | FastAPI-каркас, `/health`, Alembic, Docker/Compose, CI, README | ✅ `73f60bf` |
 | 1 | Модели БД + миграция, `POST /api/v1/sessions`, `GET /api/v1/doctor/sessions/{id}`, демо-сид, тесты | ✅ `21af343` |
-| 2 | JWT-авторизация (роли doctor/patient), `login`, `GET /api/v1/doctor/patients`, `GET /api/v1/doctor/patients/{id}` | ⏳ не начата |
+| 2 | JWT-авторизация (роли doctor/patient), `login`, `GET /api/v1/doctor/patients`, `GET /api/v1/doctor/patients/{id}` | ✅ `e5215bd` |
 | 3 | Программы/назначение пациенту, API пациента для Android | ⏳ |
 | 4 | Устойчивость, безопасность, структурированные логи | ⏳ |
 | 5 | CI/CD полностью, web в Compose, окружения, staging, релиз | ⏳ |
 
 CI **ещё не запускался ни разу**: workflow срабатывает на push в `main` и на PR,
 а PR `feat/backend → main` пока не открыт. Первый прогон — самый рискованный
-момент (фронт-джоба `npm test`/`npm run build` локально не проверялась: в этой
-копии репозитория нет `web/node_modules`).
+момент. Часть риска снята в фазе 2: фронт-джоба была прогнана локально
+(`npm ci && npm test && npm run build` в `web/` — 27 тестов vitest, сборка
+зелёная), backend-джоба (ruff + pytest на postgres-сервисе) воспроизводится
+командами из раздела 7.
 
 ## 3. Окружение (специфика этой машины — важно!)
 
@@ -71,7 +74,7 @@ CI **ещё не запускался ни разу**: workflow срабатыв
 ## 4. Git
 
 ```
-* feat/backend          21af343   == origin/feat/backend   (HEAD)
+* feat/backend          e5215bd   == origin/feat/backend   (HEAD)
   main                  0e11909   == origin/main           (ML + web + план)
   rosalvak_front_test   7bb4d41
   almedamo              63ffffd
@@ -81,9 +84,11 @@ CI **ещё не запускался ни разу**: workflow срабатыв
 
 - `73f60bf` — `feat(server): фаза 0 — FastAPI-каркас + PostgreSQL + Docker + CI`
 - `21af343` — `feat(server): фаза 1 — модели, миграция, API сессий, демо-сид`
+- `924d187` — `docs: handoff серверной части (фазы 0-1)`
+- `e5215bd` — `feat(server): фаза 2 — JWT-авторизация и API кабинета врача`
 
 Ветка `feat/backend` создана от `main` (в который влит `rosalvak_front_test` —
-кабинет врача и демо-данные). Рабочее дерево чистое.
+кабинет врача и демо-данные). Рабочее дерево чистое, ветка запушена.
 
 ---
 
@@ -104,7 +109,7 @@ CI **ещё не запускался ни разу**: workflow срабатыв
 | `README.md` (корень) | переписан под монорепозиторий (был «репозиторий Семёна») |
 | `server/README.md` | гайд: запуск, миграции, сид, эндпоинты, структура |
 
-## 6. Что сделано (фаза 1, `21af343`)
+## 6. Что сделано (фазы 1–2, коммиты `21af343`, `e5215bd`)
 
 ### 6.1 Схема БД (миграция `20260925_68958e124a58`)
 
@@ -203,7 +208,7 @@ sessions           id varchar(36) PK   <-- UUID, сгенерированный 
 select E/W/F/I/B/UP/SIM + `extend-immutable-calls = ["fastapi.Depends", ...]`,
 иначе B008 ругается на штатный паттерн FastAPI).
 
-### 6.5 Проверенный результат (сессия 25.09.2026)
+### 6.5 Проверенный результат фазы 1 (сессия 25.09.2026)
 
 ```
 pytest                   8 passed
@@ -216,6 +221,65 @@ OpenAPI paths            /health, /api/v1/sessions, /api/v1/doctor/sessions/{ses
 БД                       users=6, programs=5, program_exercises=6, sessions=29
 health                   {"status":"ok","database":"ok"}
 ```
+
+### 6.6 Фаза 2 — JWT-авторизация и кабинет врача (`e5215bd`)
+
+| Файл | Смысл |
+|---|---|
+| `server/app/core/security.py` | `hash_password`/`verify_password` (bcrypt 5.x напрямую, без `passlib`), `create_access_token`/`decode_access_token` (PyJWT, HS256, `settings.jwt_*`), `dummy_verify` — «холостая» проверка для несуществующего e-mail. Пароль обрезается до 72 байт: bcrypt 5.x падает на длинном входе |
+| `server/app/api/v1/auth.py` | `POST /api/v1/auth/login`: e-mail без учёта регистра и пробелов; 200 `{access_token, token_type:"bearer", role, full_name}`; 401 `{"detail":"Неверный e-mail или пароль"}` — одинаково для неверного пароля и несуществующего e-mail |
+| `server/app/api/deps.py` | `HTTPBearer(auto_error=False)` (иначе отсутствие токена даёт 403, а нужен 401); `get_current_user` — 401 на нет/битый/протухший токен и на неизвестного пользователя; `require_doctor` — 403 `"Требуется роль врача"` |
+| `server/app/services/cabinet.py` | агрегаты кабинета: `patient_out`, `session_totals`, `program_completion`, `patient_overview` — порт `web/src/lib/aggregates.ts` |
+| `server/app/api/v1/doctor.py` | `GET /doctor/patients` и `GET /doctor/patients/{id}`; доступ — `require_doctor` на роутере |
+| `server/app/schemas/{auth,patient}.py` | `LoginRequest`, `TokenResponse`; `PatientOut`, `TrainingProgramOut`, `ProgramExerciseOut`, `PatientTotals`, `PatientOverviewOut`, `PatientDetailOut` |
+| `server/scripts/seed_demo.py` | `hash_password` берётся из `app.core.security`; выделена переиспользуемая `seed(db)`, её же использует pytest-фикстура |
+| `server/tests/{conftest.py,test_auth.py,test_doctor.py}` | фикстуры `doctor`/`doctor_credentials`/`doctor_headers`/`patient_headers`; `tests/conftest.py` добавляет `tools/` в `sys.path` |
+
+Осознанные решения (не пересматривать без причины):
+
+- **JWT: `sub` = `users.id`, роль берётся из БД, а не из токена.** Смена роли
+  сразу меняет права; пользователь, удалённый после выдачи токена, получает 401.
+- **Математика дашборда ровно одна**: Python-функции — порт `aggregates.ts`, а
+  тесты считают ожидания из `build_demo()`. Live- и демо-режим кабинета не
+  могут разойтись молча (это же защита на демо).
+- **Порядок `GET /doctor/patients` — по последней сессии (убывание)**, как
+  сортирует демо-адаптер `web/src/api/demo.ts`; пациенты без сессий — в конце.
+- **Ownership «врач ↔ пациент» в схеме нет**: кабинет MVP одномедицинский,
+  `/doctor/patients` отдаёт всех `role='patient'`, `/{id}` — 404 для не-пациента.
+  Мульти-врачебность потребует миграции; контракт её пока не требует.
+- **`GET /api/v1/doctor/sessions/{id}` защищён** тем же `require_doctor` (долг
+  фазы 1 закрыт). `POST /api/v1/sessions` остался открытым — привязка пациента
+  к токену в фазе 3.
+- `birth_year` в ответе строго `int` (как в `web/src/api/types.ts`), поэтому
+  пациент без года рождения дал бы 500. Сид всегда его заполняет; при появлении
+  пациентов из UI это надо учесть.
+
+### 6.7 Проверенный результат фазы 2 (сессия 25.09.2026)
+
+```
+pytest                   26 passed
+ruff                     35 файлов formatted, All checks passed
+ML-тесты Семёна          20 tests OK (1 skipped: нет jsonschema)
+login                    demo@lfk.local/demo123 -> 200, role=doctor
+GET /doctor/patients     5 пациентов, totals/program_completion/last_session == build_demo()
+GET /doctor/patients/{id} 200, сессии по убыванию started_at
+protected session        с токеном 200, без токена 401
+роль patient на /doctor/* 403 "Требуется роль врача"
+без/битый токен          401 на /doctor/patients и /doctor/sessions/{id}
+openapi paths            + /api/v1/auth/login, /api/v1/doctor/patients,
+                           /api/v1/doctor/patients/{patient_id}
+demo.json                не изменён (git diff пуст)
+```
+
+Скрипт живой сверки — `/tmp/verify_phase2.py` (сессионный, в репозиторий не
+попал): логинится demo-врачом и сравнивает агрегаты каждой строки списка с
+`build_demo()` по математике `aggregates.ts`. Держите его под рукой, как и
+`/tmp/verify_demo.py` (раздел 7.1).
+
+**Не сделано в фазе 2:** ручная проверка кабинета в браузере
+(`cd web && npm install && VITE_API_BASE=http://localhost:8000 npm run dev`,
+вход `demo@lfk.local`/`demo123`) — контракт проверен по JSON, но глазами
+дашборд в live-режиме ещё не сверяли. Это первый шаг фазы 3 или PR-ревью.
 
 ---
 
@@ -344,46 +408,17 @@ print("не забудь удалить тестовую сессию:",
 
 ## 8. Что осталось (по плану работ)
 
-### Фаза 2 — авторизация + кабинет врача (неделя 5 плана)
+### Фаза 2 — авторизация + кабинет врача (неделя 5 плана) ✅ `e5215bd`
 
-1. `app/core/security.py`: bcrypt (`hash_password`/`verify_password`) и JWT
-   (PyJWT, HS256, `settings.jwt_secret`/`jwt_algorithm`/`jwt_expires_minutes`).
-   Настройки под это уже есть — новых полей не требуется.
-2. `POST /api/v1/auth/login`: `{email, password}` → `200 {access_token,
-   token_type: "bearer", role, full_name}`; `401` при неверных данных.
-   Для несуществующего email всё равно выполнять фиктивную проверку bcrypt
-   (не светить существование аккаунта по времени ответа).
-3. Зависимости: `get_current_user` (`Authorization: Bearer …`, 401 на битый/
-   протухший токен — фронт по 401 разлогинивает) и `require_doctor` (403).
-4. `GET /api/v1/doctor/patients` → `PatientOverview[]`. Математика —
-   **1:1 как в `web/src/lib/aggregates.ts`** (демо-адаптер считает тем же кодом,
-   расхождение сразу видно на защите):
-   - `totals`: `sessions` = N; `total_reps`/`correct_reps` — суммы по `summary`;
-     `correct_ratio` = correct/total (`null` при 0); `avg_tracked_ratio` —
-     среднее по не-`null` `tracked_ratio` (`null`, если пусто);
-   - `program_completion`: `elapsedDays = max(0, daysBetween(assigned_at, today))`;
-     `elapsedWeeks = min(ceil(elapsedDays/7), period_weeks)`;
-     `done` = сессии упражнений программы с датой ≥ `assigned_at`;
-     `planned = Σ sessions_per_week × elapsedWeeks`;
-     `ratio = min(1, done/planned)` (`null`, если `planned = 0`; `null`, если
-     программы нет);
-   - `last_session` — самая поздняя сессия пациента (`started_at` desc), `null`
-     если сессий нет.
-5. `GET /api/v1/doctor/patients/{id}` → `{patient, sessions[]}` (по убыванию
-   `started_at`); 404 для несуществующего/чужого.
-6. **Защитить doctor-эндпоинты, включая уже существующий
-   `GET /api/v1/doctor/sessions/{id}`** (сейчас он открыт — это осознанный долг
-   фазы 1).
-7. Тесты: login ok/401, запрос без токена → 401, patient-токен на doctor-эндпоинт
-   → 403, агрегаты на сидированных данных (ожидания можно считать прямо из
-   `build_demo()`, чтобы поймать расхождение с демо-контуром).
-8. Проверка live-режима: `cd web && npm install && VITE_API_BASE=http://localhost:8000
-   npm run dev` → вход `demo@lfk.local`/`demo123`, сверить дашборд с демо-режимом.
-   CORS уже настроен (`CORS_ORIGINS`, по умолчанию `http://localhost:5173` — порт Vite).
-9. Обновить `docs/web-api-contract.md` (снять оговорку про «до реализации
-   авторизации») и `server/README.md` (таблица эндпоинтов).
+Пункты 1–7 и 9 закрыты — детали и решения в разделе 6.6, проверка в 6.7.
+**Осталось из фазы 2:** пункт 8, ручная сверка кабинета в браузере
+(`cd web && npm install && VITE_API_BASE=http://localhost:8000 npm run dev`,
+вход `demo@lfk.local`/`demo123`; CORS по умолчанию ждёт `http://localhost:5173`).
+Прогон `npm ci && npm test && npm run build` уже зелёный (27 тестов vitest,
+сборка 2 с), поэтому риск фронт-джобы в CI снят — остаётся только глазами
+сравнить дашборд live и демо.
 
-**Готовый клиент уже написан** — `web/src/api/live.ts` + `types.ts`. Сверять ответы
+Api-клиент уже написан — `web/src/api/live.ts` + `types.ts`. Сверять ответы
 с ним, а не изобретать поля.
 
 ### Фаза 3 — программы и пациентский контур (недели 3–4 плана)
@@ -418,8 +453,7 @@ print("не забудь удалить тестовую сессию:",
 ### Фаза 5 — CI/CD, окружения, релиз (недели 8–10 плана)
 
 - **Первый прогон CI**: открыть PR `feat/backend → main`. Ожидаемые риски:
-  фронт-джоба (`npm ci/test/build` в `web/`, локально не проверялась) и
-  docker-джоба.
+  фронт-джоба локально зелёная (см. раздел 2), остаётся docker-джоба.
 - Добавить **сервис `web`** в `docker-compose.yml` (план недели 1 требует
   web/API/БД одним compose): Dockerfile для `web/` (multi-stage vite build →
   nginx), прокси `/api` на сервис `api` (тогда CORS в проде не нужен).
@@ -438,13 +472,13 @@ print("не забудь удалить тестовую сессию:",
 
 | # | Вариант | Когда выбирать | Что делать |
 |---|---|---|---|
-| **A** | **Сразу фаза 2** (рекомендую) | если блокеров нет | JWT + login + API кабинета + защита doctor-эндпоинтов + тесты (раздел 8) |
-| B | Сначала PR `feat/backend → main` и зелёный CI, потом фаза 2 | если важно зафиксировать фазы 0–1 в main и поймать проблемы фронт-джобы/докера раньше | PR на GitHub → починить CI → мердж → вернуться к A |
-| C | Пауза: ревью фаз 0–1 и сверка контракта с Маратом | если поля дашборда/контракт ещё не подтверждены фронтом | показать `docs/web-api-contract.md` + `web/src/api/types.ts`, подтвердить поля, затем A |
+| ~~A~~ | ~~Сразу фаза 2~~ | **сделано** (`e5215bd`) | см. разделы 6.6–6.7 |
+| B | PR `feat/backend → main` и зелёный CI | если важно зафиксировать фазы 0–2 в main и увидеть docker-джобу | PR на GitHub → починить CI → мердж → дальше фаза 3 |
+| **C** | **Фаза 3** (рекомендую) | блокеров нет | назначение программы врачом + пациентский API для Android (раздел 8) |
+| D | Пауза: ревью контракта с Маратом/Тимуром | если поля дашборда или DTO Android ещё не подтверждены | показать `docs/web-api-contract.md` + `web/src/api/types.ts`, подтвердить поля, затем C |
 
-Какой бы вариант ни выбрал следующий агент — **фазу 2 стоит закрыть до
-демо-интеграции**: контракт уже описывает доступ только для роли `doctor`, а
-фронт в live-режиме ждёт `login` и `Bearer`-токен.
+Проверка кабинета в браузере (live-режим Vite) — быстрый шаг, который стоит
+сделать до или вместе с PR: он закрывает последний незакрытый пункт фазы 2.
 
 ## 10. Грабли, на которые уже наступали (экономят время)
 
@@ -477,6 +511,22 @@ print("не забудь удалить тестовую сессию:",
     тесты проходят; не тратить время.
 11. **`tools/gen_demo_data.py` принадлежит Семёну**: правки только поведенчески
     нейтральные, с проверкой `build_demo(anchor)` против `demo.json`.
+12. **`passlib` с bcrypt 5.x ломается** — хешируем напрямую через `bcrypt`
+    (`app/core/security.py`). Там же пароль обрезается до 72 байт: bcrypt 5.x
+    бросает `ValueError` на длинном входе.
+13. **`HTTPBearer` с `auto_error=True` отдаёт 403** при отсутствии заголовка, а
+    контракт требует 401 → в `app/api/deps.py` включён `auto_error=False` и свой
+    401 с `WWW-Authenticate: Bearer`. Фронт (`web/src/api/live.ts`) по 401
+    разлогинивает.
+14. **`sub` в токене нельзя скармливать в `db.get(User, …)` как строку**: на
+    не-UUID будет 500. Сначала `uuid.UUID(sub)`, при ошибке — 401 (битый токен
+    не должен давать 500). То же для `GET /doctor/patients/{id}`: не-UUID → 404.
+15. **В демо-наборе есть пациент без сессий** (`p-elena`): агрегаты и
+    `last_session` обязаны переживать пустой список (`null`), иначе тест ловит
+    `KeyError`/500. Проверено `test_doctor.py`.
+16. **PyJWT ругается на длину ключа** (`InsecureKeyLengthWarning`: dev-секрет
+    20 байт < 32 для HS256) — это шум dev-заглушки, как Starlette-warning;
+    лечится заменой `JWT_SECRET` на demo/staging (фаза 4).
 
 ---
 
@@ -494,14 +544,17 @@ server/
 ├── alembic/{env.py, script.py.mako, versions/2026…_initial_schema_*.py}
 ├── README.md                      запуск, миграции, сид, эндпоинты, структура
 ├── app/
-│   ├── main.py                    create_app(): CORS + health + /api/v1/sessions
+│   ├── main.py                    create_app(): CORS + health + auth/doctor/sessions
+│   ├── api/deps.py                get_current_user (401) / require_doctor (403)
+│   ├── api/v1/{health,auth,doctor,sessions}.py
 │   ├── core/config.py             Settings (pydantic-settings)
+│   ├── core/security.py           bcrypt-хеши + JWT (HS256)
 │   ├── db/{base.py, session.py}   Base, engine/SessionLocal/get_db
 │   ├── models/{user, program, session}.py    ORM
-│   ├── schemas/session.py         Pydantic-схемы контракта
-│   └── api/v1/{health.py, sessions.py}
-├── scripts/seed_demo.py           демо-данные из tools/gen_demo_data.py
-└── tests/{conftest.py, test_health.py, test_sessions.py}
+│   ├── schemas/{session, auth, patient}.py   Pydantic-схемы контракта
+│   └── services/cabinet.py        агрегаты дашборда (порт aggregates.ts)
+├── scripts/{__init__.py, seed_demo.py}   демо-данные, переиспользуемая seed(db)
+└── tests/{conftest, test_health, test_sessions, test_auth, test_doctor}.py
 ```
 
 Файлы, которыми backend **не владеет** (менять только по согласованию с автором):
@@ -512,7 +565,7 @@ server/
 | Документ | Зачем |
 |---|---|
 | [`virtual-lfk-work-plan.md`](virtual-lfk-work-plan.md) | план на 10 недель, роли, риски (риск «Offline sync создаёт дубли → client UUID + идемпотентный endpoint» уже закрыт) |
-| [`docs/web-api-contract.md`](docs/web-api-contract.md) | контракт: `POST /sessions` реализован; `login`/`patients`/`patient` — впереди |
+| [`docs/web-api-contract.md`](docs/web-api-contract.md) | контракт: `login`, `sessions`, `patients`, `patient`, `doctor/sessions` реализованы; фаза 3 — назначение программы и пациентский API |
 | [`docs/algo-spec.md`](docs/algo-spec.md) §8 | формат `session_summary` (храним и отдаём как есть) |
 | [`web/src/api/types.ts`](web/src/api/types.ts) | TS-типы контракта (истина для фронта) |
 | [`web/src/lib/aggregates.ts`](web/src/lib/aggregates.ts) | математика дашборда, которую повторяет backend |
@@ -529,8 +582,9 @@ server/
 - [ ] `.env` не коммитить (секреты), `.env.example` — поддерживать актуальным
 - [ ] изменения схемы БД — только новой миграцией (autogenerate + глазами diff)
 - [ ] прогоны после правок: `pytest`, `ruff check`/`format --check`, ML-unittest,
-      при правках сида — раздел 7.1
+      `cd web && npm test` (27 тестов), при правках сида — раздел 7.1
 - [ ] PR `feat/backend → main` ещё не открыт; CI ни разу не прогонялся
+- [ ] `JWT_SECRET` менять на demo/staging (dev-заглушка в `.env.example`)
 - [ ] `docs/web-api-contract.md` обновлять вместе с кодом (это контракт трёх команд)
 
 ---
@@ -569,5 +623,16 @@ server/
    после рефакторинга — 20 OK.
 10. **Осознанно отложено:** авторизация и агрегаты кабинета (фаза 2); сервис
     `web` в Compose и Android-джоба в CI (фаза 5); PR и первый прогон CI.
+11. **Фаза 2 (авторизация и кабинет):** выбран вариант A из раздела 9. Решения:
+    JWT `sub` = `users.id` с ролью из БД; `HTTPBearer(auto_error=False)` ради 401
+    (а не 403) на отсутствие токена; агрегаты кабинета — порт `aggregates.ts` в
+    `app/services/cabinet.py`; порядок списка пациентов — как в демо-адаптере;
+    ownership «врач↔пациент» не вводился (одномедицинский MVP);
+    `GET /doctor/sessions/{id}` защищён, `POST /sessions` пока открыт (фаза 3).
+12. **Проверено (фаза 2):** 26 pytest, ruff чисто, ML-тесты 20 OK, фронт
+    (`npm ci/test/build`) — 27 тестов vitest и зелёная сборка; на живом стеке
+    `login` → 5 пациентов, агрегаты == `build_demo()`, 401 без токена, 403 для
+    роли `patient`; `demo.json` не изменён. Не сделано: ручная сверка кабинета
+    в браузере (live Vite) — см. 6.7.
 
 
