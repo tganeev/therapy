@@ -529,6 +529,15 @@ Api-клиент уже написан — `web/src/api/live.ts` + `types.ts`. �
 16. **PyJWT ругается на длину ключа** (`InsecureKeyLengthWarning`: dev-секрет
     20 байт < 32 для HS256) — это шум dev-заглушки, как Starlette-warning;
     лечится заменой `JWT_SECRET` на demo/staging (фаза 4).
+17. **`build_demo()` — чистая функция, `main()` — единственное место записи**
+    `web/src/data/demo.json`. Не «склеивать» их: если запись файла и `return 0`
+    уезжают внутрь `build_demo()`, падают `server/scripts/seed_demo.py` и
+    `tests/test_doctor.py` (`TypeError: 'int' object is not subscriptable`), а
+    любой прогон pytest/сида перегенерирует `demo.json` с якорем на «сегодня» —
+    даты артефакта демо тихо уезжают (см. п. 8). Проверка после правок
+    `tools/`: `build_demo(date(2026,9,24))` возвращает dict, **не** меняет файл
+    и совпадает с ним байт-в-байт. Мелочь из той же серии: `merge_runs` считает
+    `duration += run.t_last_ms or 0.0`, потому что `t_last_ms: float | None`.
 
 ---
 
