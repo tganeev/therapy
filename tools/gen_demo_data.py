@@ -205,7 +205,9 @@ def merge_runs(runs: list[MovementEngine]) -> dict:
     duration = 0.0
     for run in runs:
         offset = duration
-        duration += run.t_last_ms
+        # У прогонов, участвующих в слиянии, кадры всегда были, поэтому
+        # t_last_ms заполнен; None возможен только у «пустого» движка.
+        duration += run.t_last_ms or 0.0
         frames_total += run.frames_total
         frames_good += run.frames_good
         lost_count += sum(1 for e in run.events if e["type"] == "tracking_lost")
