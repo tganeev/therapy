@@ -16,6 +16,10 @@ select = [
     "SIM", # flake8-simplify
 ]
 
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI: Depends/Query/Header в значениях по умолчанию — норма (B008)
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Header"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]

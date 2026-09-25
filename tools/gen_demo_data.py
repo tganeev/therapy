@@ -4,7 +4,9 @@
 Прогоняет golden-фикстуры через эталонный movement-engine и собирает из
 нескольких прогонов «сессии» пациентов с реалистичной динамикой качества.
 Выход: web/src/data/demo.json — единственный источник данных демо-режима
-фронта (см. docs/web-api-contract.md, web/README.md).
+фронта (см. docs/web-api-contract.md, web/README.md). build_demo() — чистая
+детерминированная функция сборки; её же использует backend-сид
+(server/scripts/seed_demo.py).
 
 Даты в файле абсолютные относительно anchor_date (день генерации); фронтенд
 при загрузке сдвигает их на «сегодня», поэтому демо не устаревает.
@@ -25,7 +27,6 @@ from reference_engine import MovementEngine  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 SESSION_ID_NS = uuid.UUID("6f1d8a90-7cde-4b0e-9a1b-3d2f5c7e9a01")
-RNG = random.Random(42)
 
 DOCTOR = {
     "email": "demo@lfk.local",
@@ -254,7 +255,14 @@ def merge_runs(runs: list[MovementEngine]) -> dict:
     }
 
 
-def main() -> int:
+def build_demo(anchor: date | None = None) -> dict:
+    """Собирает демо-данные (детерминированно), файл не пишет.
+
+    `anchor` — «сегодня» для сдвигов дат (по умолчанию — фактическая дата).
+    Возвращает dict: format_version, generated_by, anchor_date, doctor,
+    patients, sessions.
+    """
+    rng = random.Random(42)
     pipeline = json.loads(
         (REPO / "configs" / "pipeline.json").read_text(encoding="utf-8"))
     exercise_cfg = {
@@ -272,7 +280,7 @@ def main() -> int:
                 exercise_cfg[ex_id], pipeline, path)
         return fixture_cache[key]
 
-    anchor = date.today()
+    anchor = anchor or date.today()
     patients_out = []
     sessions_out = []
     for patient in PATIENTS:
@@ -288,8 +296,8 @@ def main() -> int:
         for days_ago, ex_id, fixture_names in patient["sessions"]:
             runs = [cached_run(ex_id, name) for name in fixture_names]
             merged = merge_runs(runs)
-            hour = RNG.randint(8, 19)
-            minute = RNG.choice((0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55))
+            hour = rng.randint(8, 19)
+            minute = rng.choice((0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55))
             started = datetime.combine(
                 anchor - timedelta(days=days_ago),
                 datetime.min.time(),
@@ -306,7 +314,7 @@ def main() -> int:
             })
 
     sessions_out.sort(key=lambda s: s["started_at"], reverse=True)
-    demo = {
+    return {
         "format_version": 1,
         "generated_by": "tools/gen_demo_data.py",
         "anchor_date": anchor.isoformat(),
@@ -314,15 +322,19 @@ def main() -> int:
         "patients": patients_out,
         "sessions": sessions_out,
     }
+
+
+def main() -> int:
+    demo = build_demo()
     out = REPO / "web" / "src" / "data" / "demo.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(
         json.dumps(demo, ensure_ascii=False, indent=1) + "\n",
         encoding="utf-8")
 
-    total_reps = sum(s["summary"]["total_reps"] for s in sessions_out)
-    print(f"Пациентов: {len(patients_out)}, сессий: {len(sessions_out)}, "
-          f"повторов всего: {total_reps}")
+    total_reps = sum(s["summary"]["total_reps"] for s in demo["sessions"])
+    print(f"Пациентов: {len(demo['patients'])}, сессий: "
+          f"{len(demo['sessions'])}, повторов всего: {total_reps}")
     print(f"Записано: {out} ({out.stat().st_size // 1024} КиБ)")
     return 0
 

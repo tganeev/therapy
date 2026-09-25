@@ -49,6 +49,31 @@ docker compose up -d db
 ./venv/bin/alembic upgrade head
 ```
 
+## Демо-данные
+
+```bash
+# из server/, БД с применёнными миграциями
+./venv/bin/python scripts/seed_demo.py
+```
+
+Скрипт наполняет БД врачом (`demo@lfk.local` / `demo123`), 5 пациентами с
+программами и 29 сессиями. Данные строит `build_demo()` из
+`tools/gen_demo_data.py` — тот же детерминированный набор, что видит фронтенд
+в демо-режиме (`web/src/data/demo.json`), только с «якорем» на сегодня.
+Повторный запуск идемпотентен (upsert по ключам).
+
+## Эндпоинты
+
+| Метод | Путь | Назначение |
+|---|---|---|
+| `GET` | `/health` | статус API и БД (200 / 503) |
+| `POST` | `/api/v1/sessions` | загрузка сессии клиентом: 201 создание, 200 повтор (идемпотентно), 404 пациент не найден |
+| `GET` | `/api/v1/doctor/sessions/{id}` | детальная сессия для кабинета врача (404) |
+
+Полный контракт — [`docs/web-api-contract.md`](../docs/web-api-contract.md).
+Авторизация (JWT, роли `doctor`/`patient`) — фаза 2, эндпоинты кабинета пока
+открыты.
+
 ## Тесты
 
 Требуют запущенную PostgreSQL (`docker compose up -d db`):
@@ -65,10 +90,12 @@ docker compose up -d db
 | `app/main.py` | фабрика приложения, CORS, роутеры |
 | `app/core/config.py` | настройки из окружения (pydantic-settings) |
 | `app/db/` | engine, сессии, `Base` |
-| `app/models/` | ORM-модели (появятся в фазе 1) |
-| `app/api/v1/` | роутеры: `health` (далее — `auth`, `doctor`, `patient`) |
+| `app/models/` | ORM: `User`, `Program`, `ProgramExercise`, `Session` |
+| `app/schemas/` | Pydantic-схемы API (контракт) |
+| `app/api/v1/` | роутеры: `health`, `sessions` (далее — `auth`, `doctor`) |
 | `alembic/` | миграции |
-| `tests/` | pytest + TestClient |
+| `scripts/seed_demo.py` | демо-данные в БД (из `tools/gen_demo_data.py`) |
+| `tests/` | pytest + TestClient (отдельная БД `lfk_test`) |
 | `Dockerfile`, `docker-entrypoint.sh` | образ API; миграции + uvicorn |
 
 ## Окружение
