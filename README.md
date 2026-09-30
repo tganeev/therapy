@@ -86,3 +86,6 @@ venv/bin/python tools/live_check.py promote recordings/squat_20260916_1530.json 
 
 Сборка и установка — `android-app/README.md` (Kotlin, CameraX, MediaPipe;
 нужен Android SDK и JDK 17+).
+
+## Требования к backend
+Обеспечить механизм формирования программы реабилитации
