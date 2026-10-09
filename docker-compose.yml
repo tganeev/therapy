@@ -22,7 +22,9 @@ services:
       retries: 12
 
   api:
-    build: ./server
+    build:
+      context: .
+      dockerfile: server/Dockerfile
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-lfk}:${POSTGRES_PASSWORD:-lfk}@db:5432/${POSTGRES_DB:-lfk}
