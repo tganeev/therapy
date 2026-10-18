@@ -6,8 +6,10 @@
 """
 
 import math
+from collections import defaultdict
 from datetime import date
 
+from app.models.planning import ProgramAssignment
 from app.models.session import Session as SessionModel
 from app.models.user import User
 from app.schemas.patient import (
@@ -20,8 +22,55 @@ from app.schemas.patient import (
 from app.schemas.session import SessionOut
 
 
-def patient_out(patient: User) -> PatientOut:
-    """Пациент с назначенной программой (или без неё)."""
+def program_from_assignment(assignment: ProgramAssignment) -> TrainingProgramOut:
+    """Программа из нового назначения: агрегат по уникальным упражнениям.
+
+    В плане одно упражнение может встречаться в нескольких шаблонах с разными
+    подходами. Для списка пациентов достаточно одной строки на упражнение:
+    берём максимальные `sets` и `reps_per_set` (самый требовательный вариант),
+    дни недели — объединение по всем шаблонам.
+    """
+    sets_by_exercise: dict[str, int] = {}
+    reps_by_exercise: dict[str, int] = {}
+    days_by_exercise: dict[str, set[int]] = defaultdict(set)
+    for template in assignment.templates:
+        for item in template.exercises:
+            key = item.exercise_id
+            sets_by_exercise[key] = max(sets_by_exercise.get(key, 0), item.sets)
+            reps_by_exercise[key] = max(reps_by_exercise.get(key, 0), item.reps_per_set)
+            days_by_exercise[key].update(template.days_of_week or [])
+
+    return TrainingProgramOut(
+        id=str(assignment.id),
+        title=assignment.title,
+        assigned_at=assignment.starts_on,
+        period_weeks=assignment.period_weeks,
+        exercises=[
+            ProgramExerciseOut(
+                exercise_id=exercise_id,
+                sessions_per_week=len(days_by_exercise.get(exercise_id, set())),
+                target_reps=sets_by_exercise[exercise_id] * reps_by_exercise[exercise_id],
+            )
+            for exercise_id in sorted(sets_by_exercise)
+        ],
+    )
+
+
+def patient_out(patient: User, assignment: ProgramAssignment | None = None) -> PatientOut:
+    """Пациент с назначенной программой.
+
+    Приоритет — новое назначение (`program_assignments`); если его нет,
+    используется legacy-программа (`users.program_id`) для обратной
+    совместимости с демо-данными и старыми тестами.
+    """
+    if assignment is not None:
+        return PatientOut(
+            id=patient.id,
+            full_name=patient.full_name,
+            birth_year=patient.birth_year,
+            program=program_from_assignment(assignment),
+        )
+
     program = patient.program
     assigned_at = patient.program_assigned_at
     enrolled = program is not None and assigned_at is not None
@@ -103,16 +152,58 @@ def program_completion(
     return min(1.0, done / planned)
 
 
+def planned_completion(
+    assignment: ProgramAssignment,
+    sessions: list[SessionModel],
+    today: date | None = None,
+) -> float | None:
+    """Выполнение плана на дату `today`: доля закрытых плановых упражнений.
+
+    Считается по `planned_sessions`: план закрыт, если на дату занятия
+    (<= today) есть факт-сессия с тем же `exercise_id`. Учитываются только
+    занятия «не в будущем» — иначе процент всегда был бы занижен.
+
+    `None`, если в плане ещё нет прошедших или сегодняшних занятий.
+    """
+    today = today or date.today()
+    done_exercise_ids = {(session.started_at.date(), session.exercise_id) for session in sessions}
+
+    planned = 0
+    done = 0
+    for planned_session in assignment.planned_sessions:
+        if planned_session.date > today:
+            continue
+        for item in planned_session.exercises:
+            planned += 1
+            if (planned_session.date, item.exercise_id) in done_exercise_ids:
+                done += 1
+    if planned == 0:
+        return None
+    return min(1.0, done / planned)
+
+
 def patient_overview(
     patient: User,
     sessions: list[SessionModel],
     today: date | None = None,
+    assignment: ProgramAssignment | None = None,
 ) -> PatientOverviewOut:
-    """Строка списка пациентов: агрегаты + последняя сессия (аналог `patientOverview`)."""
+    """Строка списка пациентов: агрегаты + последняя сессия (аналог `patientOverview`).
+
+    Если передано новое назначение — процент считается по плану
+    (`planned_completion`); иначе используется legacy-математика.
+    """
     ordered = sorted(sessions, key=lambda session: session.started_at, reverse=True)
+    if assignment is not None:
+        completion = planned_completion(assignment, ordered, today)
+        if completion is None:
+            # План есть, но прошедших занятий ещё нет (назначен на будущее).
+            completion = 0.0
+    else:
+        completion = program_completion(patient, ordered, today)
     return PatientOverviewOut(
-        patient=patient_out(patient),
+        patient=patient_out(patient, assignment),
         last_session=SessionOut.model_validate(ordered[0]) if ordered else None,
         totals=session_totals(ordered),
-        program_completion=program_completion(patient, ordered, today),
+        program_completion=completion,
     )

@@ -7,16 +7,26 @@ import uuid
 from collections import defaultdict
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session as DbSession
 
 from app.api.deps import require_doctor
+from app.core.security import hash_password
 from app.db.session import get_db
+from app.models.planning import ProgramAssignment
 from app.models.session import Session as SessionModel
 from app.models.user import User
 from app.schemas.patient import PatientDetailOut, PatientOverviewOut
+from app.schemas.planning import (
+    PatientCreatedOut,
+    PatientCreateIn,
+    ProgramAssignIn,
+    ProgramDetailOut,
+)
 from app.schemas.session import SessionOut
+from app.services import planning as planning_service
 from app.services.cabinet import patient_out, patient_overview
+from app.services.planning import assign_program, generate_password, program_detail
 
 router = APIRouter(prefix="/doctor", tags=["doctor"], dependencies=[Depends(require_doctor)])
 
@@ -48,9 +58,38 @@ def list_patients(db: DbSession = Depends(get_db)) -> list[PatientOverviewOut]:
     for row in rows:
         sessions_by_patient[row.patient_id].append(row)
 
-    overviews = [patient_overview(patient, sessions_by_patient[patient.id]) for patient in patients]
+    assignments = _assignments_by_patient(db, [patient.id for patient in patients])
+    overviews = [
+        patient_overview(
+            patient,
+            sessions_by_patient[patient.id],
+            assignment=assignments.get(patient.id),
+        )
+        for patient in patients
+    ]
     overviews.sort(key=_last_session_key, reverse=True)
     return overviews
+
+
+def _assignments_by_patient(
+    db: DbSession, patient_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, ProgramAssignment]:
+    """Активные назначения пациентов одним запросом (без N+1)."""
+    if not patient_ids:
+        return {}
+    rows = (
+        db.query(ProgramAssignment)
+        .filter(
+            ProgramAssignment.patient_id.in_(patient_ids),
+            ProgramAssignment.ended_at.is_(None),
+        )
+        .order_by(ProgramAssignment.starts_on.desc())
+        .all()
+    )
+    result: dict[uuid.UUID, ProgramAssignment] = {}
+    for row in rows:
+        result.setdefault(row.patient_id, row)  # самое свежее — первым
+    return result
 
 
 @router.get("/patients/{patient_id}", response_model=PatientDetailOut)
@@ -71,7 +110,88 @@ def get_patient(patient_id: str, db: DbSession = Depends(get_db)) -> PatientDeta
         .order_by(SessionModel.started_at.desc())
         .all()
     )
+    assignment = planning_service.active_assignment(db, patient.id)
     return PatientDetailOut(
-        patient=patient_out(patient),
+        patient=patient_out(patient, assignment),
         sessions=[SessionOut.model_validate(session) for session in sessions],
     )
+
+
+def _patient_or_404(db: DbSession, patient_id: str) -> User:
+    """Пациент по строковому UUID; 404 для не-UUID, не найденного и врача."""
+    try:
+        key = uuid.UUID(patient_id)
+    except ValueError:
+        raise _patient_not_found() from None
+    patient = db.get(User, key)
+    if patient is None or patient.role != "patient":
+        raise _patient_not_found()
+    return patient
+
+
+@router.post(
+    "/patients",
+    response_model=PatientCreatedOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_patient(payload: PatientCreateIn, db: DbSession = Depends(get_db)) -> PatientCreatedOut:
+    """Создаёт пациента; пароль генерируется и возвращается один раз.
+
+    409 — e-mail уже занят (в том числе врачом).
+    """
+    email = payload.email.strip().lower()
+    if db.query(User).filter_by(email=email).one_or_none() is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Пользователь с таким e-mail уже существует",
+        )
+    password = generate_password()
+    patient = User(
+        email=email,
+        password_hash=hash_password(password),
+        full_name=payload.full_name.strip(),
+        role="patient",
+        birth_year=payload.birth_year,
+    )
+    db.add(patient)
+    db.commit()
+    db.refresh(patient)
+    return PatientCreatedOut(
+        id=patient.id,
+        full_name=patient.full_name,
+        email=patient.email,
+        birth_year=patient.birth_year,
+        initial_password=password,
+    )
+
+
+@router.get("/patients/{patient_id}/program", response_model=ProgramDetailOut)
+def get_program(patient_id: str, db: DbSession = Depends(get_db)) -> ProgramDetailOut:
+    """Текущее назначение с шаблонами, планом и историей; 404 — нет назначения."""
+    patient = _patient_or_404(db, patient_id)
+    detail = program_detail(db, patient.id)
+    if detail is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Программа не назначена")
+    return detail
+
+
+@router.put("/patients/{patient_id}/program", response_model=ProgramDetailOut)
+def put_program(
+    patient_id: str,
+    payload: ProgramAssignIn,
+    response: Response,
+    db: DbSession = Depends(get_db),
+    author: User = Depends(require_doctor),
+) -> ProgramDetailOut:
+    """Назначает программу: первое назначение — 201, переназначение — 200."""
+    patient = _patient_or_404(db, patient_id)
+    is_reassign = planning_service.active_assignment(db, patient.id) is not None
+    assign_program(db, patient, payload, author)
+    detail = program_detail(db, patient.id)
+    if detail is None:  # pragma: no cover — назначать только что созданное
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Не удалось прочитать назначение",
+        )
+    response.status_code = status.HTTP_200_OK if is_reassign else status.HTTP_201_CREATED
+    return detail

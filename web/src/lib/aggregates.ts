@@ -6,6 +6,7 @@ import type {
   ExerciseId,
   Patient,
   PatientOverview,
+  PlannedSession,
   Session,
 } from '../api/types';
 import { daysBetween, isoDay, startOfDay } from './format';
@@ -194,4 +195,132 @@ export function exercisesWithSessions(sessions: Session[]): ExerciseId[] {
   return EXERCISE_IDS.filter((id) =>
     sessions.some((s) => s.exercise_id === id),
   );
+}
+
+// ---------------------------------------------------------------- план vs факт
+
+/** Статус планового занятия. */
+export type DayStatus = 'future' | 'missed' | 'partial' | 'done';
+
+/** План/факт по одному упражнению внутри занятия. */
+export interface ExerciseFact {
+  exercise_id: ExerciseId;
+  /** План: подходов × повторов в подходе. */
+  planned_reps: number;
+  /** Факт: сколько повторов зафиксировано (0, если сессии не было). */
+  actual_reps: number;
+  /** Есть ли факт-сессия этого упражнения в этот день. */
+  has_session: boolean;
+}
+
+/** Строка планового занятия с фактом. */
+export interface PlannedSessionFact {
+  session: PlannedSession;
+  status: DayStatus;
+  exercises: ExerciseFact[];
+  /** Всего плановых повторов за занятие. */
+  planned_reps: number;
+  /** Всего фактических повторов. */
+  actual_reps: number;
+}
+
+/**
+ * Сопоставляет плановые занятия с фактом по правилу `(дата, exercise_id)` —
+ * тем же, что в `server/app/services/cabinet.py::planned_completion`.
+ */
+export function planFact(
+  planned: PlannedSession[],
+  sessions: Session[],
+  today: string = isoDay(new Date()),
+): PlannedSessionFact[] {
+  // Индекс факта: «дата|упражнение» → суммарные повторы за день
+  const totals = new Map<string, number>();
+  for (const session of sessions) {
+    const day = isoDay(startOfDay(new Date(session.started_at)));
+    const key = `${day}|${session.exercise_id}`;
+    totals.set(key, (totals.get(key) ?? 0) + session.summary.total_reps);
+  }
+
+  return planned
+    .map((session) => {
+      const exercises: ExerciseFact[] = session.exercises.map((item) => {
+        const key = `${session.date}|${item.exercise_id}`;
+        const actual = totals.get(key) ?? 0;
+        return {
+          exercise_id: item.exercise_id,
+          planned_reps: item.sets * item.reps_per_set,
+          actual_reps: actual,
+          has_session: actual > 0,
+        };
+      });
+      const plannedReps = exercises.reduce((acc, e) => acc + e.planned_reps, 0);
+      const actualReps = exercises.reduce((acc, e) => acc + e.actual_reps, 0);
+      const doneCount = exercises.filter((e) => e.has_session).length;
+
+      let status: DayStatus;
+      if (session.date > today) status = 'future';
+      else if (doneCount === 0) status = 'missed';
+      else if (doneCount < exercises.length) status = 'partial';
+      else status = 'done';
+
+      return {
+        session,
+        status,
+        exercises,
+        planned_reps: plannedReps,
+        actual_reps: actualReps,
+      };
+    })
+    .sort((a, b) => a.session.date.localeCompare(b.session.date) || a.session.order_in_day - b.session.order_in_day);
+}
+
+/** Сводка план/факт по упражнениям за весь план. */
+export interface ExerciseSummary {
+  exercise_id: ExerciseId;
+  planned_reps: number;
+  actual_reps: number;
+  sessions_planned: number;
+  sessions_done: number;
+}
+
+export function planFactByExercise(facts: PlannedSessionFact[]): ExerciseSummary[] {
+  const byExercise = new Map<ExerciseId, ExerciseSummary>();
+  for (const fact of facts) {
+    if (fact.status === 'future') continue; // будущее не считаем в выполнении
+    for (const item of fact.exercises) {
+      const row = byExercise.get(item.exercise_id) ?? {
+        exercise_id: item.exercise_id,
+        planned_reps: 0,
+        actual_reps: 0,
+        sessions_planned: 0,
+        sessions_done: 0,
+      };
+      row.planned_reps += item.planned_reps;
+      row.actual_reps += item.actual_reps;
+      row.sessions_planned += 1;
+      if (item.has_session) row.sessions_done += 1;
+      byExercise.set(item.exercise_id, row);
+    }
+  }
+  return [...byExercise.values()].sort((a, b) =>
+    a.exercise_id.localeCompare(b.exercise_id),
+  );
+}
+
+/** Группировка плановых занятий по дате для отображения. */
+export interface DayGroup {
+  date: string;
+  sessions: PlannedSessionFact[];
+}
+
+export function groupByDay(facts: PlannedSessionFact[]): DayGroup[] {
+  const groups = new Map<string, PlannedSessionFact[]>();
+  for (const fact of facts) {
+    const list = groups.get(fact.session.date) ?? [];
+    list.push(fact);
+    groups.set(fact.session.date, list);
+  }
+  return [...groups.entries()]
+    .map(([date, sessions]) => ({ date, sessions }))
+    .sort((a, b) => a.date.localeCompare(b.date));
 }

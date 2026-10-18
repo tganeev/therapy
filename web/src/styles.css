@@ -155,6 +155,19 @@ a {
   margin-bottom: 18px;
 }
 
+/* Заголовок страницы с действием справа (напр. «+ Новый пациент») */
+.page-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.page-head-row h1 {
+  margin-bottom: 4px;
+}
+
 .page-sub {
   margin: 0;
   color: var(--muted);
@@ -181,6 +194,309 @@ a {
   margin: -6px 0 10px;
   color: var(--muted);
   font-size: 12.5px;
+}
+
+/* ---------- формы: создание пациента ---------- */
+
+.form-card {
+  max-width: 560px;
+}
+
+.actions-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+/* Данные для входа: e-mail и пароль, показываются один раз */
+.credentials {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 4px;
+  padding: 14px 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  background: #f8fafb;
+}
+
+.credentials-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.credentials-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  user-select: all;
+}
+
+@media (max-width: 560px) {
+  .page-head-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .page-head-row .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .actions-row .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+  .credentials-row {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+/* ---------- граница ошибок ---------- */
+
+.error-boundary {
+  max-width: 640px;
+  margin: 48px auto;
+  padding: 24px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.error-boundary h2 {
+  color: var(--bad);
+}
+
+.error-boundary pre {
+  background: #f6f8f9;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.error-boundary details {
+  margin: 12px 0;
+}
+
+/* ---------- фильтры ---------- */
+
+.filters-card {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 14px 20px;
+}
+
+.filter-field {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---------- табы пациента ---------- */
+
+.page-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.page-tab {
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+
+.page-tab:hover {
+  color: var(--accent);
+}
+
+.page-tab--active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* ---------- план по дням ---------- */
+
+.days-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.day-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: #f6f9fa;
+}
+
+.day-group {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.day-head {
+  padding: 9px 12px;
+  background: #f2f7f8;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.day-session {
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+}
+
+.day-session--missed {
+  background: #fdf6f5;
+}
+
+.day-session--partial {
+  background: #fdfaf2;
+}
+
+.day-session-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 13.5px;
+}
+
+.day-exercises {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+  display: grid;
+  gap: 4px;
+}
+
+.day-exercises li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+/* ---------- редактор программы ---------- */
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0 16px;
+}
+
+.template-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.template-head h2 {
+  margin: 0;
+}
+
+.btn-small {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+.days-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.day-btn {
+  min-width: 40px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.day-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.day-btn--active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.day-btn--active:hover:not(:disabled) {
+  background: var(--accent-dark);
+  border-color: var(--accent-dark);
+  color: #fff;
+}
+
+.inline-select,
+.inline-input {
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 14px;
+  color: var(--text);
+  background: #fff;
+}
+
+.inline-input {
+  width: 72px;
+}
+
+.summary-card {
+  display: flex;
+  gap: 40px;
+  flex-wrap: wrap;
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.history-list li {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.history-list li:last-child {
+  border-bottom: none;
 }
 
 .charts-grid {

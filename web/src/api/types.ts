@@ -104,12 +104,93 @@ export interface PatientDetail {
   sessions: Session[];
 }
 
+/** Упражнение в шаблоне или плановом занятии. */
+export interface TemplateExercise {
+  exercise_id: ExerciseId;
+  sets: number;
+  reps_per_set: number;
+  order_in_session: number;
+}
+
+/** Шаблон занятия: упражнения, дни недели, время. */
+export interface SessionTemplate {
+  id?: string;
+  seq_no: number;
+  title: string;
+  /** `HH:MM:SS` */
+  time_of_day: string;
+  /** 1..7, пн=1 */
+  days_of_week: number[];
+  exercises: TemplateExercise[];
+}
+
+/** Запланированное занятие с конкретной датой. */
+export interface PlannedSession {
+  id: string;
+  date: string;
+  order_in_day: number;
+  time_of_day: string;
+  seq_no: number;
+  note: string | null;
+  exercises: TemplateExercise[];
+}
+
+/** Версия назначения без вложенных шаблонов. */
+export interface ProgramAssignment {
+  id: string;
+  title: string;
+  period_weeks: number;
+  starts_on: string;
+  ended_at: string | null;
+  created_at: string | null;
+}
+
+/** Текущее назначение с шаблонами, планом и историей. */
+export interface ProgramDetail {
+  assignment: ProgramAssignment;
+  templates: SessionTemplate[];
+  planned_sessions: PlannedSession[];
+  history: ProgramAssignment[];
+}
+
+/** Тело запроса на назначение программы. */
+export interface ProgramAssignInput {
+  title: string;
+  period_weeks: number;
+  starts_on: string;
+  templates: SessionTemplate[];
+  planned_sessions?: PlannedSession[];
+  future_action?: 'replace' | 'keep_until_period_end' | 'cancel';
+}
+
+/** Ответ на создание пациента: пароль показывается один раз. */
+export interface PatientCreated {
+  id: string;
+  full_name: string;
+  email: string;
+  birth_year: number | null;
+  initial_password: string;
+}
+
+/** Данные для создания пациента. */
+export interface PatientCreateInput {
+  full_name: string;
+  email: string;
+  birth_year: number | null;
+}
+
 /** Единый интерфейс доступа к данным: live-бэкенд или демо-режим. */
 export interface CabinetApi {
   login(email: string, password: string): Promise<AuthInfo>;
   patients(): Promise<PatientOverview[]>;
   patient(id: string): Promise<PatientDetail>;
   session(id: string): Promise<SessionDetail>;
+  /** Создание пациента врачом; в демо-режиме — только в памяти сессии. */
+  createPatient(input: PatientCreateInput): Promise<PatientCreated>;
+  /** Текущее назначение; ошибка 404, если программы нет. */
+  program(patientId: string): Promise<ProgramDetail>;
+  /** Назначение или переназначение программы. */
+  assignProgram(patientId: string, input: ProgramAssignInput): Promise<ProgramDetail>;
 }
 
 export class ApiError extends Error {

@@ -37,3 +37,11 @@ android-app/.idea/
 
 # Окружение сервера (секреты; шаблон — .env.example)
 .env
+
+# Локальные файлы агента (не для репозитория)
+start.md
+analysis.md
+reserve.md
+current_realization.md
+rest.md
+.clinerules

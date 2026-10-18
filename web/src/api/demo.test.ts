@@ -100,4 +100,29 @@ describe('demoApi', () => {
     const detail = await demoApi.patient(empty!.patient.id);
     expect(detail.sessions).toHaveLength(0);
   });
+
+  it('создаёт пациента с паролем из 12 символов', async () => {
+    const before = (await demoApi.patients()).length;
+    const created = await demoApi.createPatient({
+      full_name: 'Тестов Тест Тестович',
+      email: 'Test.New@Example.COM',
+      birth_year: 1985,
+    });
+    expect(created.id).toMatch(/^p-demo-/);
+    expect(created.email).toBe('test.new@example.com'); // нормализован
+    expect(created.initial_password).toHaveLength(12);
+    expect(created.birth_year).toBe(1985);
+
+    const after = await demoApi.patients();
+    expect(after.length).toBe(before + 1);
+    const found = after.find((row) => row.patient.id === created.id);
+    expect(found).toBeDefined();
+    expect(found!.patient.full_name).toBe('Тестов Тест Тестович');
+    expect(found!.patient.program).toBeNull();
+    expect(found!.last_session).toBeNull();
+
+    // Созданный пациент открывается и без сессий
+    const detail = await demoApi.patient(created.id);
+    expect(detail.sessions).toHaveLength(0);
+  });
 });

@@ -10,18 +10,22 @@ import {
   type ReactNode,
 } from 'react';
 import { apiFor, isDemoMode, loginApi, setUnauthorizedHandler } from '../api';
+import type { Role } from '../api/types';
 
 const STORAGE_KEY = 'lfk-doctor-auth';
 
 interface StoredAuth {
   access_token: string;
   full_name: string;
+  role: Role;
 }
 
 interface AuthContextValue {
   isDemoMode: boolean;
   token: string | null;
   fullName: string | null;
+  /** Роль текущего пользователя; null — не авторизован. */
+  role: Role | null;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
 }
@@ -33,7 +37,11 @@ function loadStored(): StoredAuth | null {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as StoredAuth;
-    if (parsed.access_token && parsed.full_name) return parsed;
+    if (parsed.access_token && parsed.full_name) {
+      // Записи от прежней версии (без role) считаем сессией врача: кабинет
+      // исторически был только врачебным. Выход/повторный вход обновит поле.
+      return { ...parsed, role: parsed.role ?? 'doctor' };
+    }
     return null;
   } catch {
     return null;
@@ -53,6 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const stored: StoredAuth = {
       access_token: info.access_token,
       full_name: info.full_name,
+      role: info.role,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
     setAuth(stored);
@@ -67,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isDemoMode,
       token: auth?.access_token ?? null,
       fullName: auth?.full_name ?? null,
+      role: auth?.role ?? null,
       login,
       logout,
     }),

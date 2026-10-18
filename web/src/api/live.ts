@@ -5,8 +5,11 @@
 import type {
   AuthInfo,
   CabinetApi,
+  PatientCreated,
   PatientDetail,
   PatientOverview,
+  ProgramAssignInput,
+  ProgramDetail,
   SessionDetail,
 } from './types';
 import { ApiError } from './types';
@@ -63,5 +66,17 @@ export function liveApi(token: string): CabinetApi {
     patients: () => request<PatientOverview[]>('/api/v1/doctor/patients', token),
     patient: (id) => request<PatientDetail>(`/api/v1/doctor/patients/${id}`, token),
     session: (id) => request<SessionDetail>(`/api/v1/doctor/sessions/${id}`, token),
+    createPatient: (input) =>
+      request<PatientCreated>('/api/v1/doctor/patients', token, {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    program: (patientId) =>
+      request<ProgramDetail>(`/api/v1/doctor/patients/${patientId}/program`, token),
+    assignProgram: (patientId, input: ProgramAssignInput) =>
+      request<ProgramDetail>(`/api/v1/doctor/patients/${patientId}/program`, token, {
+        method: 'PUT',
+        body: JSON.stringify(input),
+      }),
   };
 }

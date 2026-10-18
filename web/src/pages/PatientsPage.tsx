@@ -1,5 +1,6 @@
 // Список пациентов: последняя сессия, корректность, выполнение программы.
 
+import { Link } from 'react-router-dom';
 import { useApi } from '../auth/AuthContext';
 import { PatientsTable } from '../components/PatientsTable';
 import { EmptyState, ErrorBox, Loading } from '../components/ui';
@@ -12,11 +13,18 @@ export function PatientsPage() {
   return (
     <section>
       <div className="page-head">
-        <h1>Пациенты</h1>
-        <p className="page-sub">
-          Динамика домашних тренировок: повторы, корректность и выполнение
-          программы.
-        </p>
+        <div className="page-head-row">
+          <div>
+            <h1>Пациенты</h1>
+            <p className="page-sub">
+              Динамика домашних тренировок: повторы, корректность и выполнение
+              программы.
+            </p>
+          </div>
+          <Link className="btn btn-primary" to="/patients/new">
+            + Новый пациент
+          </Link>
+        </div>
       </div>
       {loading && <Loading />}
       {error && <ErrorBox message={error} />}
@@ -24,7 +32,7 @@ export function PatientsPage() {
         (data.length === 0 ? (
           <EmptyState
             title="Пациентов пока нет"
-            hint="Назначьте программу пациенту в Android-приложении, и он появится здесь."
+            hint="Создайте первого пациента кнопкой «Новый пациент», затем назначьте ему программу."
           />
         ) : (
           <PatientsTable rows={data} />

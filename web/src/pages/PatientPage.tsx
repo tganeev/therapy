@@ -6,6 +6,7 @@ import { useApi } from '../auth/AuthContext';
 import { ErrorList } from '../components/ErrorList';
 import { RepsByDayChart } from '../components/RepsByDayChart';
 import { RomBySessionChart } from '../components/RomBySessionChart';
+import { PageTabs } from '../components/PageTabs';
 import { SessionsTable } from '../components/SessionsTable';
 import {
   EmptyState,
@@ -63,14 +64,22 @@ export function PatientPage() {
         ← Пациенты
       </Link>
       <div className="page-head">
-        <h1>{patient.full_name}</h1>
-        <p className="page-sub">
-          {patientAge(patient.birth_year)} ·{' '}
-          {patient.program
-            ? `${patient.program.title} · назначена ${formatDate(patient.program.assigned_at)}`
-            : 'программа не назначена'}
-        </p>
+        <div className="page-head-row">
+          <div>
+            <h1>{patient.full_name}</h1>
+            <p className="page-sub">
+              {patientAge(patient.birth_year)} ·{' '}
+              {patient.program
+                ? `${patient.program.title} · назначена ${formatDate(patient.program.assigned_at)}`
+                : 'программа не назначена'}
+            </p>
+          </div>
+          <Link className="btn btn-primary" to={`/patients/${patient.id}/program`}>
+            {patient.program ? 'Изменить программу' : 'Назначить программу'}
+          </Link>
+        </div>
       </div>
+      <PageTabs patientId={id} active="overview" />
 
       <div className="stat-grid">
         <StatCard
