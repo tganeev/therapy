@@ -1,40 +1,47 @@
-// Страница пациента: программа, итоги, графики, история сессий.
+// Форма 6. Обзор пациента: программа, плитки, динамика, замечания, графики.
 
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useApi } from '../auth/AuthContext';
+import type { ExerciseId } from '../api/types';
 import { ErrorList } from '../components/ErrorList';
+import { MiniTrendChart } from '../components/MiniTrendChart';
+import { PageTabs } from '../components/PageTabs';
 import { RepsByDayChart } from '../components/RepsByDayChart';
 import { RomBySessionChart } from '../components/RomBySessionChart';
-import { PageTabs } from '../components/PageTabs';
 import { SessionsTable } from '../components/SessionsTable';
+import { StatTile, TileGrid } from '../components/tiles';
 import {
   EmptyState,
   ErrorBox,
   Loading,
   ProgressBar,
-  ScoreChip,
-  StatCard,
 } from '../components/ui';
-import type { ExerciseId } from '../api/types';
 import {
   exercisesWithSessions,
   programCompletion,
   sessionTotals,
 } from '../lib/aggregates';
 import { exerciseTitle, metricLabel, primaryMetric } from '../lib/exercises';
-import {
-  formatDate,
-  formatDuration,
-  formatPercent,
-  patientAge,
-} from '../lib/format';
+import { formatDate, formatPercent, patientAge } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
+
+/** Тональность корректности для плитки. */
+function ratioTone(ratio: number | null): 'neutral' | 'good' | 'warn' | 'bad' {
+  if (ratio === null) return 'neutral';
+  if (ratio >= 0.8) return 'good';
+  if (ratio >= 0.5) return 'warn';
+  return 'bad';
+}
 
 export function PatientPage() {
   const { id = '' } = useParams();
   const api = useApi();
   const { data, loading, error } = useAsync(() => api.patient(id), [api, id]);
+  const cardQuery = useAsync(
+    () => api.medicalCard(id).catch(() => null),
+    [api, id],
+  );
   const available = data ? exercisesWithSessions(data.sessions) : [];
   const [romExercise, setRomExercise] = useState<ExerciseId | null>(null);
 
@@ -43,14 +50,11 @@ export function PatientPage() {
   if (!data) return null;
 
   const { patient, sessions } = data;
+  const card = cardQuery.data;
   const totals = sessionTotals(sessions);
   const completion = programCompletion(patient, sessions);
   const lostCount = sessions.reduce(
     (acc, s) => acc + s.summary.tracking_lost_count,
-    0,
-  );
-  const totalDuration = sessions.reduce(
-    (acc, s) => acc + s.summary.duration_ms,
     0,
   );
   const romExerciseId =
@@ -68,45 +72,51 @@ export function PatientPage() {
           <div>
             <h1>{patient.full_name}</h1>
             <p className="page-sub">
-              {patientAge(patient.birth_year)} ·{' '}
-              {patient.program
-                ? `${patient.program.title} · назначена ${formatDate(patient.program.assigned_at)}`
-                : 'программа не назначена'}
+              {patient.birth_year
+                ? patientAge(patient.birth_year)
+                : 'возраст не указан'}
+              {card?.diagnosis ? ` · ${card.diagnosis}` : ''}
+              {card?.icd10 ? ` · ${card.icd10}` : ''}
             </p>
           </div>
-          <Link className="btn btn-primary" to={`/patients/${patient.id}/program`}>
+          <Link
+            className="btn btn-primary"
+            to={`/patients/${patient.id}/program`}
+          >
             {patient.program ? 'Изменить программу' : 'Назначить программу'}
           </Link>
         </div>
       </div>
       <PageTabs patientId={id} active="overview" />
 
-      <div className="stat-grid">
-        <StatCard
-          label="Сессий"
-          value={totals.sessions}
-          sub={`общая длительность ${formatDuration(totalDuration)}`}
-        />
-        <StatCard
-          label="Повторы"
-          value={`${totals.correct_reps} / ${totals.total_reps}`}
-          sub="корректных из всех выполненных"
-        />
-        <StatCard label="Корректность">
-          <ScoreChip ratio={totals.correct_ratio} />
-        </StatCard>
-        <StatCard
-          label="Качество трекинга"
-          value={formatPercent(totals.avg_tracked_ratio)}
-          sub={`потерь позы: ${lostCount}`}
-        />
-      </div>
-
-      {patient.program && (
-        <div className="card">
-          <h2>Выполнение программы</h2>
-          {completion ? (
-            <>
+      <div className="card">
+        {patient.program ? (
+          <>
+            <div className="program-summary-head">
+              <div>
+                <div className="program-summary-title">
+                  {patient.program.title}
+                </div>
+                <div className="cell-secondary">
+                  Назначена {formatDate(patient.program.assigned_at)} ·{' '}
+                  {patient.program.period_weeks}{' '}
+                  {patient.program.period_weeks === 1 ? 'неделя' : 'недель'}
+                </div>
+              </div>
+              <Link
+                className="btn btn-ghost btn-small"
+                to={`/patients/${id}/program`}
+              >
+                Перейти к программе →
+              </Link>
+            </div>
+            <p className="program-summary-exercises">
+              Упражнения:{' '}
+              {patient.program.exercises
+                .map((e) => exerciseTitle(e.exercise_id))
+                .join(' · ')}
+            </p>
+            {completion && (
               <div className="program-total">
                 <ProgressBar ratio={completion.ratio} />
                 <span className="program-total-value">
@@ -114,51 +124,37 @@ export function PatientPage() {
                   {formatPercent(completion.ratio)}
                 </span>
               </div>
-              <ul className="program-list">
-                {patient.program.exercises.map((exercise) => {
-                  const done = sessions.filter(
-                    (s) => s.exercise_id === exercise.exercise_id,
-                  ).length;
-                  const elapsedDays = Math.max(
-                    1,
-                    Math.ceil(
-                      (Date.now() -
-                        new Date(
-                          `${patient.program!.assigned_at}T00:00:00`,
-                        ).getTime()) /
-                        86_400_000,
-                    ),
-                  );
-                  const planned = Math.min(
-                    exercise.sessions_per_week *
-                      Math.ceil(elapsedDays / 7),
-                    exercise.sessions_per_week *
-                      patient.program!.period_weeks,
-                  );
-                  return (
-                    <li key={exercise.exercise_id}>
-                      <div className="program-row">
-                        <span className="cell-primary">
-                          {exerciseTitle(exercise.exercise_id)}
-                        </span>
-                        <span className="cell-secondary">
-                          {done} из {planned} сессий · цель{' '}
-                          {exercise.target_reps} повторов/сессию
-                        </span>
-                      </div>
-                      <ProgressBar
-                        ratio={planned > 0 ? Math.min(1, done / planned) : null}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
-          ) : (
-            <p className="muted-note">Программа назначена, период ещё не начался.</p>
-          )}
-        </div>
-      )}
+            )}
+          </>
+        ) : (
+          <p className="muted-note">
+            Программа не назначена. Нажмите «Назначить программу», чтобы
+            составить план занятий.
+          </p>
+        )}
+      </div>
+
+      <TileGrid>
+        <StatTile
+          icon="📊"
+          label="Всего сессий"
+          value={totals.sessions}
+          sub={`повторов: ${totals.total_reps}`}
+        />
+        <StatTile
+          icon="✅"
+          label="Корректность"
+          tone={ratioTone(totals.correct_ratio)}
+          value={formatPercent(totals.correct_ratio)}
+          sub={`${totals.correct_reps} из ${totals.total_reps}`}
+        />
+        <StatTile
+          icon="🎯"
+          label="Качество трекинга"
+          value={formatPercent(totals.avg_tracked_ratio)}
+          sub={`потерь позы: ${lostCount}`}
+        />
+      </TileGrid>
 
       {sessions.length === 0 ? (
         <EmptyState
@@ -167,10 +163,23 @@ export function PatientPage() {
         />
       ) : (
         <>
+          <div className="card">
+            <h2>Динамика последних 5 сессий</h2>
+            <p className="card-note">Доля корректных повторов в каждой сессии.</p>
+            <MiniTrendChart sessions={sessions} />
+          </div>
+
+          <div className="card">
+            <h2>Частые замечания</h2>
+            <ErrorList sessions={sessions} />
+          </div>
+
           <div className="charts-grid">
             <div className="card">
               <h2>Корректные повторы по дням</h2>
-              <p className="card-note">Последние 14 дней, включая дни без тренировок.</p>
+              <p className="card-note">
+                Последние 14 дней, включая дни без тренировок.
+              </p>
               <RepsByDayChart sessions={sessions} />
             </div>
             <div className="card">
@@ -182,9 +191,9 @@ export function PatientPage() {
                     value={romExerciseId ?? undefined}
                     onChange={(e) => setRomExercise(e.target.value as ExerciseId)}
                   >
-                    {available.map((id) => (
-                      <option key={id} value={id}>
-                        {exerciseTitle(id)}
+                    {available.map((ex) => (
+                      <option key={ex} value={ex}>
+                        {exerciseTitle(ex)}
                       </option>
                     ))}
                   </select>
@@ -208,12 +217,11 @@ export function PatientPage() {
           </div>
 
           <div className="card">
-            <h2>Частые замечания</h2>
-            <ErrorList sessions={sessions} />
-          </div>
-
-          <div className="card">
             <h2>История сессий</h2>
+            <p className="card-note">
+              Каждая сессия — одно упражнение. Итоги занятий — в разделе
+              «Выполнение».
+            </p>
             <SessionsTable sessions={sessions} />
           </div>
         </>

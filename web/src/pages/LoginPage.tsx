@@ -1,9 +1,12 @@
-import { FormEvent, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { demoCredentials } from '../api';
+// Формы 2–3. Вход врачом или пациентом (один экран, ролевой параметр).
+
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { demoCredentials, demoPatientCredentials } from '../api';
+import type { Role } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 
-export function LoginPage() {
+export function LoginPage({ role = 'doctor' }: { role?: Role }) {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
@@ -11,13 +14,23 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function submit(e: FormEvent, creds?: { email: string; password: string }) {
+  const isDoctor = role === 'doctor';
+  const demo = isDoctor ? demoCredentials : demoPatientCredentials;
+
+  async function submit(
+    e: FormEvent,
+    creds?: { email: string; password: string },
+  ) {
     e.preventDefault();
     setError(null);
     setBusy(true);
     try {
-      await login(creds?.email ?? email, creds?.password ?? password);
-      navigate('/patients');
+      const loggedRole = await login(
+        creds?.email ?? email,
+        creds?.password ?? password,
+        role,
+      );
+      navigate(loggedRole === 'patient' ? '/patient' : '/patients');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Не удалось войти');
     } finally {
@@ -33,7 +46,9 @@ export function LoginPage() {
           <path d="M29 14h6v11h11v6H35v19h-6V31H18v-6h11z" fill="#fff" />
         </svg>
         <h1>Виртуальный инструктор ЛФК</h1>
-        <p className="login-subtitle">Кабинет врача · вход</p>
+        <p className="login-subtitle">
+          {isDoctor ? 'Кабинет врача · вход' : 'Тренировки · вход'}
+        </p>
 
         {error && <div className="error-box">{error}</div>}
 
@@ -45,7 +60,7 @@ export function LoginPage() {
             autoComplete="username"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="doctor@example.com"
+            placeholder={isDoctor ? 'doctor@example.com' : 'patient@example.com'}
             required
             autoFocus
           />
@@ -71,14 +86,21 @@ export function LoginPage() {
           type="button"
           className="btn btn-ghost btn-block"
           disabled={busy}
-          onClick={(e) => submit(e, demoCredentials)}
+          onClick={(e) => submit(e, demo)}
         >
-          Войти как демо-врач ({demoCredentials.email})
+          {isDoctor
+            ? `Войти как демо-врач (${demo.email})`
+            : `Войти как демо-пациент (${demo.email})`}
         </button>
 
+        <Link className="btn btn-ghost btn-block" to="/">
+          ← Назад к выбору роли
+        </Link>
+
         <p className="login-note">
-          Демо-режим работает без сервера: данные сгенерированы из golden-фикстур
-          эталонного движка. Боевой режим включается переменной VITE_API_BASE.
+          {isDoctor
+            ? 'Демо-режим работает без сервера: данные сгенерированы из golden-фикстур эталонного движка. Боевой режим включается переменной VITE_API_BASE.'
+            : 'Демо-режим: тренировки и результаты берутся из демонстрационных данных. Боевой режим включается переменной VITE_API_BASE.'}
         </p>
       </form>
       <p className="login-disclaimer">

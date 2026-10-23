@@ -997,3 +997,852 @@ a {
     margin-bottom: 8px;
   }
 }
+
+/* ============================================================
+   Каркас с боковой навигацией (формы 1–14)
+   ============================================================ */
+
+.app-shell--sidebar {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+}
+
+.app-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- сайдбар ---------- */
+
+.sidebar {
+  width: 208px;
+  flex: none;
+  background: var(--card);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  overflow-y: auto;
+  transition: width 0.15s ease;
+}
+
+.sidebar--collapsed {
+  width: 60px;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 550;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sidebar-item:hover {
+  background: #f2f6f7;
+  color: var(--accent);
+}
+
+.sidebar-item--active {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  border-color: #bcd9d5;
+}
+
+.sidebar-icon {
+  flex: none;
+  width: 22px;
+  text-align: center;
+  font-size: 15px;
+}
+
+.sidebar-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar--collapsed .sidebar-label {
+  display: none;
+}
+
+.sidebar-toggle {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sidebar-exit {
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  margin-top: 8px;
+  padding-top: 12px;
+}
+
+/* На узких экранах сайдбар превращается в горизонтальную полосу */
+@media (max-width: 720px) {
+  .app-shell--sidebar {
+    flex-direction: column;
+  }
+
+  .sidebar,
+  .sidebar--collapsed {
+    width: 100%;
+    height: auto;
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 8px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  .sidebar-nav {
+    flex-direction: row;
+    flex: 1;
+  }
+
+  .sidebar-toggle,
+  .sidebar-exit {
+    display: none;
+  }
+}
+
+/* ---------- плитки статистики ---------- */
+
+.tile-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.stat-tile {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px 16px;
+}
+
+.stat-tile--good {
+  border-color: #bfe0cb;
+}
+
+.stat-tile--warn {
+  border-color: #f0d9a8;
+}
+
+.stat-tile--bad {
+  border-color: #efc8c4;
+}
+
+.stat-tile-label {
+  color: var(--muted);
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.stat-tile-icon {
+  font-size: 14px;
+}
+
+.stat-tile-value {
+  font-size: 22px;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-tile-value--tone {
+  font-size: 20px;
+}
+
+.stat-tile-dot {
+  font-size: 13px;
+}
+
+.stat-tile-sub {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+@media (max-width: 960px) {
+  .tile-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .tile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- календарь ---------- */
+
+.calendar {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px 16px;
+}
+
+.calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.calendar-title {
+  font-weight: 650;
+  font-size: 15px;
+  text-transform: capitalize;
+}
+
+.calendar-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+.calendar-weekday {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 2px 0;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.calendar-day {
+  position: relative;
+  min-height: 42px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  padding: 4px 6px;
+  font-size: 13px;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 2px;
+}
+
+.calendar-day--muted {
+  color: #a5b3bd;
+}
+
+.calendar-day--marked {
+  background: #f2f8f7;
+  border-color: #d3e7e4;
+}
+
+.calendar-day--clickable {
+  cursor: pointer;
+}
+
+.calendar-day--clickable:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.calendar-day-number {
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  line-height: 1;
+  font-size: 11px;
+}
+
+.calendar-mark--accent {
+  color: var(--accent);
+}
+
+.calendar-mark--good {
+  color: var(--good);
+}
+
+.calendar-mark--warn {
+  color: #d99114;
+}
+
+.calendar-mark--bad {
+  color: var(--bad);
+}
+
+.calendar-hint {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.calendar-legend {
+  margin-top: 10px;
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.calendar--compact .calendar-day {
+  min-height: 34px;
+  font-size: 12px;
+}
+
+/* ---------- аккордеон ---------- */
+
+.accordion {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--card);
+  margin-bottom: 10px;
+}
+
+.accordion-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  background: #f8fafb;
+  border: none;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.accordion-head:hover {
+  background: #f2f6f7;
+}
+
+.accordion-caret {
+  font-size: 10px;
+  color: var(--muted);
+  flex: none;
+}
+
+.accordion-title {
+  flex: 1;
+  font-weight: 600;
+}
+
+.accordion-meta {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.accordion-body {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--border);
+}
+
+/* ---------- модальное окно ---------- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 42, 51, 0.42);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 32px 16px;
+  overflow-y: auto;
+  z-index: 50;
+}
+
+.modal {
+  width: 100%;
+  max-width: 680px;
+  background: var(--bg);
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(16, 42, 51, 0.3);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 64px);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 16px 16px 0 0;
+}
+
+.modal-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.modal-body {
+  padding: 16px 20px 4px;
+  overflow-y: auto;
+}
+
+.modal-body .card {
+  margin-bottom: 12px;
+}
+
+.modal-foot {
+  padding: 12px 20px 18px;
+  border-top: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 0 0 16px 16px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ---------- видео-заглушка ---------- */
+
+.video-stub {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 18px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  background: #f6fafb;
+}
+
+.video-play {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  flex: none;
+}
+
+.video-caption {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ---------- информационные списки ---------- */
+
+.info-list {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 5px;
+  font-size: 13.5px;
+}
+
+.info-list--ordered {
+  list-style: decimal;
+}
+
+.info-list--bad li::marker {
+  color: var(--bad);
+}
+
+.info-list--warn li::marker {
+  color: #d99114;
+}
+
+/* ---------- экран выполнения тренировки (форма 13) ---------- */
+
+.run-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.run-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.run-stats {
+  display: flex;
+  gap: 18px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.run-video {
+  position: relative;
+  border-radius: var(--radius);
+  background: #10262f;
+  min-height: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.run-video svg {
+  width: 100%;
+  height: 100%;
+  max-height: 420px;
+}
+
+.run-controls {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  display: flex;
+  gap: 6px;
+}
+
+.run-controls .btn {
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text);
+}
+
+.run-prompt {
+  font-size: 20px;
+  font-weight: 650;
+  text-align: center;
+  color: var(--accent-dark);
+}
+
+.run-progress-card {
+  display: grid;
+  gap: 8px;
+}
+
+.run-progress-text {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 560px) {
+  .run-video {
+    min-height: 220px;
+  }
+
+  .run-prompt {
+    font-size: 17px;
+  }
+}
+
+/* ---------- недостающие классы прошлых версий ---------- */
+
+.th-progress {
+  min-width: 170px;
+}
+
+.day-row--collapsed {
+  background: #f2f5f6;
+  border: 1px solid var(--border);
+}
+
+/* ---------- карточки выбора роли (форма 1) ---------- */
+
+.role-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  background:
+    radial-gradient(1000px 500px at 85% -10%, rgba(15, 118, 110, 0.16), transparent),
+    radial-gradient(800px 400px at 0% 110%, rgba(15, 118, 110, 0.1), transparent),
+    var(--bg);
+}
+
+.role-logo {
+  width: 64px;
+  height: 64px;
+}
+
+.role-title {
+  font-size: 22px;
+  font-weight: 650;
+  margin: 0;
+  text-align: center;
+}
+
+.role-cards {
+  width: 100%;
+  max-width: 460px;
+  display: grid;
+  gap: 12px;
+}
+
+.role-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  padding: 18px 20px;
+  display: grid;
+  gap: 6px;
+}
+
+.role-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.role-card-desc {
+  color: var(--muted);
+  font-size: 13.5px;
+  margin: 0 0 6px;
+}
+
+/* ---------- карточка «Текущая программа» (форма 6) ---------- */
+
+.program-summary-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.program-summary-title {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.program-summary-exercises {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 6px 0 12px;
+}
+
+/* ---------- медкарта (форма 8) ---------- */
+
+.medical-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0 16px;
+}
+
+.goal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.goal-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.goal-row input[type='text'] {
+  flex: 1;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text);
+  background: #fff;
+}
+
+.field textarea {
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text);
+  background: #fff;
+  min-height: 76px;
+  resize: vertical;
+}
+
+.field textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.field select {
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text);
+  background: #fff;
+}
+
+/* ---------- карточки тренировок пациента (форма 11) ---------- */
+
+.workout-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.workout-card--done {
+  border-left: 3px solid var(--good);
+}
+
+.workout-card--missed {
+  border-left: 3px solid var(--bad);
+}
+
+.workout-card--partial {
+  border-left: 3px solid #d99114;
+}
+
+.workout-card--future {
+  border-left: 3px solid var(--border-strong);
+}
+
+.workout-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.workout-card-time {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.workout-card-title {
+  font-weight: 600;
+}
+
+.workout-card-exercises {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+  font-size: 13.5px;
+}
+
+.workout-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* ---------- отзыв пациента (форма 10) ---------- */
+
+.feedback-options {
+  display: grid;
+  gap: 7px;
+  margin: 8px 0 12px;
+}
+
+.feedback-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.feedback-option input {
+  accent-color: var(--accent);
+}
+
+/* ---------- статистика пациента (форма 12) ---------- */
+
+.exercise-metric-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 13.5px;
+}
+
+.exercise-metric-list li {
+  display: flex;
+  gap: 8px;
+}
+
+.exercise-metric-key {
+  color: var(--muted);
+  min-width: 96px;
+}

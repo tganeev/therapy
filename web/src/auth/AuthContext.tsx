@@ -12,12 +12,14 @@ import {
 import { apiFor, isDemoMode, loginApi, setUnauthorizedHandler } from '../api';
 import type { Role } from '../api/types';
 
-const STORAGE_KEY = 'lfk-doctor-auth';
+const STORAGE_KEY = 'lfk-auth';
+const LEGACY_STORAGE_KEY = 'lfk-doctor-auth';
 
 interface StoredAuth {
   access_token: string;
   full_name: string;
   role: Role;
+  patient_id?: string;
 }
 
 interface AuthContextValue {
@@ -26,7 +28,9 @@ interface AuthContextValue {
   fullName: string | null;
   /** Роль текущего пользователя; null — не авторизован. */
   role: Role | null;
-  login: (email: string, password: string) => Promise<void>;
+  /** id пациента (только для роли `patient`). */
+  patientId: string | null;
+  login: (email: string, password: string, role?: Role) => Promise<Role>;
   logout: () => void;
 }
 
@@ -34,7 +38,8 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 function loadStored(): StoredAuth | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw =
+      localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as StoredAuth;
     if (parsed.access_token && parsed.full_name) {
@@ -53,19 +58,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
     setAuth(null);
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const info = await loginApi.login(email, password);
-    const stored: StoredAuth = {
-      access_token: info.access_token,
-      full_name: info.full_name,
-      role: info.role,
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
-    setAuth(stored);
-  }, []);
+  const login = useCallback(
+    async (email: string, password: string, role: Role = 'doctor') => {
+      const info = await loginApi.login(email, password, role);
+      const stored: StoredAuth = {
+        access_token: info.access_token,
+        full_name: info.full_name,
+        role: info.role,
+        patient_id: info.patient_id,
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+      setAuth(stored);
+      return info.role;
+    },
+    [],
+  );
 
   useEffect(() => {
     setUnauthorizedHandler(() => logout());
@@ -77,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       token: auth?.access_token ?? null,
       fullName: auth?.full_name ?? null,
       role: auth?.role ?? null,
+      patientId: auth?.patient_id ?? null,
       login,
       logout,
     }),

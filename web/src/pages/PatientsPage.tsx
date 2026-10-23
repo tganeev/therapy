@@ -26,6 +26,12 @@ export function PatientsPage() {
           </Link>
         </div>
       </div>
+      {data && data.length > 0 && (
+        <p className="card-note">
+          Всего пациентов: {data.length}. ⚠ — нет занятий более 7 дней при
+          активной программе.
+        </p>
+      )}
       {loading && <Loading />}
       {error && <ErrorBox message={error} />}
       {data &&

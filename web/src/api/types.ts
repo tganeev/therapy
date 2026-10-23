@@ -5,10 +5,15 @@
 export type ExerciseId = 'squat' | 'knee_flexion' | 'shoulder_abduction';
 export type Role = 'doctor' | 'patient';
 
+/** Статус планового занятия (план vs факт). */
+export type DayStatus = 'future' | 'missed' | 'partial' | 'done';
+
 export interface AuthInfo {
   access_token: string;
   role: Role;
   full_name: string;
+  /** Для роли `patient` — id пациента из справочника. */
+  patient_id?: string;
 }
 
 export interface ProgramExercise {
@@ -79,9 +84,21 @@ export interface TechniqueEvent {
   t_ms: number;
 }
 
+/** Самочувствие после тренировки (отзыв пациента). */
+export type Wellbeing = 'great' | 'mild' | 'moderate' | 'severe';
+
+export interface PatientFeedback {
+  wellbeing: Wellbeing;
+  comment: string;
+  /** ISO-дата заполнения; null — отзыв ещё не сохранён. */
+  created_at: string | null;
+}
+
 export interface SessionDetail extends Session {
   reps: RepEvent[];
   technique_events: TechniqueEvent[];
+  /** Отзыв пациента о занятии (форма 10). */
+  feedback?: PatientFeedback | null;
 }
 
 /** Агрегаты по всей истории пациента — строка списка пациентов. */
@@ -132,6 +149,8 @@ export interface PlannedSession {
   time_of_day: string;
   seq_no: number;
   note: string | null;
+  /** Название занятия («Утренняя тренировка»). */
+  title?: string | null;
   exercises: TemplateExercise[];
 }
 
@@ -179,9 +198,63 @@ export interface PatientCreateInput {
   birth_year: number | null;
 }
 
+/** Цель реабилитации в медкарте (форма 8). */
+export interface MedicalGoal {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+/** Медицинская карта пациента (форма 8). */
+export interface MedicalCard {
+  patient_id: string;
+  sex: 'female' | 'male' | null;
+  height_cm: number | null;
+  weight_kg: number | null;
+  dominant_hand: 'right' | 'left' | null;
+  diagnosis: string;
+  icd10: string;
+  diagnosis_date: string | null;
+  complaints: string;
+  anamnesis: string;
+  goals: MedicalGoal[];
+  restrictions: string;
+}
+
+/** Факт по одному упражнению внутри занятия (форма 10). */
+export interface WorkoutExerciseFact {
+  exercise_id: ExerciseId;
+  planned_reps: number;
+  actual_reps: number;
+  correct_reps: number;
+  /** Факт-сессия этого упражнения в этот день, если была. */
+  session_id: string | null;
+  has_session: boolean;
+  correct_ratio: number | null;
+  duration_ms: number;
+  tracking_lost_count: number;
+}
+
+/** Занятие (сессия дня) = плановое занятие + факт по упражнениям. */
+export interface WorkoutView {
+  planned_id: string;
+  date: string;
+  time_of_day: string;
+  title: string;
+  seq_no: number;
+  status: DayStatus;
+  exercises: WorkoutExerciseFact[];
+  planned_reps: number;
+  actual_reps: number;
+  correct_reps: number;
+  duration_ms: number;
+  correct_ratio: number | null;
+  session_ids: string[];
+}
+
 /** Единый интерфейс доступа к данным: live-бэкенд или демо-режим. */
 export interface CabinetApi {
-  login(email: string, password: string): Promise<AuthInfo>;
+  login(email: string, password: string, role?: Role): Promise<AuthInfo>;
   patients(): Promise<PatientOverview[]>;
   patient(id: string): Promise<PatientDetail>;
   session(id: string): Promise<SessionDetail>;
@@ -191,6 +264,16 @@ export interface CabinetApi {
   program(patientId: string): Promise<ProgramDetail>;
   /** Назначение или переназначение программы. */
   assignProgram(patientId: string, input: ProgramAssignInput): Promise<ProgramDetail>;
+  /** Занятия пациента: план + факт (расписание, карточки тренировок). */
+  workouts(patientId: string): Promise<WorkoutView[]>;
+  /** Медицинская карта пациента. */
+  medicalCard(patientId: string): Promise<MedicalCard>;
+  /** Сохранение медицинской карты. */
+  updateMedicalCard(patientId: string, patch: Partial<MedicalCard>): Promise<MedicalCard>;
+  /** Отзыв пациента о занятии (null — не заполнен). */
+  sessionFeedback(sessionId: string): Promise<PatientFeedback | null>;
+  /** Сохранение отзыва пациента. */
+  saveFeedback(sessionId: string, feedback: PatientFeedback): Promise<PatientFeedback>;
 }
 
 export class ApiError extends Error {
