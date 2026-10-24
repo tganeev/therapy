@@ -1,7 +1,7 @@
 // Детали сессии: повторы, метрики ROM, события техники.
 
 import { Link, useParams } from 'react-router-dom';
-import { useApi } from '../auth/AuthContext';
+import { useApi, useAuth } from '../auth/AuthContext';
 import { RepsTable } from '../components/RepsTable';
 import { TechniqueTimeline } from '../components/TechniqueTimeline';
 import {
@@ -17,7 +17,13 @@ import { useAsync } from '../lib/useAsync';
 export function SessionPage() {
   const { id = '' } = useParams();
   const api = useApi();
+  const { role } = useAuth();
   const { data, loading, error } = useAsync(() => api.session(id), [api, id]);
+
+  // Один экран для двух ролей: пациент возвращается к своим тренировкам,
+  // врач — в карточку пациента.
+  const backTo = role === 'patient' ? '/patient' : `/patients/${data?.patient_id ?? ''}`;
+  const backLabel = role === 'patient' ? '← Мои тренировки' : '← К пациенту';
 
   if (loading) return <Loading />;
   if (error) return <ErrorBox message={error} />;
@@ -32,8 +38,8 @@ export function SessionPage() {
 
   return (
     <section>
-      <Link className="back-link" to={`/patients/${data.patient_id}`}>
-        ← К пациенту
+      <Link className="back-link" to={backTo}>
+        {backLabel}
       </Link>
       <div className="page-head">
         <h1>{exerciseTitle(data.exercise_id)}</h1>

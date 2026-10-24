@@ -61,6 +61,14 @@ const PatientRunPage = lazy(() =>
     default: m.PatientRunPage,
   })),
 );
+const SchedulePage = lazy(() =>
+  import('./pages/SchedulePage').then((m) => ({ default: m.SchedulePage })),
+);
+const DoctorCalendarPage = lazy(() =>
+  import('./pages/DoctorCalendarPage').then((m) => ({
+    default: m.DoctorCalendarPage,
+  })),
+);
 
 /**
  * Кабинет врача.
@@ -87,6 +95,8 @@ function DoctorRoutes() {
           element={<WorkoutDetailsPage />}
         />
         <Route path="/sessions/:id" element={<SessionPage />} />
+        <Route path="/schedule" element={<SchedulePage />} />
+        <Route path="/calendar" element={<DoctorCalendarPage />} />
         <Route path="/messages" element={<MessagesPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/about" element={<AboutPage />} />
@@ -104,12 +114,12 @@ function PatientRoutes() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route index element={<Navigate to="/patient" replace />} />
-        <Route path="/patient" element={<PatientDashboardPage />} />
-        <Route path="/patient/workouts" element={<PatientWorkoutsPage />} />
-        <Route path="/patient/calendar" element={<PatientCalendarPage />} />
-        <Route path="/patient/workouts/:plannedId" element={<PatientWorkoutPage />} />
-        <Route path="/patient/run/:plannedId" element={<PatientRunPage />} />
+        <Route index element={<PatientDashboardPage />} />
+        <Route path="workouts" element={<PatientWorkoutsPage />} />
+        <Route path="calendar" element={<PatientCalendarPage />} />
+        <Route path="workouts/:plannedId" element={<PatientWorkoutPage />} />
+        <Route path="sessions/:id" element={<SessionPage />} />
+        <Route path="run/:plannedId" element={<PatientRunPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

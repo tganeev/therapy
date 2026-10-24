@@ -4,8 +4,14 @@
 import { describe, expect, it } from 'vitest';
 import demoData from '../data/demo.json';
 import { EXERCISE_IDS } from '../lib/exercises';
-import { demoApi, demoCredentials } from './demo';
-import type { ExerciseId, Patient } from './types';
+import { localIsoDateTime } from '../lib/format';
+import {
+  DEMO_PASSWORD_ALPHABET,
+  demoApi,
+  demoCredentials,
+  generateDemoPassword,
+} from './demo';
+import type { ExerciseId, Patient, PlannedSession } from './types';
 
 const data = demoData as unknown as {
   anchor_date: string;
@@ -74,6 +80,18 @@ describe('demo.json', () => {
   });
 });
 
+describe('generateDemoPassword', () => {
+  it('всегда 12 символов из алфавита без похожих', () => {
+    for (let i = 0; i < 200; i += 1) {
+      const password = generateDemoPassword();
+      expect(password).toHaveLength(12);
+      for (const char of password) {
+        expect(DEMO_PASSWORD_ALPHABET).toContain(char);
+      }
+    }
+  });
+});
+
 describe('demoApi', () => {
   it('впускает демо-врача и отклоняет неверный пароль', async () => {
     const info = await demoApi.login(demoCredentials.email, demoCredentials.password);
@@ -124,5 +142,153 @@ describe('demoApi', () => {
     // Созданный пациент открывается и без сессий
     const detail = await demoApi.patient(created.id);
     expect(detail.sessions).toHaveLength(0);
+
+    // И может войти с выданным паролем (раньше учётка не регистрировалась)
+    const auth = await demoApi.login(
+      created.email,
+      created.initial_password,
+      'patient',
+    );
+    expect(auth.role).toBe('patient');
+    expect(auth.patient_id).toBe(created.id);
+    expect(auth.full_name).toBe('Тестов Тест Тестович');
+  });
+
+  it('не даёт создать пациента с e-mail существующей учётки', async () => {
+    await expect(
+      demoApi.createPatient({
+        full_name: 'Двойник Анны',
+        email: 'Anna@lfk.local',
+        birth_year: 1990,
+      }),
+    ).rejects.toThrow('уже существует');
+
+    // Учётка демо-пациента не «перевесилась» на нового пациента.
+    const auth = await demoApi.login('anna@lfk.local', 'patient123', 'patient');
+    expect(auth.patient_id).toBe('p-anna');
+  });
+
+  it('saveSession сохраняет тренировку пациента и меняет статус занятия', async () => {
+    const overview = await demoApi.patients();
+    const target = overview.find((row) => row.patient.program !== null);
+    expect(target).toBeDefined();
+    const patientId = target!.patient.id;
+
+    const before = await demoApi.workouts(patientId);
+    const planned = before.find((workout) => workout.status !== 'done');
+    // Если все занятия уже выполнены — берём любое
+    const workout = planned ?? before[0];
+    expect(workout).toBeDefined();
+
+    const exercise = workout.exercises[0];
+    const session = await demoApi.saveSession({
+      patient_id: patientId,
+      exercise_id: exercise.exercise_id,
+      total_reps: 10,
+      correct_reps: 8,
+      duration_ms: 60_000,
+    });
+
+    expect(session.patient_id).toBe(patientId);
+    expect(session.summary.total_reps).toBe(10);
+    expect(session.summary.correct_reps).toBe(8);
+    expect(session.summary.correct_ratio).toBeCloseTo(0.8);
+    expect(session.device).toBe('web');
+    // Время старта — локальное, без UTC-сдвига на предыдущий день.
+    expect(session.started_at.slice(0, 10)).toBe(
+      localIsoDateTime().slice(0, 10),
+    );
+
+    // Сессия попала в историю пациента
+    const detail = await demoApi.patient(patientId);
+    expect(detail.sessions.some((row) => row.id === session.id)).toBe(true);
+
+    // И занятие в расписании теперь содержит эту сессию
+    const after = await demoApi.workouts(patientId);
+    const updated = after.find((row) => row.session_ids.includes(session.id));
+    expect(updated).toBeDefined();
+  });
+
+  it('saveSession нормализует счётчики и отклоняет неизвестного пациента', async () => {
+    const overview = await demoApi.patients();
+    const patientId = overview[0].patient.id;
+
+    // correct_reps больше total_reps — обрезаем до total
+    const session = await demoApi.saveSession({
+      patient_id: patientId,
+      exercise_id: 'squat',
+      total_reps: 5,
+      correct_reps: 99,
+      duration_ms: 1000,
+    });
+    expect(session.summary.correct_reps).toBe(5);
+    expect(session.summary.correct_ratio).toBe(1);
+
+    await expect(
+      demoApi.saveSession({
+        patient_id: 'несуществующий',
+        exercise_id: 'squat',
+        total_reps: 5,
+        correct_reps: 5,
+        duration_ms: 1000,
+      }),
+    ).rejects.toThrow('Пациент не найден');
+  });
+
+  it('assignProgram сохраняет в карточке все упражнения плана', async () => {
+    const created = await demoApi.createPatient({
+      full_name: 'Программов Пётр Иванович',
+      email: 'program.test@example.com',
+      birth_year: 1990,
+    });
+    const planned: PlannedSession[] = [
+      {
+        id: 'ps-test-1',
+        date: '2026-11-02',
+        order_in_day: 1,
+        time_of_day: '09:00:00',
+        seq_no: 1,
+        note: null,
+        title: 'День A',
+        exercises: [
+          { exercise_id: 'squat', sets: 2, reps_per_set: 10, order_in_session: 1 },
+        ],
+      },
+      {
+        id: 'ps-test-2',
+        date: '2026-11-04',
+        order_in_day: 1,
+        time_of_day: '09:00:00',
+        seq_no: 2,
+        note: null,
+        title: 'День B',
+        exercises: [
+          {
+            exercise_id: 'shoulder_abduction',
+            sets: 2,
+            reps_per_set: 8,
+            order_in_session: 1,
+          },
+        ],
+      },
+    ];
+
+    await demoApi.assignProgram(created.id, {
+      title: 'Смешанная программа',
+      period_weeks: 2,
+      starts_on: '2026-11-02',
+      templates: [],
+      planned_sessions: planned,
+    });
+
+    const detail = await demoApi.patient(created.id);
+    const exercises = detail.patient.program?.exercises ?? [];
+    expect(exercises.map((e) => e.exercise_id).sort()).toEqual([
+      'shoulder_abduction',
+      'squat',
+    ]);
+    expect(
+      exercises.find((e) => e.exercise_id === 'squat')?.target_reps,
+    ).toBe(20);
   });
 });

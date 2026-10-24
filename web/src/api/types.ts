@@ -252,6 +252,20 @@ export interface WorkoutView {
   session_ids: string[];
 }
 
+/** Результат тренировки, который присылает пациент (форма 13). */
+export interface SaveSessionInput {
+  patient_id: string;
+  exercise_id: ExerciseId;
+  /** Всего повторов за упражнение. */
+  total_reps: number;
+  /** Из них зачтено (корректных). */
+  correct_reps: number;
+  /** Длительность упражнения, мс. */
+  duration_ms: number;
+  /** ISO-datetime старта; если нет — берётся текущее время. */
+  started_at?: string;
+}
+
 /** Единый интерфейс доступа к данным: live-бэкенд или демо-режим. */
 export interface CabinetApi {
   login(email: string, password: string, role?: Role): Promise<AuthInfo>;
@@ -274,6 +288,8 @@ export interface CabinetApi {
   sessionFeedback(sessionId: string): Promise<PatientFeedback | null>;
   /** Сохранение отзыва пациента. */
   saveFeedback(sessionId: string, feedback: PatientFeedback): Promise<PatientFeedback>;
+  /** Сохранение результата тренировки пациентом (форма 13). */
+  saveSession(input: SaveSessionInput): Promise<SessionDetail>;
 }
 
 export class ApiError extends Error {

@@ -14,7 +14,7 @@ import type {
   WorkoutExerciseFact,
   WorkoutView,
 } from '../api/types';
-import { daysBetween, isoDay, startOfDay } from './format';
+import { currentTimeHms, daysBetween, isoDay, startOfDay } from './format';
 import { makePlannedSession, renumberPlan } from './calendar';
 
 /** Даты занятий внутри недели для N тренировок (пн=1). */
@@ -187,15 +187,27 @@ function exerciseFact(
   };
 }
 
-/** Статус занятия относительно даты «сегодня». */
+/**
+ * Статус занятия относительно даты и времени «сейчас».
+ *
+ * Сегодняшняя тренировка, время которой ещё не наступило (и по которой
+ * нет факта), — «впереди», а не «пропуск»: иначе вечернее занятие уже
+ * утром висело в «Прошедших» как невыполненное.
+ */
 function workoutStatus(
-  date: string,
+  session: PlannedSession,
   exercises: WorkoutExerciseFact[],
   today: string,
+  nowTime: string,
 ): DayStatus {
-  if (date > today) return 'future';
+  if (session.date > today) return 'future';
   const done = exercises.filter((item) => item.has_session).length;
-  if (done === 0) return 'missed';
+  if (done === 0) {
+    if (session.date === today && session.time_of_day > nowTime) {
+      return 'future';
+    }
+    return 'missed';
+  }
   if (done < exercises.length) return 'partial';
   return 'done';
 }
@@ -205,6 +217,7 @@ export function buildWorkouts(
   planned: PlannedSession[],
   sessions: Session[],
   today: string = isoDay(new Date()),
+  nowTime: string = currentTimeHms(),
 ): WorkoutView[] {
   const attached = attachSessions(planned, sessions);
   const used = new Set([...attached.values()].map((session) => session.id));
@@ -228,7 +241,7 @@ export function buildWorkouts(
       time_of_day: session.time_of_day,
       title: session.title ?? `Сессия ${session.seq_no}`,
       seq_no: session.seq_no,
-      status: workoutStatus(session.date, exercises, today),
+      status: workoutStatus(session, exercises, today, nowTime),
       exercises,
       planned_reps: plannedReps,
       actual_reps: actualReps,
@@ -295,4 +308,94 @@ export function avgCycleMs(session: Session): number | null {
   const reps = session.summary.total_reps;
   if (!total || !reps) return null;
   return total / reps;
+}
+// ---------------------------------------------------------------- расписание
+
+/** Строка обзорного расписания врача: занятие одного пациента. */
+export interface ScheduleRow {
+  patient_id: string;
+  patient_name: string;
+  planned_id: string;
+  date: string;
+  time_of_day: string;
+  title: string;
+  status: DayStatus;
+  planned_reps: number;
+  actual_reps: number;
+  correct_ratio: number | null;
+}
+
+/** Пациент + его занятия (результат api.workouts). */
+export interface PatientWorkouts {
+  patient_id: string;
+  patient_name: string;
+  workouts: WorkoutView[];
+}
+
+/**
+ * Сводное расписание по всем пациентам (форма «Расписание» у врача).
+ *
+ * `from`/`to` — необязательные ISO-границы (включительно). Если не заданы,
+ * возвращаются все занятия. Сортировка: дата → время → ФИО.
+ */
+export function buildScheduleOverview(
+  entries: PatientWorkouts[],
+  options: { from?: string; to?: string; onlyMissed?: boolean } = {},
+): ScheduleRow[] {
+  const { from, to, onlyMissed } = options;
+  const rows: ScheduleRow[] = [];
+
+  for (const entry of entries) {
+    for (const workout of entry.workouts) {
+      if (from && workout.date < from) continue;
+      if (to && workout.date > to) continue;
+      if (onlyMissed && workout.status !== 'missed') continue;
+      rows.push({
+        patient_id: entry.patient_id,
+        patient_name: entry.patient_name,
+        planned_id: workout.planned_id,
+        date: workout.date,
+        time_of_day: workout.time_of_day,
+        title: workout.title,
+        status: workout.status,
+        planned_reps: workout.planned_reps,
+        actual_reps: workout.actual_reps,
+        correct_ratio: workout.correct_ratio,
+      });
+    }
+  }
+
+  return rows.sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      a.time_of_day.localeCompare(b.time_of_day) ||
+      a.patient_name.localeCompare(b.patient_name),
+  );
+}
+
+/** Понедельник недели, в которую попадает дата. */
+export function weekStart(date: string, offsetWeeks = 0): string {
+  const d = startOfDay(new Date(`${date}T00:00:00`));
+  const isoWeekday = ((d.getDay() + 6) % 7) + 1;
+  d.setDate(d.getDate() - (isoWeekday - 1) + offsetWeeks * 7);
+  return isoDay(d);
+}
+
+/** Границы недели (пн–вс), в которую попадает дата. */
+export function weekBounds(date: string): { from: string; to: string } {
+  const from = weekStart(date);
+  const toDate = startOfDay(new Date(`${from}T00:00:00`));
+  toDate.setDate(toDate.getDate() + 6);
+  return { from, to: isoDay(toDate) };
+}
+
+/** Счётчики по статусам для сводки. */
+export function scheduleCounts(rows: ScheduleRow[]) {
+  return {
+    total: rows.length,
+    done: rows.filter((row) => row.status === 'done').length,
+    partial: rows.filter((row) => row.status === 'partial').length,
+    missed: rows.filter((row) => row.status === 'missed').length,
+    future: rows.filter((row) => row.status === 'future').length,
+  };
 }

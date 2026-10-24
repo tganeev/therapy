@@ -16,6 +16,7 @@ import type {
   PatientOverview,
   ProgramAssignInput,
   ProgramDetail,
+  SaveSessionInput,
   SessionDetail,
   WorkoutView,
 } from './types';
@@ -118,5 +119,7 @@ export function liveApi(token: string): CabinetApi {
       _sessionId: string,
       _feedback: PatientFeedback,
     ): Promise<PatientFeedback> => notInDemo(),
+    saveSession: (_input: SaveSessionInput): Promise<SessionDetail> =>
+      notInDemo(),
   };
 }

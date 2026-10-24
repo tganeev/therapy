@@ -46,6 +46,7 @@ describe('buildSchedule', () => {
     expect(planned).toHaveLength(6);
     expect(planned.map((p) => p.seq_no)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(planned[0].date).toBe('2026-10-19');
+    expect(planned[0].title).toBe('Сессия 1');
     expect(planned[0].exercises[0].exercise_id).toBe('squat');
     expect(planned[0].exercises[0].sets).toBe(3);
   });

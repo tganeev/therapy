@@ -1,6 +1,6 @@
 // Форма 7. Назначение программы: календарь дат + карточки занятий.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useApi } from '../auth/AuthContext';
 import type {
@@ -16,15 +16,21 @@ import { ErrorBox, Loading } from '../components/ui';
 import {
   addPlannedExercise,
   addPlannedSession,
+  formatPeriod,
+  hasTimeConflict,
+  isWithinPeriod,
+  nextFreeTime,
   plannedByDate,
   removePlannedExercise,
   removePlannedSession,
   updatePlannedExercise,
   updatePlannedSession,
+  validatePlan,
   weekdayName,
 } from '../lib/calendar';
 import { exerciseTitle } from '../lib/exercises';
 import { formatDate } from '../lib/format';
+import { orNullOn404 } from '../lib/api-errors';
 import { useAsync } from '../lib/useAsync';
 
 const ALL_EXERCISES: ExerciseId[] = [
@@ -72,7 +78,10 @@ export function PatientProgramPage() {
   const { id = '' } = useParams();
   const api = useApi();
   const { data, loading, error } = useAsync(
-    () => api.program(id).catch(() => null),
+    // 404 = «программы ещё нет» (нормальный первый вход),
+    // остальные ошибки пробрасываем — иначе врач может перезаписать
+    // существующую программу, приняв сбой сети за её отсутствие.
+    () => orNullOn404(api.program(id)),
     [api, id],
   );
 
@@ -83,17 +92,42 @@ export function PatientProgramPage() {
   });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // Ошибки плана показываем после попытки сохранить или когда план уже
+  // непустой — иначе пустая новая программа встречает врача красной плашкой.
+  const [showPlanErrors, setShowPlanErrors] = useState(false);
   const [saved, setSaved] = useState<ProgramDetail | null>(null);
   const [infoExercise, setInfoExercise] = useState<ExerciseId | null>(null);
 
   useEffect(() => {
-    if (data) setEditor(initialEditor(data));
+    if (!data) return;
+    setEditor(initialEditor(data));
+    // Открываем календарь на месяце старта программы, а не на текущем:
+    // для программы, назначенной на будущее, иначе виден пустой месяц.
+    const [year, month] = data.assignment.starts_on.split('-').map(Number);
+    if (year && month) setMonth({ year, month });
   }, [data]);
 
   const hasProgram = Boolean(data) || saved !== null;
   const detail = saved ?? data;
 
   const byDate = useMemo(() => plannedByDate(editor.planned), [editor.planned]);
+
+  /** Живая проверка: ошибки блокируют сохранение, предупреждения — нет. */
+  const planCheck = useMemo(
+    () =>
+      validatePlan(editor.planned, {
+        startsOn: editor.starts_on,
+        periodWeeks: editor.period_weeks,
+      }),
+    [editor.planned, editor.starts_on, editor.period_weeks],
+  );
+
+  /** Дата вне периода программы — серая в календаре. */
+  const disabledDate = useCallback(
+    (date: string) =>
+      !isWithinPeriod(date, editor.starts_on, editor.period_weeks),
+    [editor.starts_on, editor.period_weeks],
+  );
 
   const marks = useMemo(() => {
     const map = new Map<string, CalendarMark[]>();
@@ -110,31 +144,72 @@ export function PatientProgramPage() {
     return map;
   }, [byDate]);
 
-  /** Клик по дню: есть занятия — убрать последнее, нет — добавить. */
-  function pickDay(date: string) {
-    setEditor((prev) => {
-      const sessions = prev.planned.filter((s) => s.date === date);
-      if (sessions.length > 0) {
-        const last = sessions[sessions.length - 1];
-        return { ...prev, planned: removePlannedSession(prev.planned, last.id) };
-      }
-      return {
-        ...prev,
-        planned: addPlannedSession(prev.planned, id, date, 'Тренировка'),
-      };
-    });
+  /**
+   * Добавляет занятие на дату в первое свободное время.
+   * Свободное время вычисляется до вставки и передаётся в addPlannedSession:
+   * иначе «доправка» по времени 08:00 задевала бы уже существующее занятие.
+   */
+  function addSessionOn(date: string) {
+    setEditor((prev) => ({
+      ...prev,
+      planned: addPlannedSession(
+        prev.planned,
+        id,
+        date,
+        'Тренировка',
+        nextFreeTime(prev.planned, date),
+      ),
+    }));
     setSaveError(null);
   }
 
+  /** Клик по дню: есть занятия — убрать последнее, нет — добавить. */
+  function pickDay(date: string) {
+    if (date < todayIso()) {
+      setSaveError(
+        `Нельзя добавить занятие в прошедшую дату (${formatDate(date)}). Выберите сегодня или позже.`,
+      );
+      return;
+    }
+    const sessions = editor.planned.filter((s) => s.date === date);
+    if (sessions.length > 0) {
+      const last = sessions[sessions.length - 1];
+      setEditor((prev) => ({
+        ...prev,
+        planned: removePlannedSession(prev.planned, last.id),
+      }));
+      setSaveError(null);
+      return;
+    }
+    addSessionOn(date);
+  }
+
   function addSession() {
-    const date = editor.starts_on || todayIso();
-    setEditor((prev) => ({
-      ...prev,
-      planned: addPlannedSession(prev.planned, id, date, 'Тренировка'),
-    }));
+    addSessionOn(editor.starts_on || todayIso());
   }
 
   function patchSession(sessionId: string, patch: Partial<PlannedSession>) {
+    const current = editor.planned.find((s) => s.id === sessionId);
+    const nextDate = patch.date ?? current?.date ?? '';
+    const nextTime = patch.time_of_day ?? current?.time_of_day ?? '';
+
+    if (nextDate && nextTime) {
+      const conflict = hasTimeConflict(
+        editor.planned,
+        nextDate,
+        nextTime,
+        sessionId,
+      );
+      if (conflict) {
+        // Проверка — до setEditor и без side-effect внутри updater:
+        // иначе сообщение тут же затиралось безусловным setSaveError(null).
+        setSaveError(
+          `На ${formatDate(nextDate)} уже есть занятие в ${nextTime.slice(0, 5)} («${conflict.title ?? 'без названия'}»). Выберите другое время.`,
+        );
+        return;
+      }
+    }
+
     setEditor((prev) => ({
       ...prev,
       planned: updatePlannedSession(prev.planned, sessionId, patch),
@@ -178,15 +253,16 @@ export function PatientProgramPage() {
     if (!editor.title.trim()) return 'Укажите название программы';
     if (editor.planned.length === 0)
       return 'Добавьте хотя бы одно занятие в календаре';
-    for (const [i, session] of editor.planned.entries()) {
-      if (session.exercises.length === 0) {
-        return `Занятие ${i + 1}: добавьте хотя бы одно упражнение`;
-      }
+    // Ошибки плана (пересечения, занятия без упражнений) уже показаны
+    // над формой — сохранять с ними нельзя.
+    if (planCheck.errors.length > 0) {
+      return `Исправьте план: ${planCheck.errors.join('; ')}`;
     }
     return null;
   }
 
   async function save() {
+    setShowPlanErrors(true);
     const problem = validate();
     if (problem) {
       setSaveError(problem);
@@ -233,6 +309,26 @@ export function PatientProgramPage() {
       <PageTabs patientId={id} active="program" />
 
       {saveError && <ErrorBox message={saveError} />}
+
+      {planCheck.errors.length > 0 &&
+        (showPlanErrors || editor.planned.length > 0) && (
+        <div className="plan-errors">
+          <ErrorBox
+            message={`Исправьте перед сохранением: ${planCheck.errors.join('; ')}`}
+          />
+        </div>
+      )}
+
+      {planCheck.warnings.length > 0 && (
+        <div className="plan-warnings">
+          <strong>Обратите внимание</strong>
+          <ul>
+            {planCheck.warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {saved && (
         <div className="card">
@@ -294,7 +390,8 @@ export function PatientProgramPage() {
           onChangeMonth={setMonth}
           marks={marks}
           onPickDay={pickDay}
-          hint="Клик по пустому дню — добавить занятие. Клик по дню с точками — убрать последнее занятие этого дня."
+          isDateDisabled={disabledDate}
+          hint={`Клик по дню — добавить занятие, по дню с точками — убрать. Период программы: ${formatPeriod(editor.starts_on, editor.period_weeks)}. Серые дни — вне периода.`}
           footer={
             <>
               <span>● — назначено занятие</span>

@@ -93,7 +93,8 @@ export function Sidebar() {
         className="sidebar-item sidebar-exit"
         onClick={() => {
           logout();
-          navigate('/login');
+          // Пациента возвращаем на его форму входа, а не на врачебную.
+          navigate(role === 'patient' ? '/login/patient' : '/login');
         }}
         title="Выйти"
       >

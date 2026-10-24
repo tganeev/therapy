@@ -23,6 +23,11 @@ function toNumber(value: string): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/** Глубокая копия карты: цели — массив объектов, его нельзя шарить. */
+function cloneCard(card: MedicalCard): MedicalCard {
+  return { ...card, goals: card.goals.map((goal) => ({ ...goal })) };
+}
+
 export function MedicalCardPage() {
   const { id = '' } = useParams();
   const api = useApi();
@@ -30,17 +35,18 @@ export function MedicalCardPage() {
   const cardQuery = useAsync(() => api.medicalCard(id), [api, id]);
 
   const [draft, setDraft] = useState<MedicalCard | null>(null);
+  // Последняя сохранённая версия: «Отмена» должна возвращать к ней, а не к
+  // данным первого запроса (иначе сохранённые правки визуально терялись).
+  const [baseline, setBaseline] = useState<MedicalCard | null>(null);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (cardQuery.data) {
-      setDraft({
-        ...cardQuery.data,
-        goals: cardQuery.data.goals.map((g) => ({ ...g })),
-      });
-    }
+    if (!cardQuery.data) return;
+    const copy = cloneCard(cardQuery.data);
+    setDraft(copy);
+    setBaseline(copy);
   }, [cardQuery.data]);
 
   if (patientQuery.loading || cardQuery.loading) return <Loading />;
@@ -99,8 +105,9 @@ export function MedicalCardPage() {
     setSaving(true);
     try {
       const normalized = normalizeMedicalCard(draft);
-      const saved = await api.updateMedicalCard(id, normalized);
-      setDraft({ ...saved, goals: saved.goals.map((g) => ({ ...g })) });
+      const saved = cloneCard(await api.updateMedicalCard(id, normalized));
+      setDraft(saved);
+      setBaseline(saved);
       setEditing(false);
       setError(null);
     } catch (err) {
@@ -111,12 +118,7 @@ export function MedicalCardPage() {
   }
 
   function cancel() {
-    if (cardQuery.data) {
-      setDraft({
-        ...cardQuery.data,
-        goals: cardQuery.data.goals.map((g) => ({ ...g })),
-      });
-    }
+    if (baseline) setDraft(cloneCard(baseline));
     setEditing(false);
     setError(null);
   }

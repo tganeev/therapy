@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuth, useApi } from '../auth/AuthContext';
 import type { ExerciseId, SessionDetail, WorkoutView } from '../api/types';
 import { ExerciseInfoModal } from '../components/ExerciseInfoModal';
+import { FeedbackForm } from '../components/FeedbackForm';
 import { StatTile, TileGrid } from '../components/tiles';
 import { ErrorBox, Loading, ScoreChip } from '../components/ui';
 import { exerciseTitle, promptText } from '../lib/exercises';
@@ -54,7 +55,8 @@ export function PatientWorkoutPage() {
     );
   }
 
-  const feedbackMissing = sessions.some((s) => !s.feedback);
+  const firstSession = sessions[0] ?? null;
+  const feedbackMissing = firstSession ? !firstSession.feedback : false;
 
   return (
     <section>
@@ -93,13 +95,21 @@ export function PatientWorkoutPage() {
           icon="📝"
           label="Опрос"
           value={
-            feedbackMissing ? (
-              <Link
+            !firstSession ? (
+              // Тренировка ещё не выполнялась — отзыва быть не может.
+              '—'
+            ) : feedbackMissing ? (
+              <button
+                type="button"
                 className="btn btn-ghost btn-small"
-                to={`/patient/workouts/${workout.planned_id}/feedback`}
+                onClick={() => {
+                  document
+                    .getElementById('feedback')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
               >
                 Пройти →
-              </Link>
+              </button>
             ) : (
               'заполнен'
             )
@@ -124,6 +134,26 @@ export function PatientWorkoutPage() {
           />
         );
       })}
+
+      {firstSession && (
+        <div id="feedback">
+          <FeedbackForm
+            sessionId={firstSession.id}
+            initial={firstSession.feedback ?? null}
+            api={api}
+            readOnlyHint="После тренировки оцените самочувствие — это увидит врач."
+            onSaved={(saved) => {
+              setSessions((prev) =>
+                prev.map((item) =>
+                  item.id === firstSession.id
+                    ? { ...item, feedback: saved }
+                    : item,
+                ),
+              );
+            }}
+          />
+        </div>
+      )}
 
       <div className="actions-row">
         <Link
@@ -201,12 +231,17 @@ function ExerciseSummaryCard({
         )}
         <li>
           <span className="exercise-metric-key">Корректность</span>
-          <ScoreChip ratio={planned > 0 ? correct / planned : null} />
+          {/* Качество техники — доля зачтённых от фактических повторов,
+              а не от плана: иначе недобор повторов выглядел как ошибки. */}
+          <ScoreChip ratio={actual > 0 ? correct / actual : null} />
         </li>
       </ul>
       <div className="actions-row">
         {sessionId && (
-          <Link className="btn btn-ghost btn-small" to={`/sessions/${sessionId}`}>
+          <Link
+            className="btn btn-ghost btn-small"
+            to={`/patient/sessions/${sessionId}`}
+          >
             Детали повторов →
           </Link>
         )}

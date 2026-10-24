@@ -65,6 +65,23 @@ export function isoDay(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+/**
+ * Локальная дата-время без зоны: `YYYY-MM-DDTHH:MM:SS`.
+ * Демо-данные и бэкенд используют «наивные» локальные времена, поэтому
+ * `toISOString()` (UTC) здесь применять нельзя — он сдвигает дату сессии.
+ */
+export function localIsoDateTime(d: Date = new Date()): string {
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  return `${isoDay(d)}T${hh}:${mm}:${ss}`;
+}
+
+/** Локальное время суток `HH:MM:SS` — для сравнения с планом дня. */
+export function currentTimeHms(d: Date = new Date()): string {
+  return localIsoDateTime(d).slice(11);
+}
+
 /** Миллисекунды → «2:14» или «1:02:30». */
 export function formatDuration(ms: number): string {
   const totalSec = Math.round(ms / 1000);

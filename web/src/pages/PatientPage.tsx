@@ -10,6 +10,7 @@ import { PageTabs } from '../components/PageTabs';
 import { RepsByDayChart } from '../components/RepsByDayChart';
 import { RomBySessionChart } from '../components/RomBySessionChart';
 import { SessionsTable } from '../components/SessionsTable';
+import { VerdictBanner } from '../components/VerdictBanner';
 import { StatTile, TileGrid } from '../components/tiles';
 import {
   EmptyState,
@@ -23,7 +24,9 @@ import {
   sessionTotals,
 } from '../lib/aggregates';
 import { exerciseTitle, metricLabel, primaryMetric } from '../lib/exercises';
-import { formatDate, formatPercent, patientAge } from '../lib/format';
+import { formatDate, formatPercent, patientAge, pluralRu } from '../lib/format';
+import { correctnessVerdict } from '../lib/insights';
+import { orNullOn404 } from '../lib/api-errors';
 import { useAsync } from '../lib/useAsync';
 
 /** Тональность корректности для плитки. */
@@ -38,8 +41,9 @@ export function PatientPage() {
   const { id = '' } = useParams();
   const api = useApi();
   const { data, loading, error } = useAsync(() => api.patient(id), [api, id]);
+  // Медкарта необязательна: 404 — не ошибка, сетевой сбой — ошибка.
   const cardQuery = useAsync(
-    () => api.medicalCard(id).catch(() => null),
+    () => orNullOn404(api.medicalCard(id)),
     [api, id],
   );
   const available = data ? exercisesWithSessions(data.sessions) : [];
@@ -53,6 +57,7 @@ export function PatientPage() {
   const card = cardQuery.data;
   const totals = sessionTotals(sessions);
   const completion = programCompletion(patient, sessions);
+  const verdict = correctnessVerdict(sessions);
   const lostCount = sessions.reduce(
     (acc, s) => acc + s.summary.tracking_lost_count,
     0,
@@ -72,11 +77,19 @@ export function PatientPage() {
           <div>
             <h1>{patient.full_name}</h1>
             <p className="page-sub">
-              {patient.birth_year
-                ? patientAge(patient.birth_year)
-                : 'возраст не указан'}
-              {card?.diagnosis ? ` · ${card.diagnosis}` : ''}
-              {card?.icd10 ? ` · ${card.icd10}` : ''}
+              {[
+                patient.birth_year
+                  ? patientAge(patient.birth_year)
+                  : 'возраст не указан',
+                card?.icd10 ? `МКБ-10: ${card.icd10}` : null,
+                card?.sex === 'female'
+                  ? 'жен.'
+                  : card?.sex === 'male'
+                    ? 'муж.'
+                    : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </p>
           </div>
           <Link
@@ -89,6 +102,8 @@ export function PatientPage() {
       </div>
       <PageTabs patientId={id} active="overview" />
 
+      {sessions.length > 0 && <VerdictBanner verdict={verdict} />}
+
       <div className="card">
         {patient.program ? (
           <>
@@ -100,7 +115,12 @@ export function PatientPage() {
                 <div className="cell-secondary">
                   Назначена {formatDate(patient.program.assigned_at)} ·{' '}
                   {patient.program.period_weeks}{' '}
-                  {patient.program.period_weeks === 1 ? 'неделя' : 'недель'}
+                  {pluralRu(
+                    patient.program.period_weeks,
+                    'неделя',
+                    'недели',
+                    'недель',
+                  )}
                 </div>
               </div>
               <Link
@@ -110,6 +130,11 @@ export function PatientPage() {
                 Перейти к программе →
               </Link>
             </div>
+            {card?.diagnosis && (
+              <p className="card-note">
+                <strong>Диагноз:</strong> {card.diagnosis}
+              </p>
+            )}
             <p className="program-summary-exercises">
               Упражнения:{' '}
               {patient.program.exercises
@@ -120,7 +145,9 @@ export function PatientPage() {
               <div className="program-total">
                 <ProgressBar ratio={completion.ratio} />
                 <span className="program-total-value">
-                  {completion.done} из {completion.planned} сессий ·{' '}
+                  {completion.done} из {completion.planned}{' '}
+                  {/* После «из» — родительный падеж: 1 из 1 сессии. */}
+                  {pluralRu(completion.planned, 'сессии', 'сессий', 'сессий')} ·{' '}
                   {formatPercent(completion.ratio)}
                 </span>
               </div>

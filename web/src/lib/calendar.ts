@@ -106,12 +106,13 @@ export function makePlannedSession(
   orderInDay: number,
   seqNo: number,
   title?: string,
+  timeOfDay = '08:00:00',
 ): PlannedSession {
   return {
     id: `ps-${patientId}-${date}-${orderInDay}`,
     date,
     order_in_day: orderInDay,
-    time_of_day: '08:00:00',
+    time_of_day: timeOfDay,
     seq_no: seqNo,
     note: null,
     title: title ?? `Сессия ${seqNo}`,
@@ -146,12 +147,18 @@ export function renumberPlan(planned: PlannedSession[]): PlannedSession[] {
   return result;
 }
 
-/** Добавляет занятие на дату; возвращает нормализованный план. */
+/**
+ * Добавляет занятие на дату; возвращает нормализованный план.
+ * Время можно передать явно — тогда его не нужно «доправлять» снаружи
+ * (раньше страница назначала свободное время всем занятиям дня с 08:00,
+ * включая уже существующее).
+ */
 export function addPlannedSession(
   planned: PlannedSession[],
   patientId: string,
   date: string,
   title?: string,
+  timeOfDay = '08:00:00',
 ): PlannedSession[] {
   const inDay = planned.filter((s) => s.date === date).length;
   const created = makePlannedSession(
@@ -160,6 +167,7 @@ export function addPlannedSession(
     inDay + 1,
     planned.length + 1,
     title,
+    timeOfDay,
   );
   return renumberPlan([...planned, created]);
 }
@@ -270,4 +278,155 @@ export function planToTemplates(planned: PlannedSession[]): SessionTemplate[] {
     template.days_of_week.sort((a, b) => a - b);
   }
   return [...templates.values()];
+}
+// ---------------------------------------------------------------- валидация
+
+/** Попадает ли дата в период программы (включительно). */
+export function isWithinPeriod(
+  date: string,
+  startsOn: string,
+  periodWeeks: number,
+): boolean {
+  if (!startsOn || periodWeeks <= 0) return false;
+  if (date < startsOn) return false;
+  const start = new Date(`${startsOn}T00:00:00`);
+  const end = new Date(start);
+  end.setDate(start.getDate() + periodWeeks * 7 - 1);
+  return date <= isoDay(end);
+}
+
+/** Последний день периода программы (ISO). */
+export function periodEnd(startsOn: string, periodWeeks: number): string {
+  const start = new Date(`${startsOn}T00:00:00`);
+  const end = new Date(start);
+  end.setDate(start.getDate() + Math.max(1, periodWeeks) * 7 - 1);
+  return isoDay(end);
+}
+
+/**
+ * Занятие на ту же дату и время (кроме `excludeId`).
+ * Возвращает конфликтующее занятие или null.
+ */
+export function hasTimeConflict(
+  planned: PlannedSession[],
+  date: string,
+  timeOfDay: string,
+  excludeId?: string,
+): PlannedSession | null {
+  return (
+    planned.find(
+      (session) =>
+        session.id !== excludeId &&
+        session.date === date &&
+        session.time_of_day === timeOfDay,
+    ) ?? null
+  );
+}
+
+/**
+ * Следующее свободное время в этот день: 08:00 → 09:00 → 10:00 …
+ * Если всё занято до 22:00 — возвращает «23:00» как крайний вариант.
+ */
+export function nextFreeTime(
+  planned: PlannedSession[],
+  date: string,
+  excludeId?: string,
+): string {
+  const taken = new Set(
+    planned
+      .filter((session) => session.date === date && session.id !== excludeId)
+      .map((session) => session.time_of_day),
+  );
+  for (let hour = 7; hour <= 22; hour += 1) {
+    const candidate = `${String(hour).padStart(2, '0')}:00:00`;
+    if (!taken.has(candidate)) return candidate;
+  }
+  return '23:00:00';
+}
+
+export interface PlanValidation {
+  /** Блокируют сохранение. */
+  errors: string[];
+  /** Показываются, но не мешают сохранить. */
+  warnings: string[];
+}
+
+/**
+ * Проверка плана назначений.
+ *
+ * Ошибки: два занятия в один день в одно время, пустое занятие.
+ * Предупреждения: дата вне периода программы, прошедшая дата,
+ * занятие без упражнений.
+ */
+export function validatePlan(
+  planned: PlannedSession[],
+  options: { startsOn: string; periodWeeks: number; today?: string },
+): PlanValidation {
+  const { startsOn, periodWeeks, today = isoDay(new Date()) } = options;
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  if (planned.length === 0) {
+    errors.push('Добавьте хотя бы одно занятие в календаре');
+    return { errors, warnings };
+  }
+
+  const slots = new Map<string, string>();
+  let outsidePeriod = 0;
+  let inPast = 0;
+  let empty = 0;
+
+  for (const [index, session] of planned.entries()) {
+    const label = `Занятие ${index + 1} (${session.date})`;
+
+    if (session.exercises.length === 0) {
+      empty += 1;
+      errors.push(`${label}: нет ни одного упражнения`);
+    }
+
+    const key = `${session.date}|${session.time_of_day}`;
+    const existing = slots.get(key);
+    if (existing) {
+      errors.push(
+        `${label}: пересечение по времени ${session.time_of_day.slice(0, 5)} с занятием «${existing}»`,
+      );
+    } else {
+      slots.set(key, session.title ?? `№${session.seq_no}`);
+    }
+
+    if (!isWithinPeriod(session.date, startsOn, periodWeeks)) {
+      outsidePeriod += 1;
+    }
+    if (session.date < today) {
+      inPast += 1;
+    }
+  }
+
+  if (outsidePeriod > 0) {
+    warnings.push(
+      `${outsidePeriod} ${outsidePeriod === 1 ? 'занятие' : 'занятий'} вне периода программы (${formatPeriod(startsOn, periodWeeks)})`,
+    );
+  }
+  if (inPast > 0) {
+    warnings.push(
+      `${inPast} ${inPast === 1 ? 'занятие' : 'занятий'} в прошедших датах — пациент их уже не увидит`,
+    );
+  }
+  if (empty > 0) {
+    warnings.push(`${empty} занятий без упражнений`);
+  }
+
+  return { errors, warnings };
+}
+
+/** Подпись периода: «19.10.2026 — 15.11.2026». */
+export function formatPeriod(startsOn: string, periodWeeks: number): string {
+  const end = periodEnd(startsOn, periodWeeks);
+  const fmt = (iso: string) =>
+    new Date(`${iso}T00:00:00`).toLocaleDateString('ru-RU', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+  return `${fmt(startsOn)} — ${fmt(end)}`;
 }

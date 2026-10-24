@@ -8,7 +8,7 @@ import { PageTabs } from '../components/PageTabs';
 import { StatTile, TileGrid } from '../components/tiles';
 import { EmptyState, ErrorBox, Loading, ProgressBar } from '../components/ui';
 import { exerciseTitle } from '../lib/exercises';
-import { formatDate, formatDuration, formatPercent } from '../lib/format';
+import { formatDate, formatPercent } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
 import { workoutTotals } from '../lib/workouts';
 
@@ -132,7 +132,9 @@ export function PatientProgressPage() {
               icon="⏳"
               label="Впереди"
               value={future}
-              sub={`суммарно в занятиях: ${formatDuration(totals.minutes * 60000)}`}
+              // Раньше в подписи была суммарная длительность выполненных
+              // занятий — к «Впереди» она отношения не имеет.
+              sub={`всего занятий: ${workouts.length}`}
             />
           </TileGrid>
 

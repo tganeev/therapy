@@ -3,15 +3,34 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth, useApi } from '../auth/AuthContext';
-import type { WorkoutView } from '../api/types';
+import type { ExerciseId, WorkoutView } from '../api/types';
 import { ExerciseInfoModal } from '../components/ExerciseInfoModal';
 import { ErrorBox, Loading } from '../components/ui';
-import { EXERCISE_CONFIGS, exerciseTitle } from '../lib/exercises';
+import {
+  EXERCISE_CONFIGS,
+  exerciseTitle,
+  promptText,
+} from '../lib/exercises';
 import { formatDuration } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
 
 /** Секунд на один повтор в симуляции. */
 const SECONDS_PER_REP = 2.5;
+
+/**
+ * Подсказка для текущего движения.
+ *
+ * Раньше брали `prompts.depth` — а он есть только у приседа, поэтому для
+ * плеча и сгибания колена пациент видел бессмысленную заглушку.
+ * Теперь берём ключ из `rep_quality.on_incorrect.prompt` (он есть у всех
+ * упражнений) и разворачиваем через единый источник текстов.
+ */
+function exercisePrompt(exerciseId: ExerciseId): string {
+  const config = EXERCISE_CONFIGS[exerciseId];
+  const key = config?.rep_quality.on_incorrect.prompt;
+  if (!key) return 'Выполняйте упражнение в спокойном темпе';
+  return promptText(exerciseId, key);
+}
 
 export function PatientRunPage() {
   const { plannedId = '' } = useParams();
@@ -32,6 +51,8 @@ export function PatientRunPage() {
   const [elapsedMs, setElapsedMs] = useState(0);
   const [paused, setPaused] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const exercises = workout?.exercises ?? [];
   const current = exercises[exerciseIndex];
@@ -47,29 +68,90 @@ export function PatientRunPage() {
     return before + reps;
   }, [exercises, exerciseIndex, reps]);
 
-  // Таймер и «повторы» — симуляция, камеры в веб-версии нет.
+  // Таймер — отдельно от счётчика повторов.
   useEffect(() => {
     if (paused || !current) return;
     const tick = setInterval(() => {
       setElapsedMs((prev) => prev + 250);
     }, 250);
+    return () => clearInterval(tick);
+  }, [paused, current]);
+
+  // «Повторы» — симуляция, камеры в веб-версии нет.
+  useEffect(() => {
+    if (paused || !current || target <= 0) return;
     const repTimer = setInterval(() => {
-      setReps((prev) => {
-        if (prev + 1 >= target) {
-          if (exerciseIndex + 1 < exercises.length) {
-            setExerciseIndex((i) => i + 1);
-            return 0;
-          }
-          return target;
-        }
-        return prev + 1;
-      });
+      setReps((prev) => Math.min(target, prev + 1));
     }, SECONDS_PER_REP * 1000);
-    return () => {
-      clearInterval(tick);
-      clearInterval(repTimer);
-    };
-  }, [paused, current, target, exerciseIndex, exercises.length]);
+    return () => clearInterval(repTimer);
+  }, [paused, current, target]);
+
+  // Переход к следующему упражнению — отдельным эффектом, а не внутри
+  // updater'а setReps: StrictMode вызывает updater дважды, и
+  // setExerciseIndex успевал перескочить через упражнение.
+  useEffect(() => {
+    if (!current || target <= 0 || reps < target) return;
+    if (exerciseIndex + 1 >= exercises.length) return;
+    setExerciseIndex((index) => index + 1);
+    setReps(0);
+  }, [current, target, reps, exerciseIndex, exercises.length]);
+
+  /**
+   * Сколько повторов сделано по упражнению с индексом `index`.
+   * Пройденные упражнения считаем выполненными полностью, текущее — по
+   * счётчику, будущие — нулю. Симуляция переключает упражнение только
+   * после достижения цели, поэтому это соответствует реальному прогрессу.
+   */
+  function completedReps(index: number): number {
+    if (index < exerciseIndex) return exercises[index]?.planned_reps ?? 0;
+    if (index === exerciseIndex) return reps;
+    return 0;
+  }
+
+  /**
+   * Завершение тренировки: сохраняем результат по каждому упражнению,
+   * чтобы он появился у врача (форма 9/10) и в карточке занятия.
+   * Раньше кнопка просто уводила на другую страницу — цикл
+   * «пациент занимается → врач видит» был разорван.
+   */
+  async function finish() {
+    if (!workout || !patientId) return;
+    setSaveError(null);
+
+    const done = exercises
+      .map((exercise, index) => ({ exercise, reps: completedReps(index) }))
+      .filter((row) => row.reps > 0);
+
+    if (done.length === 0) {
+      // Ничего не выполнено — просто возвращаемся, без ложного «сохранено».
+      navigate(`/patient/workouts/${workout.planned_id}`);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      for (const row of done) {
+        await api.saveSession({
+          patient_id: patientId,
+          exercise_id: row.exercise.exercise_id,
+          total_reps: row.reps,
+          // В симуляции все повторы считаются корректными.
+          correct_reps: row.reps,
+          duration_ms: Math.max(
+            1000,
+            Math.round(row.reps * SECONDS_PER_REP * 1000),
+          ),
+        });
+      }
+      navigate(`/patient/workouts/${workout.planned_id}`);
+    } catch (err) {
+      setSaveError(
+        err instanceof Error ? err.message : 'Не удалось сохранить тренировку',
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
 
   if (workoutsQuery.loading) return <Loading />;
   if (workoutsQuery.error) return <ErrorBox message={workoutsQuery.error} />;
@@ -85,8 +167,7 @@ export function PatientRunPage() {
     );
   }
 
-  const prompt = EXERCISE_CONFIGS[current.exercise_id].prompts.depth
-    ?? 'Выполняйте упражнение в спокойном темпе';
+  const prompt = exercisePrompt(current.exercise_id);
 
   return (
     <section className="run-page">
@@ -161,13 +242,16 @@ export function PatientRunPage() {
         </span>
       </div>
 
+      {saveError && <ErrorBox message={saveError} />}
+
       <div className="actions-row">
         <button
           type="button"
           className="btn btn-primary"
-          onClick={() => navigate(`/patient/workouts/${workout.planned_id}`)}
+          onClick={finish}
+          disabled={saving}
         >
-          Завершить тренировку
+          {saving ? 'Сохраняем…' : 'Завершить тренировку'}
         </button>
       </div>
 

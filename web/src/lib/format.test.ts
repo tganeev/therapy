@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  currentTimeHms,
   daysAgoText,
   formatDuration,
   formatPercent,
+  localIsoDateTime,
   patientAge,
   pluralRu,
 } from './format';
@@ -14,6 +16,14 @@ describe('pluralRu / patientAge', () => {
     expect(patientAge(1978, new Date('2026-09-24'))).toBe('48 лет');
     expect(pluralRu(11, 'год', 'года', 'лет')).toBe('лет');
     expect(pluralRu(21, 'год', 'года', 'лет')).toBe('год');
+  });
+});
+
+describe('localIsoDateTime / currentTimeHms', () => {
+  it('отдают локальные дату и время без UTC-сдвига', () => {
+    const local = new Date(2026, 9, 24, 19, 5, 7);
+    expect(localIsoDateTime(local)).toBe('2026-10-24T19:05:07');
+    expect(currentTimeHms(local)).toBe('19:05:07');
   });
 });
 

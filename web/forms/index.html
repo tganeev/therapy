@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Формы ЛФК — скриншоты</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px; background: #f2f5f6; color: #182530;
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  h1 { margin: 0 0 6px; font-size: 24px; }
+  p.lead { margin: 0 0 24px; max-width: 900px; color: #5b6b7a; font-size: 14px; line-height: 1.5; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; }
+  .card { display: flex; flex-direction: column; background: #fff; border: 1px solid #dfe7ea;
+           border-radius: 12px; overflow: hidden; text-decoration: none; color: inherit;
+           box-shadow: 0 1px 2px rgba(16,42,51,.06), 0 4px 16px rgba(16,42,51,.06); }
+  .card:hover { border-color: #0f766e; }
+  .card img { display: block; width: 100%; height: 220px; object-fit: cover; object-position: top;
+               background: #eef3f4; border-bottom: 1px solid #dfe7ea; }
+  .meta { padding: 12px 14px 14px; display: grid; gap: 3px; }
+  .form { font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: #0b5d57; font-weight: 700; }
+  .title { font-size: 15px; font-weight: 650; }
+  .desc { font-size: 12.5px; color: #5b6b7a; }
+  .route { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 11.5px; color: #5b6b7a; margin-top: 4px; word-break: break-all; }
+</style>
+</head>
+<body>
+  <h1>Скриншоты форм «Виртуальный инструктор ЛФК»</h1>
+  <p class="lead">25.10.2026 · демо-режим · Chromium 149 headless · viewport 1440×1000 ·
+  полная страница, если не указано иное. Нумерация форм — по <code>web/README.md</code>.
+  Клик по карточке открывает PNG в полном размере.</p>
+  <div class="grid">
+    <a class="card" href="01-form-1-role-select.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="01-form-1-role-select.png" alt="Выбор роли">
+      <div class="meta">
+        <div class="form">Форма 1</div>
+        <div class="title">Выбор роли</div>
+        <div class="desc">Стартовый экран: вход врача или пациента.</div>
+        <div class="route">`/`</div>
+      </div>
+    </a>
+    <a class="card" href="02-form-2-doctor-login.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="02-form-2-doctor-login.png" alt="Вход врача">
+      <div class="meta">
+        <div class="form">Форма 2</div>
+        <div class="title">Вход врача</div>
+        <div class="desc">Форма входа и кнопка демо-входа.</div>
+        <div class="route">`/login`</div>
+      </div>
+    </a>
+    <a class="card" href="03-form-3-patient-login.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="03-form-3-patient-login.png" alt="Вход пациента">
+      <div class="meta">
+        <div class="form">Форма 3</div>
+        <div class="title">Вход пациента</div>
+        <div class="desc">Форма входа пациента и кнопка демо-входа.</div>
+        <div class="route">`/login/patient`</div>
+      </div>
+    </a>
+    <a class="card" href="04-form-4-patients-list.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="04-form-4-patients-list.png" alt="Список пациентов">
+      <div class="meta">
+        <div class="form">Форма 4</div>
+        <div class="title">Список пациентов</div>
+        <div class="desc">Панель «Требует внимания», поиск, таблица пациентов.</div>
+        <div class="route">`/patients`</div>
+      </div>
+    </a>
+    <a class="card" href="04b-form-4-patients-attention-filter.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="04b-form-4-patients-attention-filter.png" alt="Список пациентов — фильтр">
+      <div class="meta">
+        <div class="form">Форма 4</div>
+        <div class="title">Список пациентов — фильтр</div>
+        <div class="desc">Фильтр по сигналу «Нет занятий».</div>
+        <div class="route">`/patients`</div>
+      </div>
+    </a>
+    <a class="card" href="05-form-5-patient-new.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="05-form-5-patient-new.png" alt="Новый пациент">
+      <div class="meta">
+        <div class="form">Форма 5</div>
+        <div class="title">Новый пациент</div>
+        <div class="desc">Форма создания пациента.</div>
+        <div class="route">`/patients/new`</div>
+      </div>
+    </a>
+    <a class="card" href="05b-form-5-patient-created.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="05b-form-5-patient-created.png" alt="Пациент создан">
+      <div class="meta">
+        <div class="form">Форма 5</div>
+        <div class="title">Пациент создан</div>
+        <div class="desc">Выданные e-mail и пароль (показываются один раз).</div>
+        <div class="route">`/patients/new`</div>
+      </div>
+    </a>
+    <a class="card" href="06-form-6-patient-overview.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="06-form-6-patient-overview.png" alt="Обзор пациента">
+      <div class="meta">
+        <div class="form">Форма 6</div>
+        <div class="title">Обзор пациента</div>
+        <div class="desc">Вердикт по динамике, программа, плитки, графики, история сессий.</div>
+        <div class="route">`/patients/p-anna`</div>
+      </div>
+    </a>
+    <a class="card" href="06b-form-6-patient-overview-no-sessions.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="06b-form-6-patient-overview-no-sessions.png" alt="Обзор пациента без сессий">
+      <div class="meta">
+        <div class="form">Форма 6</div>
+        <div class="title">Обзор пациента без сессий</div>
+        <div class="desc">Пустое состояние: программа есть, тренировок ещё нет.</div>
+        <div class="route">`/patients/p-elena`</div>
+      </div>
+    </a>
+    <a class="card" href="06c-form-6-patient-overview-no-program.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="06c-form-6-patient-overview-no-program.png" alt="Обзор пациента без программы">
+      <div class="meta">
+        <div class="form">Форма 6</div>
+        <div class="title">Обзор пациента без программы</div>
+        <div class="desc">Пустое состояние только что созданного пациента.</div>
+        <div class="route">`/patients/p-demo-...`</div>
+      </div>
+    </a>
+    <a class="card" href="07-form-7-program-assign.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="07-form-7-program-assign.png" alt="Назначение программы — верх">
+      <div class="meta">
+        <div class="form">Форма 7</div>
+        <div class="title">Назначение программы — верх</div>
+        <div class="desc">Параметры программы и календарь назначений.</div>
+        <div class="route">`/patients/p-anna/program`</div>
+      </div>
+    </a>
+    <a class="card" href="07b-form-7-program-assign-full.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="07b-form-7-program-assign-full.png" alt="Назначение программы — вся страница">
+      <div class="meta">
+        <div class="form">Форма 7</div>
+        <div class="title">Назначение программы — вся страница</div>
+        <div class="desc">Полная страница: календарь, список занятий и редактор упражнений.</div>
+        <div class="route">`/patients/p-anna/program`</div>
+      </div>
+    </a>
+    <a class="card" href="07c-form-7-program-empty.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="07c-form-7-program-empty.png" alt="Назначение программы — пустая">
+      <div class="meta">
+        <div class="form">Форма 7</div>
+        <div class="title">Назначение программы — пустая</div>
+        <div class="desc">Новая программа: календарь, пустой список занятий.</div>
+        <div class="route">`/patients/p-demo-.../program`</div>
+      </div>
+    </a>
+    <a class="card" href="07d-form-7-program-session-editor.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="07d-form-7-program-session-editor.png" alt="Редактор занятия">
+      <div class="meta">
+        <div class="form">Форма 7</div>
+        <div class="title">Редактор занятия</div>
+        <div class="desc">Карточка одного занятия: дата, время, упражнения, подходы.</div>
+        <div class="route">`/patients/p-anna/program`</div>
+      </div>
+    </a>
+    <a class="card" href="08-form-8-medical-card.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="08-form-8-medical-card.png" alt="История болезни">
+      <div class="meta">
+        <div class="form">Форма 8</div>
+        <div class="title">История болезни</div>
+        <div class="desc">Медкарта в режиме просмотра.</div>
+        <div class="route">`/patients/p-anna/history`</div>
+      </div>
+    </a>
+    <a class="card" href="08b-form-8-medical-card-edit.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="08b-form-8-medical-card-edit.png" alt="История болезни — редактирование">
+      <div class="meta">
+        <div class="form">Форма 8</div>
+        <div class="title">История болезни — редактирование</div>
+        <div class="desc">Редактирование полей, диагноза, целей и ограничений.</div>
+        <div class="route">`/patients/p-anna/history`</div>
+      </div>
+    </a>
+    <a class="card" href="09-form-9-program-progress.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="09-form-9-program-progress.png" alt="Выполнение программы">
+      <div class="meta">
+        <div class="form">Форма 9</div>
+        <div class="title">Выполнение программы</div>
+        <div class="desc">Плитки, сводка план/факт по упражнениям и план по дням.</div>
+        <div class="route">`/patients/p-anna/progress`</div>
+      </div>
+    </a>
+    <a class="card" href="10-form-10-workout-details.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="10-form-10-workout-details.png" alt="Детали занятия">
+      <div class="meta">
+        <div class="form">Форма 10</div>
+        <div class="title">Детали занятия</div>
+        <div class="desc">Упражнения, таблица повторов, события техники, отзыв.</div>
+        <div class="route">`/patients/p-anna/workouts/ps-p-anna-2026-10-23-1`</div>
+      </div>
+    </a>
+    <a class="card" href="11-form-11-patient-dashboard.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="11-form-11-patient-dashboard.png" alt="Дашборд пациента">
+      <div class="meta">
+        <div class="form">Форма 11</div>
+        <div class="title">Дашборд пациента</div>
+        <div class="desc">Календарь, ближайшие и прошедшие тренировки.</div>
+        <div class="route">`/patient`</div>
+      </div>
+    </a>
+    <a class="card" href="11b-patient-calendar.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="11b-patient-calendar.png" alt="Календарь пациента">
+      <div class="meta">
+        <div class="form">Форма 11</div>
+        <div class="title">Календарь пациента</div>
+        <div class="desc">Дополнительная страница пациентского раздела.</div>
+        <div class="route">`/patient/calendar`</div>
+      </div>
+    </a>
+    <a class="card" href="11c-patient-workouts-list.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="11c-patient-workouts-list.png" alt="Список тренировок пациента">
+      <div class="meta">
+        <div class="form">Форма 11</div>
+        <div class="title">Список тренировок пациента</div>
+        <div class="desc">Дополнительная страница со всеми занятиями по датам.</div>
+        <div class="route">`/patient/workouts`</div>
+      </div>
+    </a>
+    <a class="card" href="12-form-12-patient-workout.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="12-form-12-patient-workout.png" alt="Детали тренировки пациента">
+      <div class="meta">
+        <div class="form">Форма 12</div>
+        <div class="title">Детали тренировки пациента</div>
+        <div class="desc">Метрики упражнения, ошибки, время цикла, отзыв.</div>
+        <div class="route">`/patient/workouts/ps-p-anna-2026-10-23-1`</div>
+      </div>
+    </a>
+    <a class="card" href="12b-patient-session-details.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="12b-patient-session-details.png" alt="Детали сессии пациента">
+      <div class="meta">
+        <div class="form">Форма 12</div>
+        <div class="title">Детали сессии пациента</div>
+        <div class="desc">Дополнительная страница: повторы и события техники.</div>
+        <div class="route">`/patient/sessions/&lt;id&gt;`</div>
+      </div>
+    </a>
+    <a class="card" href="13-form-13-workout-run.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="13-form-13-workout-run.png" alt="Экран выполнения">
+      <div class="meta">
+        <div class="form">Форма 13</div>
+        <div class="title">Экран выполнения</div>
+        <div class="desc">Симуляция выполнения: прогресс, подсказка, таймер.</div>
+        <div class="route">`/patient/run/ps-p-anna-2026-10-23-1`</div>
+      </div>
+    </a>
+    <a class="card" href="14-form-14-exercise-info.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="14-form-14-exercise-info.png" alt="Описание упражнения">
+      <div class="meta">
+        <div class="form">Форма 14</div>
+        <div class="title">Описание упражнения</div>
+        <div class="desc">Видео-заглушка, техника, рекомендации, противопоказания, ошибки.</div>
+        <div class="route">модальное окно из формы 7</div>
+      </div>
+    </a>
+    <a class="card" href="14b-form-14-exercise-info-from-workout.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="14b-form-14-exercise-info-from-workout.png" alt="Описание упражнения из формы 12">
+      <div class="meta">
+        <div class="form">Форма 14</div>
+        <div class="title">Описание упражнения из формы 12</div>
+        <div class="desc">Тот же экран, вызванный со страницы тренировки пациента.</div>
+        <div class="route">модальное окно из формы 12</div>
+      </div>
+    </a>
+    <a class="card" href="15-session-details.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="15-session-details.png" alt="Детали сессии у врача">
+      <div class="meta">
+        <div class="form">Доп.</div>
+        <div class="title">Детали сессии у врача</div>
+        <div class="desc">Отдельная страница с повторами и метриками ROM.</div>
+        <div class="route">`/sessions/&lt;id&gt;`</div>
+      </div>
+    </a>
+    <a class="card" href="service-01-schedule.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="service-01-schedule.png" alt="Расписание врача">
+      <div class="meta">
+        <div class="form">Сервис</div>
+        <div class="title">Расписание врача</div>
+        <div class="desc">Занятия всех пациентов за неделю.</div>
+        <div class="route">`/schedule`</div>
+      </div>
+    </a>
+    <a class="card" href="service-02-calendar.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="service-02-calendar.png" alt="Календарь врача">
+      <div class="meta">
+        <div class="form">Сервис</div>
+        <div class="title">Календарь врача</div>
+        <div class="desc">Сетка месяца и занятия выбранного дня (23.10.2026).</div>
+        <div class="route">`/calendar`</div>
+      </div>
+    </a>
+    <a class="card" href="service-03-messages.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="service-03-messages.png" alt="Сообщения">
+      <div class="meta">
+        <div class="form">Сервис</div>
+        <div class="title">Сообщения</div>
+        <div class="desc">Заглушка раздела.</div>
+        <div class="route">`/messages`</div>
+      </div>
+    </a>
+    <a class="card" href="service-04-settings.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="service-04-settings.png" alt="Настройки">
+      <div class="meta">
+        <div class="form">Сервис</div>
+        <div class="title">Настройки</div>
+        <div class="desc">Профиль и режим данных.</div>
+        <div class="route">`/settings`</div>
+      </div>
+    </a>
+    <a class="card" href="service-05-about.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="service-05-about.png" alt="О системе">
+      <div class="meta">
+        <div class="form">Сервис</div>
+        <div class="title">О системе</div>
+        <div class="desc">Описание прототипа и упражнений.</div>
+        <div class="route">`/about`</div>
+      </div>
+    </a>
+    <a class="card" href="service-06-not-found.png" target="_blank" rel="noopener">
+      <img loading="lazy" src="service-06-not-found.png" alt="Страница не найдена">
+      <div class="meta">
+        <div class="form">Сервис</div>
+        <div class="title">Страница не найдена</div>
+        <div class="desc">404 внутри кабинета врача.</div>
+        <div class="route">`/no-such-page`</div>
+      </div>
+    </a>
+  </div>
+</body>
+</html>

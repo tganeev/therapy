@@ -1,21 +1,30 @@
 // Форма 4. Таблица пациентов: последняя сессия, корректность, выполнение.
 
 import { useNavigate } from 'react-router-dom';
-import type { PatientOverview } from '../api/types';
+import type { MedicalCard, PatientOverview } from '../api/types';
 import { exerciseTitle } from '../lib/exercises';
+import { shortDiagnosis } from '../lib/useMedicalCards';
+import {
+  ATTENTION_TONE,
+  attentionSignals,
+} from '../lib/attention';
 import {
   daysAgoText,
-  daysBetween,
   formatPercent,
   isoDay,
   patientAge,
+  pluralRu,
 } from '../lib/format';
-import { ProgressBar, ScoreChip, StaleDot } from './ui';
+import { ProgressBar, ScoreChip } from './ui';
 
-/** Порог «давно не занимался» — 7 дней без сессий при активной программе. */
-export const STALE_DAYS = 7;
-
-export function PatientsTable({ rows }: { rows: PatientOverview[] }) {
+export function PatientsTable({
+  rows,
+  cards,
+}: {
+  rows: PatientOverview[];
+  /** Медкарты по id пациента: диагноз и МКБ-10 (может быть не загружено). */
+  cards?: Map<string, MedicalCard>;
+}) {
   const navigate = useNavigate();
   const today = isoDay(new Date());
 
@@ -25,6 +34,7 @@ export function PatientsTable({ rows }: { rows: PatientOverview[] }) {
         <thead>
           <tr>
             <th>Пациент</th>
+            <th>Диагноз</th>
             <th>Программа</th>
             <th>Последняя сессия</th>
             <th>Корректность</th>
@@ -33,27 +43,64 @@ export function PatientsTable({ rows }: { rows: PatientOverview[] }) {
         </thead>
         <tbody>
           {rows.map(
-            ({ patient, last_session: last, totals, program_completion }) => {
-              const stale =
-                last !== null &&
-                patient.program !== null &&
-                daysBetween(last.started_at, today) > STALE_DAYS;
+            (row) => {
+              const { patient, last_session: last, totals, program_completion } = row;
+              const signals = attentionSignals(row, today);
               return (
                 <tr
                   key={patient.id}
+                  tabIndex={0}
                   onClick={() => navigate(`/patients/${patient.id}`)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      navigate(`/patients/${patient.id}`);
+                    }
+                  }}
                 >
                   <td>
-                    <div className="cell-primary">
-                      {patient.full_name}
-                      {stale && <StaleDot title="Нет занятий более 7 дней" />}
-                    </div>
+                    <div className="cell-primary">{patient.full_name}</div>
                     <div className="cell-secondary">
                       {patient.birth_year
                         ? `${patientAge(patient.birth_year)} · `
                         : ''}
                       ID {patient.id}
                     </div>
+                    {signals.length > 0 && (
+                      <div className="row-signals">
+                        {signals.map((signal) => (
+                          <span
+                            key={signal.kind}
+                            className={`signal-chip signal-chip--${ATTENTION_TONE[signal.kind]}`}
+                            title={signal.detail}
+                          >
+                            {signal.label}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </td>
+                  <td>
+                    {(() => {
+                      const card = cards?.get(patient.id);
+                      if (!card || (!card.diagnosis && !card.icd10)) {
+                        return <span className="cell-secondary">—</span>;
+                      }
+                      return (
+                        <>
+                          {card.diagnosis && (
+                            <div className="cell-primary">
+                              {shortDiagnosis(card.diagnosis)}
+                            </div>
+                          )}
+                          {card.icd10 && (
+                            <div className="cell-secondary">
+                              МКБ-10: {card.icd10}
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
                   </td>
                   <td>
                     <div className="cell-primary">
@@ -94,12 +141,14 @@ export function PatientsTable({ rows }: { rows: PatientOverview[] }) {
                     <div className="cell-secondary">
                       {totals.correct_reps} из {totals.total_reps} ·{' '}
                       {totals.sessions}{' '}
-                      {totals.sessions === 1 ? 'сессия' : 'сессий'}
+                      {pluralRu(totals.sessions, 'сессия', 'сессии', 'сессий')}
                     </div>
                   </td>
                   <td className="td-progress">
                     {program_completion === null ? (
-                      <span className="cell-secondary">программы нет</span>
+                      <span className="cell-secondary">
+                        {patient.program ? 'нет данных' : 'программы нет'}
+                      </span>
                     ) : (
                       <div className="progress-line">
                         <ProgressBar ratio={program_completion} />

@@ -13,13 +13,14 @@ import type {
   PatientFeedback,
   PatientOverview,
   ProgramDetail,
+  ProgramExercise,
   SessionDetail,
   WorkoutView,
 } from './types';
 import { ApiError } from './types';
 import demoData from '../data/demo.json';
 import { patientOverview } from '../lib/aggregates';
-import { isoDay, parseDate } from '../lib/format';
+import { isoDay, localIsoDateTime, parseDate } from '../lib/format';
 import { makeProgramDetail } from '../lib/schedule';
 import { planFromProgram, buildWorkouts } from '../lib/workouts';
 import {
@@ -27,7 +28,11 @@ import {
   seedMedicalCard,
 } from '../data/patients-extra';
 import { mergeMedicalCard, normalizeMedicalCard } from '../lib/medical';
-import { findPatientAccount } from '../data/patient-accounts';
+import {
+  findPatientAccount,
+  isPatientEmailTaken,
+  registerPatientAccount,
+} from '../data/patient-accounts';
 
 interface DemoData {
   anchor_date: string;
@@ -53,14 +58,9 @@ const dayShift = (() => {
  * (без `Z`), чтобы не уехать на день при разборе.
  */
 function shiftIso(iso: string): string {
-  const shifted = new Date(parseDate(iso).getTime() + dayShift * 86_400_000);
-  const y = shifted.getFullYear();
-  const m = String(shifted.getMonth() + 1).padStart(2, '0');
-  const d = String(shifted.getDate()).padStart(2, '0');
-  const hh = String(shifted.getHours()).padStart(2, '0');
-  const mm = String(shifted.getMinutes()).padStart(2, '0');
-  const ss = String(shifted.getSeconds()).padStart(2, '0');
-  return `${y}-${m}-${d}T${hh}:${mm}:${ss}`;
+  return localIsoDateTime(
+    new Date(parseDate(iso).getTime() + dayShift * 86_400_000),
+  );
 }
 
 const patients: Patient[] = data.patients.map((p) => ({
@@ -75,8 +75,58 @@ const sessions: SessionDetail[] = data.sessions.map((s) => ({
   started_at: shiftIso(s.started_at),
 }));
 
-/** E-mail созданных в сессии пациентов (для проверки дубликата). */
-const createdEmails = new Set<string>();
+/**
+ * Алфавит пароля как на бэкенде: без похожих символов (0/O, 1/l/I),
+ * чтобы пароль можно было продиктовать по телефону.
+ */
+export const DEMO_PASSWORD_ALPHABET =
+  'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+/**
+ * Пароль нового пациента (12 символов).
+ * Раньше индекс считался как `Math.random() * 55` при алфавите из 54
+ * символов: примерно в каждом пятом пароле символ оказывался `undefined`
+ * и итоговая длина была меньше 12.
+ */
+export function generateDemoPassword(length = 12): string {
+  let password = '';
+  for (let i = 0; i < length; i += 1) {
+    const index = Math.floor(Math.random() * DEMO_PASSWORD_ALPHABET.length);
+    password += DEMO_PASSWORD_ALPHABET[index];
+  }
+  return password;
+}
+
+/**
+ * Упражнения программы по явному плану: занятий в неделю и целевые
+ * повторы берутся по каждому упражнению отдельно.
+ */
+function programExercises(
+  planned: ProgramDetail['planned_sessions'],
+  periodWeeks: number,
+): ProgramExercise[] {
+  const weeks = Math.max(1, periodWeeks);
+  const byExercise = new Map<
+    ProgramExercise['exercise_id'],
+    { sessions: number; target: number }
+  >();
+  for (const session of planned) {
+    for (const exercise of session.exercises) {
+      const row = byExercise.get(exercise.exercise_id) ?? {
+        sessions: 0,
+        target: 0,
+      };
+      row.sessions += 1;
+      row.target = Math.max(row.target, exercise.sets * exercise.reps_per_set);
+      byExercise.set(exercise.exercise_id, row);
+    }
+  }
+  return [...byExercise.entries()].map(([exercise_id, row]) => ({
+    exercise_id,
+    sessions_per_week: Math.max(1, Math.round(row.sessions / weeks)),
+    target_reps: row.target,
+  }));
+}
 
 /** Назначения в демо-режиме: id пациента → текущее назначение. */
 const programs = new Map<string, ProgramDetail>();
@@ -196,15 +246,14 @@ export const demoApi: CabinetApi = {
   async createPatient(input): Promise<PatientCreated> {
     await delay(300);
     const email = input.email.trim().toLowerCase();
-    if (createdEmails.has(email)) {
+    // Проверяем и созданных в сессии, и демо-пациентов: иначе регистрация
+    // «перевесит» существующую учётку (например, anna@lfk.local) на нового
+    // пациента, и демо-вход перестанет работать.
+    if (isPatientEmailTaken(email)) {
       throw new ApiError(409, 'Пациент с таким e-mail уже существует');
     }
     const id = `p-demo-${Date.now()}`;
-    const password = Array.from({ length: 12 }, () =>
-      'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789'[
-        Math.floor(Math.random() * 55)
-      ],
-    ).join('');
+    const password = generateDemoPassword();
     const created: Patient = {
       id,
       full_name: input.full_name.trim(),
@@ -212,7 +261,8 @@ export const demoApi: CabinetApi = {
       program: null,
     };
     patients.push(created);
-    createdEmails.add(email);
+    // Пациент должен сразу уметь войти с выданным паролем.
+    registerPatientAccount(id, email, password);
     return {
       id,
       full_name: created.full_name,
@@ -220,6 +270,52 @@ export const demoApi: CabinetApi = {
       birth_year: input.birth_year,
       initial_password: password,
     };
+  },
+
+  /**
+   * Сохранение результата тренировки пациентом.
+   * Замыкает цикл «пациент занимается → врач видит»: сессия попадает в
+   * общий массив, поэтому меняются и «Выполнение», и карточка занятия,
+   * и агрегаты в списке пациентов.
+   */
+  async saveSession(input): Promise<SessionDetail> {
+    await delay(250);
+    const patient = patients.find((p) => p.id === input.patient_id);
+    if (!patient) throw new ApiError(404, 'Пациент не найден');
+
+    const totalReps = Math.max(1, input.total_reps);
+    const correctReps = Math.min(totalReps, Math.max(0, input.correct_reps));
+    // Локальное время без зоны: `toISOString()` даёт UTC и в восточных
+    // часовых поясах относит вечернюю тренировку к предыдущему дню.
+    const createdAt = localIsoDateTime();
+
+    const summary = {
+      exercise_id: input.exercise_id,
+      total_reps: totalReps,
+      correct_reps: correctReps,
+      correct_ratio: correctReps / totalReps,
+      rom: {},
+      technique_counts: {},
+      tracking_lost_count: 0,
+      tracked_ratio: 1,
+      duration_ms: Math.max(1000, input.duration_ms),
+      summary_state: 'completed' as const,
+    };
+
+    const detail: SessionDetail = {
+      id: `s-live-${Date.now()}`,
+      patient_id: input.patient_id,
+      exercise_id: input.exercise_id,
+      started_at: input.started_at ?? createdAt,
+      device: 'web',
+      summary,
+      reps: [],
+      technique_events: [],
+      feedback: null,
+    };
+
+    sessions.push(detail);
+    return { ...detail };
   },
 
   /** Текущее назначение: созданное в сессии или выведенное из программы. */
@@ -249,22 +345,10 @@ export const demoApi: CabinetApi = {
         title: detail.assignment.title,
         assigned_at: detail.assignment.starts_on,
         period_weeks: detail.assignment.period_weeks,
-        exercises: (detail.planned_sessions[0]?.exercises ?? []).map((e) => ({
-          exercise_id: e.exercise_id,
-          sessions_per_week:
-            new Set(
-              detail.planned_sessions.map((s) => s.date),
-            ).size > 0
-              ? Math.max(
-                  1,
-                  Math.round(
-                    detail.planned_sessions.length /
-                      Math.max(1, detail.assignment.period_weeks),
-                  ),
-                )
-              : 3,
-          target_reps: e.sets * e.reps_per_set,
-        })),
+        exercises: programExercises(
+          detail.planned_sessions,
+          detail.assignment.period_weeks,
+        ),
       };
     }
     return detail;

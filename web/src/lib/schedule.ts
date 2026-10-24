@@ -74,6 +74,9 @@ export function buildSchedule(
         time_of_day: template.time_of_day,
         seq_no: seq,
         note: null,
+        // Название шаблона должно попасть в план: иначе в карточках
+        // занятий пациент видит безликое «Сессия N».
+        title: template.title,
         exercises: template.exercises.map((e) => ({ ...e })),
       });
       seq += 1;

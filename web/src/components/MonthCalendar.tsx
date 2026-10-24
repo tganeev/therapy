@@ -22,6 +22,7 @@ export function MonthCalendar({
   hint,
   footer,
   compact,
+  isDateDisabled,
 }: {
   year: number;
   month: number;
@@ -35,6 +36,8 @@ export function MonthCalendar({
   /** Дополнительный футер (легенда). */
   footer?: ReactNode;
   compact?: boolean;
+  /** Даты, недоступные для выбора (например, вне периода программы). */
+  isDateDisabled?: (date: string) => boolean;
 }) {
   const cells = monthGrid(year, month);
 
@@ -73,11 +76,14 @@ export function MonthCalendar({
       <div className="calendar-grid" role="grid">
         {cells.map((cell) => {
           const cellMarks = marks?.get(cell.date) ?? [];
+          const disabled = isDateDisabled?.(cell.date) ?? false;
+          const pickable = Boolean(onPickDay) && !disabled;
           const classes = [
             'calendar-day',
             cell.inMonth ? '' : 'calendar-day--muted',
             cellMarks.length > 0 ? 'calendar-day--marked' : '',
-            onPickDay ? 'calendar-day--clickable' : '',
+            onPickDay && !disabled ? 'calendar-day--clickable' : '',
+            disabled ? 'calendar-day--disabled' : '',
           ]
             .filter(Boolean)
             .join(' ');
@@ -88,8 +94,20 @@ export function MonthCalendar({
               className={classes}
               role="gridcell"
               aria-label={cell.date}
+              aria-disabled={disabled || undefined}
               title={cellMarks.map((mark) => mark.title).filter(Boolean).join(', ')}
-              onClick={onPickDay ? () => onPickDay(cell.date) : undefined}
+              tabIndex={pickable ? 0 : undefined}
+              onClick={pickable ? () => onPickDay?.(cell.date) : undefined}
+              onKeyDown={
+                pickable
+                  ? (event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        onPickDay?.(cell.date);
+                      }
+                    }
+                  : undefined
+              }
             >
               <span className="calendar-day-number">{cell.day}</span>
               {cellMarks.length > 0 && (

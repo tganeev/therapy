@@ -76,8 +76,8 @@ export function PatientDashboardPage() {
       </div>
 
       <p className="card-note">
-        {totals.done} тренировок суммарно · {totals.minutes} минут ·{' '}
-        {totals.reps} повторов
+        Выполнено {totals.done} из {totals.total} тренировок · {totals.minutes}{' '}
+        минут · {totals.reps} повторов
       </p>
 
       {upcoming.length > 0 && (

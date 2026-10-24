@@ -104,6 +104,16 @@ describe('buildWorkouts', () => {
     expect(future.status).toBe('future');
   });
 
+  it('сегодняшнее занятие до наступления времени — future, после — missed', () => {
+    const plan = planned({ date: '2026-10-25', time_of_day: '18:00:00' });
+    expect(buildWorkouts([plan], [], '2026-10-25', '09:00:00')[0].status).toBe(
+      'future',
+    );
+    expect(buildWorkouts([plan], [], '2026-10-25', '19:00:00')[0].status).toBe(
+      'missed',
+    );
+  });
+
   it('частичное выполнение даёт partial', () => {
     const plan = planned({
       exercises: [

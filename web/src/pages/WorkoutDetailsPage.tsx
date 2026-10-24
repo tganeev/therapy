@@ -3,13 +3,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useApi } from '../auth/AuthContext';
-import type {
-  PatientFeedback,
-  SessionDetail,
-  Wellbeing,
-  WorkoutView,
-} from '../api/types';
+import type { SessionDetail, WorkoutView } from '../api/types';
 import { Accordion } from '../components/Accordion';
+import { FeedbackForm } from '../components/FeedbackForm';
 import { PageTabs } from '../components/PageTabs';
 import { RepsTable } from '../components/RepsTable';
 import { TechniqueTimeline } from '../components/TechniqueTimeline';
@@ -17,10 +13,7 @@ import { StatTile, TileGrid } from '../components/tiles';
 import { ErrorBox, Loading, ScoreChip } from '../components/ui';
 import { exerciseTitle } from '../lib/exercises';
 import { formatDate, formatDuration, formatPercent } from '../lib/format';
-import { WELLBEING_LABELS } from '../lib/medical';
 import { useAsync } from '../lib/useAsync';
-
-const WELLBEING_ORDER: Wellbeing[] = ['great', 'mild', 'moderate', 'severe'];
 
 export function WorkoutDetailsPage() {
   const { id = '', plannedId = '' } = useParams();
@@ -180,102 +173,22 @@ export function WorkoutDetailsPage() {
       </div>
 
       {firstSession && (
-        <FeedbackCard
+        <FeedbackForm
           sessionId={firstSession.id}
           initial={feedback}
+          api={api}
+          readOnlyHint="Пациент ещё не заполнил отзыв о занятии."
           onSaved={(saved) => {
             setSessions((prev) =>
-              prev.map((s) =>
-                s.id === firstSession.id ? { ...s, feedback: saved } : s,
+              prev.map((item) =>
+                item.id === firstSession.id
+                  ? { ...item, feedback: saved }
+                  : item,
               ),
             );
           }}
-          api={api}
         />
       )}
     </section>
-  );
-}
-
-function FeedbackCard({
-  sessionId,
-  initial,
-  onSaved,
-  api,
-}: {
-  sessionId: string;
-  initial: PatientFeedback | null;
-  onSaved: (saved: PatientFeedback) => void;
-  api: ReturnType<typeof useApi>;
-}) {
-  const [wellbeing, setWellbeing] = useState<Wellbeing>(
-    initial?.wellbeing ?? 'great',
-  );
-  const [comment, setComment] = useState(initial?.comment ?? '');
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState<PatientFeedback | null>(initial);
-
-  async function save() {
-    setSaving(true);
-    setError(null);
-    try {
-      const result = await api.saveFeedback(sessionId, {
-        wellbeing,
-        comment,
-        created_at: saved?.created_at ?? null,
-      });
-      setSaved(result);
-      onSaved(result);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Не удалось сохранить отзыв');
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="card">
-      <h2>Отзыв пациента</h2>
-      <p className="card-note">
-        {saved
-          ? `Заполнен ${saved.created_at ?? ''}. Можно исправить.`
-          : 'Пациент ещё не заполнил отзыв о занятии.'}
-      </p>
-      {error && <ErrorBox message={error} />}
-      <p className="muted-note">Как вы себя чувствуете после тренировки?</p>
-      <div className="feedback-options">
-        {WELLBEING_ORDER.map((option) => (
-          <label key={option} className="feedback-option">
-            <input
-              type="radio"
-              name={`wellbeing-${sessionId}`}
-              value={option}
-              checked={wellbeing === option}
-              onChange={() => setWellbeing(option)}
-            />
-            {WELLBEING_LABELS[option]}
-          </label>
-        ))}
-      </div>
-      <label className="field">
-        <span>Комментарий</span>
-        <textarea
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          placeholder="Например: небольшая боль в колене на последних повторах"
-        />
-      </label>
-      <div className="actions-row">
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={save}
-          disabled={saving}
-        >
-          {saving ? 'Сохраняем…' : 'Сохранить отзыв'}
-        </button>
-      </div>
-    </div>
   );
 }
