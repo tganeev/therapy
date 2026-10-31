@@ -1,4 +1,4 @@
-# Контекст сборки бэкенда = корень репозитория (docker-compose: context: ".")
+# Контекст сборки образов = корень репозитория (docker-compose: context: ".")
 # Исключаем тяжёлые и служебные каталоги, чтобы не заливать их на сервер.
 .git
 server/venv
@@ -9,6 +9,7 @@ server/.ruff_cache
 server/tests
 web/node_modules
 web/dist
+web/forms
 android-app/.gradle
 android-app/build
 android-app/app/build
