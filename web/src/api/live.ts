@@ -66,10 +66,17 @@ async function request<T>(
   return (await response.json()) as T;
 }
 
-/** Раздел не реализован на бэкенде — только демо-режим. */
-function notInDemo(..._args: unknown[]): never {
-  void _args;
-  throw new ApiError(501, 'Раздел доступен только в демо-режиме');
+/**
+ * Раздел не реализован на бэкенде — только демо-режим.
+ *
+ * Возвращает отклонённый промис, а не бросает синхронно: методы контракта
+ * типизированы как Promise, и синхронный throw из не-async стрелки в useAsync
+ * пробивает useEffect и роняет страницу в ErrorBoundary.
+ */
+function notInDemo(): Promise<never> {
+  return Promise.reject(
+    new ApiError(501, 'Раздел доступен только в демо-режиме'),
+  );
 }
 
 export function liveApi(token: string): CabinetApi {
