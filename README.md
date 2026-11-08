@@ -28,16 +28,24 @@
 
 ```bash
 cp .env.example .env
-docker compose up --build
-# API: http://localhost:8000, Swagger: http://localhost:8000/docs
-# Health: http://localhost:8000/health
+docker compose up --build -d
+# Кабинет врача (единственная публичная точка): http://localhost:8080
+# API и Swagger через тот же nginx: http://localhost:8080/health, /docs
+# Напрямую (только с localhost): http://localhost:8000
+# Демо-данные (врач demo@lfk.local / demo123): docker compose run --rm seed
 ```
 
-Подробности — `server/README.md`. Кабинет врача в live-режиме:
+Порты 8000 (API) и 5432 (БД) по умолчанию слушают только 127.0.0.1; фронт
+собирается с `VITE_API_BASE=same-origin` и ходит в API через nginx веб-
+кабинета, поэтому CORS не нужен и образ не зависит от адреса сервера.
+
+Деплой на удалённый сервер (включая HTTPS за хостовым реверс-прокси) —
+[`docs/deploy.md`](docs/deploy.md). Подробности по API — `server/README.md`.
+Кабинет врача в live-режиме без Docker:
 
 ```bash
 cd web && npm install
-VITE_API_BASE=http://localhost:8000 npm run dev
+VITE_API_BASE=same-origin npm run dev   # /api проксируется на localhost:8000
 ```
 
 ## Алгоритмический контур (ML)

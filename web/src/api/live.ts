@@ -22,8 +22,18 @@ import type {
 } from './types';
 import { ApiError } from './types';
 
-export const API_BASE: string | undefined = import.meta.env
-  .VITE_API_BASE as string | undefined;
+// Контур API задаётся VITE_API_BASE при сборке:
+//   "same-origin" — API за тем же nginx, что отдаёт SPA (относительные URL);
+//   абсолютный origin без слэша (http://host:8000) — прямые запросы браузера;
+//   пусто/не задано — демо-режим без сервера (API_BASE === undefined).
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE ?? '').trim();
+
+export const API_BASE: string | undefined =
+  RAW_API_BASE === ''
+    ? undefined
+    : RAW_API_BASE === 'same-origin'
+      ? ''
+      : RAW_API_BASE.replace(/\/+$/, '');
 
 type UnauthorizedHandler = () => void;
 let onUnauthorized: UnauthorizedHandler = () => {};

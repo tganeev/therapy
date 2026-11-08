@@ -1,12 +1,16 @@
 # PostgreSQL + FastAPI + веб-кабинет (Vite/React за nginx)
 #
-# Поднять:   docker compose up --build
+# Поднять:   docker compose up --build -d
 # Остановить: docker compose down
 # БД без API: docker compose up -d db
+# Демо-данные: docker compose run --rm seed
 #
-# Адрес API вшивается в фронт при сборке (VITE_API_BASE) — это URL,
-# который браузер зовёт напрямую; для локального запуска это
-# http://localhost:8000 (см. также CORS_ORIGINS у api).
+# Единственная публичная точка — сервис web (порт ${WEB_PORT:-8080}): nginx
+# отдаёт SPA и проксирует /api, /health, /docs на api:8000. Фронт собирается
+# с VITE_API_BASE=same-origin (относительные URL), поэтому один и тот же
+# образ работает на любом домене/порту без пересборки, а CORS не нужен.
+# Порты api (8000) и db (5432) по умолчанию слушают только 127.0.0.1 —
+# наружу их открывают переменными API_BIND/DB_BIND (см. .env.example).
 services:
   db:
     image: postgres:16
@@ -16,7 +20,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lfk}
       POSTGRES_DB: ${POSTGRES_DB:-lfk}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "${DB_BIND:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -26,18 +30,20 @@ services:
       retries: 12
 
   api:
-    build:
+    build: &api-build
       context: .
       dockerfile: server/Dockerfile
     restart: unless-stopped
-    environment:
+    environment: &api-env
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-lfk}:${POSTGRES_PASSWORD:-lfk}@db:5432/${POSTGRES_DB:-lfk}
       JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
       JWT_EXPIRES_MINUTES: ${JWT_EXPIRES_MINUTES:-10080}
+      # Нужно только если фронт ходит в API напрямую с другого origin
+      # (VITE_API_BASE — абсолютный URL); при same-origin прокси не участвует.
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8080}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:
-      - "${API_PORT:-8000}:8000"
+      - "${API_BIND:-127.0.0.1}:${API_PORT:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -53,13 +59,29 @@ services:
       context: .
       dockerfile: web/Dockerfile
       args:
-        # Вшивается в бандл при сборке; пустое значение = демо-режим без сервера
-        VITE_API_BASE: ${VITE_API_BASE:-http://localhost:8000}
+        # Вшивается в бандл при сборке:
+        #   same-origin (по умолчанию) — API через nginx веб-кабинета,
+        #     работает на любом адресе без пересборки;
+        #   пустое значение — демо-режим без сервера;
+        #   абсолютный URL — браузер ходит в API напрямую (нужен CORS).
+        VITE_API_BASE: ${VITE_API_BASE:-same-origin}
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-8080}:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+
+  # Разовый сид демо-данных (врач demo@lfk.local / demo123): запускается
+  # явно — docker compose run --rm seed
+  seed:
+    build: *api-build
+    profiles: ["seed"]
+    environment: *api-env
+    entrypoint: ["sh", "-c", "alembic upgrade head && python scripts/seed_demo.py"]
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   pgdata:

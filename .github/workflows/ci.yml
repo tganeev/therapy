@@ -66,9 +66,13 @@ jobs:
         run: npm run build
 
   docker:
-    name: Docker (build API image)
+    name: Docker (build images)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Контекст — корень репозитория: Dockerfile COPY-ит tools/, configs/,
+      # exercises/, fixtures/ (источники данных для seed_demo.py).
       - name: Сборка образа API
-        run: docker build -t lfk-api:ci server/
+        run: docker build -f server/Dockerfile -t lfk-api:ci .
+      - name: Сборка образа веб-кабинета
+        run: docker build -f web/Dockerfile --build-arg VITE_API_BASE=same-origin -t lfk-web:ci .
