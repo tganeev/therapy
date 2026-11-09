@@ -1,6 +1,6 @@
 # Контракт REST API кабинета врача
 
-**Потребитель:** React PWA `web/` (кабинет врача, план недели 5).
+**Потребитель:** React PWA `web/` (кабинет врача и пациентский контур).
 **Владелец реализации:** Максим (FastAPI). Формат сводки сессии повторяет
 `session_summary` эталонного движка — `docs/algo-spec.md` §8.
 
@@ -25,11 +25,29 @@
 → 200:
 
 ```json
-{ "access_token": "<jwt>", "token_type": "bearer", "role": "doctor", "full_name": "Смирнова Ольга Ивановна" }
+{
+  "access_token": "<jwt>",
+  "token_type": "bearer",
+  "role": "doctor",
+  "full_name": "Смирнова Ольга Ивановна",
+  "patient_id": null
+}
+```
+
+Для роли `patient` в `patient_id` возвращается id пациента:
+
+```json
+{
+  "access_token": "<jwt>",
+  "token_type": "bearer",
+  "role": "patient",
+  "full_name": "Иванова Анна Сергеевна",
+  "patient_id": "8f2b6c1e-6a4d-4f3b-9c7e-1a2b3c4d5e6f"
+}
 ```
 
 → 401 при неверных данных (неверный пароль или несуществующий e-mail —
-ответ одинаковый). Роли: `doctor`, `patient` (пациентский контур — Android).
+ответ одинаковый). Роли: `doctor`, `patient`.
 
 Все эндпоинты кабинета (`/api/v1/doctor/*`) требуют роль `doctor`:
 
@@ -39,6 +57,56 @@
 
 Ответ 401 на любой запрос с протухшим токеном: клиент разлогинивает
 пользователя.
+
+## Пациентский контур
+
+### `GET /api/v1/patient/overview`
+
+Данные пациента для экрана тренировок. Требует роль `patient`; токен врача →
+**403** `{"detail": "Требуется роль пациента"}`, без токена — **401**.
+
+→ 200:
+
+```json
+{
+  "patient": {
+    "id": "uuid",
+    "full_name": "Иванова Анна Сергеевна",
+    "birth_year": 1992,
+    "program": {
+      "id": "uuid",
+      "title": "Реабилитация колена, недели 1–4",
+      "assigned_at": "2026-09-06",
+      "period_weeks": 4,
+      "exercises": []
+    }
+  },
+  "program": {
+    "assignment": {
+      "id": "uuid",
+      "title": "Реабилитация колена, недели 1–4",
+      "period_weeks": 4,
+      "starts_on": "2026-09-06",
+      "ended_at": null,
+      "created_at": "2026-09-06"
+    },
+    "templates": [],
+    "planned_sessions": [],
+    "history": []
+  },
+  "sessions": []
+}
+```
+
+- `program` — текущее назначение с плановыми занятиями; `null`, если нового
+  назначения нет (legacy-программа остаётся в `patient.program`);
+- `sessions` — только сессии этого пациента, по убыванию даты;
+- клиент собирает занятия (`WorkoutView`) существующей функцией
+  `web/src/lib/workouts.ts::buildWorkouts`; для legacy-программы без
+  `planned_sessions` используется `planFromProgram`.
+
+Сохранение сессии (`POST /api/v1/sessions`) пока не привязано к токену: это
+следующий шаг пациентского контура.
 
 ## Загрузка сессии (клиент: Android/веб)
 

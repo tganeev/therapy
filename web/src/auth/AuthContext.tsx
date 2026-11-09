@@ -19,7 +19,7 @@ interface StoredAuth {
   access_token: string;
   full_name: string;
   role: Role;
-  patient_id?: string;
+  patient_id?: string | null;
 }
 
 interface AuthContextValue {

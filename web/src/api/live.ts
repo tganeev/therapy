@@ -2,14 +2,15 @@
 // Включается переменной окружения VITE_API_BASE при сборке/запуске;
 // без неё приложение работает в демо-режиме.
 //
-// Разделы, которых в контракте бэкенда пока нет (медкарта, отзывы, занятия,
-// пациентский вход), честно отвечают 501 — интерфейс подскажет, что раздел
-// доступен только в демо-режиме.
+// Разделы, которых в контракте бэкенда пока нет (медкарта, отзывы),
+// честно отвечают 501 — интерфейс подскажет, что раздел доступен только
+// в демо-режиме. Пациентский контур чтения уже поддержан.
 
 import type {
   AuthInfo,
   CabinetApi,
   MedicalCard,
+  PatientCabinetOverview,
   PatientCreated,
   PatientDetail,
   PatientFeedback,
@@ -21,6 +22,7 @@ import type {
   WorkoutView,
 } from './types';
 import { ApiError } from './types';
+import { buildWorkouts, planFromProgram } from '../lib/workouts';
 
 export const API_BASE: string | undefined = import.meta.env
   .VITE_API_BASE as string | undefined;
@@ -81,10 +83,11 @@ function notInDemo(): Promise<never> {
 
 export function liveApi(token: string): CabinetApi {
   return {
-    async login(email: string, password: string, role = 'doctor'): Promise<AuthInfo> {
-      if (role === 'patient') {
-        return notInDemo();
-      }
+    async login(
+      email: string,
+      password: string,
+      _role = 'doctor',
+    ): Promise<AuthInfo> {
       return request<AuthInfo>('/api/v1/auth/login', '', {
         method: 'POST',
         body: JSON.stringify({ email, password }),
@@ -114,7 +117,16 @@ export function liveApi(token: string): CabinetApi {
           body: JSON.stringify(input),
         },
       ),
-    workouts: (_patientId: string): Promise<WorkoutView[]> => notInDemo(),
+    workouts: async (_patientId: string): Promise<WorkoutView[]> => {
+      const overview = await request<PatientCabinetOverview>(
+        '/api/v1/patient/overview',
+        token,
+      );
+      const planned = overview.program?.planned_sessions?.length
+        ? overview.program.planned_sessions
+        : planFromProgram(overview.patient);
+      return buildWorkouts(planned, overview.sessions);
+    },
     medicalCard: (_patientId: string): Promise<MedicalCard> => notInDemo(),
     updateMedicalCard: (
       _patientId: string,

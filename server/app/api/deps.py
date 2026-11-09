@@ -57,3 +57,13 @@ def require_doctor(user: User = Depends(get_current_user)) -> User:
             detail="Требуется роль врача",
         )
     return user
+
+
+def require_patient(user: User = Depends(get_current_user)) -> User:
+    """Доступ только для роли `patient` (иначе 403)."""
+    if user.role != "patient":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Требуется роль пациента",
+        )
+    return user

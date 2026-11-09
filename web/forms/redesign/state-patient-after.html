@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Замер после занятия — форма пациента</title>
+<style>
+  :root{
+    --bg:#e9eef0; --phone:#f5f8f9; --card:#fff; --border:#dfe7ea; --text:#182530; --muted:#5b6b7a;
+    --accent:#0f766e; --accent-dark:#0b5d57; --accent-soft:#e2f0ee;
+    --good:#15803d; --good-soft:#e5f4e9; --warn:#a05e03; --warn-soft:#fbf0da;
+    --radius:14px;
+    font-family: system-ui,-apple-system,"Segoe UI",Roboto,"PT Sans",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);display:grid;place-items:center;min-height:100vh;padding:28px}
+  .phone{width:430px;background:var(--phone);border:1px solid #cfdadd;border-radius:30px;overflow:hidden;box-shadow:0 18px 50px rgba(24,37,48,.16)}
+  .status{height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:10px;color:var(--muted);background:var(--phone)}
+  .appbar{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 10px;background:var(--phone)}
+  .back{font-size:18px;color:var(--text);width:28px}
+  .apptitle{font-size:14px;font-weight:700}
+  .close{font-size:18px;color:var(--muted);width:28px;text-align:right}
+  .content{padding:0 16px 18px}
+  .session{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:13px 14px;margin-bottom:12px}
+  .session h1{font-size:17px;margin:0 0 3px;letter-spacing:-.2px}
+  .session .meta{font-size:12px;color:var(--muted)}
+  .stepper{display:flex;align-items:center;gap:8px;margin:2px 0 12px;padding:0 4px}
+  .step{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--muted)}
+  .step.active{color:var(--accent-dark)}
+  .num{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#e4ecee;color:var(--muted);font-size:11px;font-weight:700}
+  .step.active .num{background:var(--accent);color:#fff}
+  .line{flex:1;height:1px;background:#d6e1e4}
+  .intro{background:var(--accent-soft);border:1px solid #cbe2de;border-radius:var(--radius);padding:13px 14px;margin-bottom:12px}
+  .intro-title{font-size:14px;font-weight:700;margin-bottom:4px;color:var(--accent-dark)}
+  .intro-text{font-size:12px;color:#365b57;line-height:1.5}
+  .card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+  .section-title{font-size:12px;font-weight:700;margin-bottom:10px;color:var(--text)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .field{display:block;margin-bottom:10px}
+  .field:last-child{margin-bottom:0}
+  .field > span{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-bottom:4px}
+  .field input,.field textarea{width:100%;border:1px solid var(--border);border-radius:10px;padding:9px 10px;font:inherit;font-size:13px;background:#fff;color:var(--text)}
+  .field textarea{resize:none;min-height:64px;line-height:1.45}
+  .input-suffix{position:relative}
+  .input-suffix input{padding-right:44px}
+  .input-suffix .unit{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:10.5px;color:var(--muted)}
+  .pulse-row{display:flex;align-items:center;gap:8px}
+  .pulse-row input{flex:1}
+  .pulse-row input[readonly]{background:#f7fbfa}
+  .device-chip{font-size:10.5px;font-weight:700;color:var(--accent-dark);background:var(--accent-soft);border-radius:999px;padding:5px 8px;white-space:nowrap}
+  .pain-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+  .pain-val{font-size:13px;font-weight:700}
+  .pain-range{display:flex;align-items:center;gap:8px}
+  .pain-range input{flex:1;accent-color:var(--accent)}
+  .pain-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px}
+  .voice-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .voice-btn{border:1px solid #9fcfc8;background:var(--accent-soft);color:var(--accent-dark);border-radius:999px;padding:6px 10px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
+  .voice-row .hint{margin-top:0}
+  .hint{font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:5px}
+  .buttons{display:flex;flex-direction:column;gap:7px;margin-top:2px}
+  .btn{border:0;border-radius:11px;padding:11px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-align:center}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-skip{background:transparent;color:var(--muted);font-weight:600;padding:8px}
+  .later{text-align:center;font-size:10.5px;color:var(--muted);margin-top:-2px}
+  .after{background:#fff;border:1px dashed #cfdadd;border-radius:var(--radius);padding:12px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:flex-start}
+  .lock{width:26px;height:26px;border-radius:50%;background:#eef3f4;display:grid;place-items:center;font-size:12px;flex:0 0 26px}
+  .after b{font-size:12px}
+  .after p{font-size:11.5px;color:var(--muted);margin:2px 0 0;line-height:1.45}
+  .missed{text-align:center;font-size:11.5px;color:var(--muted);padding:6px 0 8px}
+  .missed a{color:var(--accent);font-weight:600;text-decoration:none}
+  .footer{display:flex;align-items:center;justify-content:center;gap:5px;font-size:10.5px;color:var(--muted);padding:2px 0 6px}
+
+  .step.done .num{background:var(--good-soft);color:var(--good)}
+  .step.done{color:var(--muted)}
+  .summary{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:12px}
+  .summary-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+  .summary-title{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+  .saved{font-size:10.5px;font-weight:700;color:var(--good);background:var(--good-soft);border-radius:999px;padding:2px 7px}
+  .summary-values{display:flex;flex-wrap:wrap;gap:6px}
+  .summary-values span{font-size:11.5px;font-variant-numeric:tabular-nums;background:#f3f7f7;border:1px solid #e6eeef;border-radius:7px;padding:3px 7px}
+  .summary-note{font-size:11.5px;color:var(--muted);margin-top:6px}
+  .feedback-note{font-size:11.5px;color:var(--muted);line-height:1.45;margin-bottom:7px}
+</style>
+</head>
+<body>
+  <div class="phone">
+    <div class="status"><span>9:41</span><span>▲ ◔ ▮</span></div>
+    <div class="appbar"><div class="back">‹</div><div class="apptitle">Занятие</div><div class="close">×</div></div>
+
+    <div class="content">
+      <div class="session">
+        <h1>Реабилитационная программа</h1>
+        <div class="meta">неделя 3 из 4 · сегодня, 18:00 · 12 упражнений</div>
+      </div>
+
+      <div class="stepper">
+        <div class="step done"><span class="num">✓</span> До занятия</div>
+        <div class="line"></div>
+        <div class="step active"><span class="num">2</span> После занятия</div>
+      </div>
+
+      <div class="summary">
+        <div class="summary-head"><span class="summary-title">До занятия</span><span class="saved">сохранено</span></div>
+        <div class="summary-values"><span>126/80</span><span>пульс 74</span><span>боль 1/10</span></div>
+        <div class="summary-note">Самочувствие: хорошо</div>
+      </div>
+
+      <div class="intro">
+        <div class="intro-title">Замер после занятия</div>
+        <div class="intro-text">Для повышения информативности введите показатели или напишите комментарий. Это поможет врачу увидеть, как вы перенесли нагрузку.</div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Показатели</div>
+        <div class="row2">
+          <label class="field"><span>Давление, верхнее</span><div class="input-suffix"><input type="number" value="128" /><span class="unit">мм рт. ст.</span></div></label>
+          <label class="field"><span>Давление, нижнее</span><div class="input-suffix"><input type="number" value="82" /><span class="unit">мм рт. ст.</span></div></label>
+        </div>
+        <label class="field"><span>Пульс</span><div class="pulse-row"><input type="number" value="76" readonly /><span class="device-chip">⌚ браслет</span></div><div class="hint">Пульс подставлен с браслета автоматически.</div></label>
+        <div class="field">
+          <div class="pain-head"><span style="font-size:11px;color:var(--muted);font-weight:600">Боль</span><span class="pain-val">2 / 10</span></div>
+          <div class="pain-range"><input type="range" min="0" max="10" value="2" /></div>
+          <div class="pain-labels"><span>нет боли</span><span>сильная</span></div>
+        </div>
+        <div class="field">
+          <span>Самочувствие</span>
+          <textarea placeholder="Опишите словами: что чувствуете после нагрузки"></textarea>
+          <div class="voice-row"><button class="voice-btn">🎙 Записать голосом</button><span class="hint">Или надиктуйте — текст появится здесь</span></div>
+        </div>
+        <label class="field"><span>Комментарий к замеру</span><textarea placeholder="Например: измерил сразу после последнего подхода"></textarea></label>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Отзыв о занятии</div>
+        <div class="feedback-note">Что было легко, а что тяжело? Можно написать словами или записать голосом.</div>
+        <label class="field"><textarea placeholder="Например: упражнения дались легче, к концу появилась усталость."></textarea></label>
+        <div class="voice-row"><button class="voice-btn">🎙 Записать отзыв</button><span class="hint">До 2 минут, можно перезаписать</span></div>
+      </div>
+
+      <div class="buttons">
+        <button class="btn btn-primary">Сохранить замер</button>
+        <button class="btn btn-skip">Пропустить</button>
+        <div class="later">Замер доступен только сейчас. Если пропустите — вернуться будет нельзя.</div>
+      </div>
+
+      <div class="footer">🔒 Данные увидит ваш врач</div>
+    </div>
+  </div>
+</body>
+</html>

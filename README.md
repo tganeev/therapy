@@ -13,7 +13,7 @@
 | Путь | Содержимое | Владелец |
 |---|---|---|
 | `android-app/` | нативное Android (Kotlin, CameraX, MediaPipe Pose) | Тимур |
-| `web/` | кабинет врача (React PWA; демо- и live-режимы) | Марат |
+| `web/` | кабинет врача и тренировки пациента (React PWA; камера в браузере) | Марат |
 | `server/` | backend (FastAPI + PostgreSQL + Alembic) | Максим |
 | `docs/algo-spec.md` | алгоритмическая спецификация movement-engine | Семён |
 | `docs/web-api-contract.md` | контракт REST API кабинета врача | Максим |
@@ -37,8 +37,12 @@ docker compose up --build
 
 ```bash
 cd web && npm install
+npm run fetch:model    # MediaPipe: full-модель и WASM в public/ (не в git)
 VITE_API_BASE=http://localhost:8000 npm run dev
 ```
+
+Камера работает и в демо-режиме; кадры не передаются на сервер. Подробности —
+`web/README.md`.
 
 ## Алгоритмический контур (ML)
 

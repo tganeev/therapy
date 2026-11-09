@@ -1,0 +1,48 @@
+digraph PatientFlow {
+  graph [
+    rankdir=LR, newrank=true, splines=true, overlap=false,
+    nodesep=0.45, ranksep=0.8, pad=0.3, bgcolor="#f7fafb",
+    fontname="Helvetica", fontsize=20,
+    label=<<b>Пациент: логика форм</b><br/><font point-size="11" color="#5b6b7a">10, 11, 15 — новые макеты · серый пунктир — «как есть» · 02 и 04 — вход из кабинета врача</font>>,
+    labelloc=t
+  ];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, margin="0.12,0.08", color="#0f766e", fillcolor="#e2f0ee", penwidth=1.5, fontcolor="#182530"];
+  edge [color="#6b7d89", fontcolor="#5b6b7a", fontname="Helvetica", fontsize=9, arrowsize=0.7, penwidth=1.1];
+
+    N22 [label="22 · Вход пациента", style="rounded,filled,dashed", color="#8a9aa5", fillcolor="#f4f6f7", URL="../web/forms/review/22-patient-login.png", target="_blank"];
+    N02 [label="02 · Доступ\n(врач)", style="rounded,filled,dashed", color="#8a9aa5", fillcolor="#f4f6f7", URL="../web/forms/review/02-access.png", target="_blank"];
+    N02 -> N22 [label="новый пароль", style=dashed];
+  N15 [label="15 · Мой прогресс", URL="../web/forms/review/15-patient-progress.png", target="_blank"];
+
+    N27 [label="27 · Мои тренировки\n(дашборд)", style="rounded,filled,dashed", color="#8a9aa5", fillcolor="#f4f6f7", URL="../web/forms/review/27-patient-dashboard.png", target="_blank"];
+    N28 [label="28 · Календарь", style="rounded,filled,dashed", color="#8a9aa5", fillcolor="#f4f6f7", URL="../web/forms/review/28-patient-calendar.png", target="_blank"];
+    N29 [label="29 · Список\nтренировок", style="rounded,filled,dashed", color="#8a9aa5", fillcolor="#f4f6f7", URL="../web/forms/review/29-patient-workouts.png", target="_blank"];
+    N30 [label="30 · Карточка\nтренировки", style="rounded,filled,dashed", color="#8a9aa5", fillcolor="#f4f6f7", URL="../web/forms/review/30-patient-workout.png", target="_blank"];
+    N31 [label="31 · Детали\nзанятия", style="rounded,filled,dashed", color="#8a9aa5", fillcolor="#f4f6f7", URL="../web/forms/review/31-patient-session-details.png", target="_blank"];
+    N33 [label="33 · Описание\nупражнения", style="rounded,filled,dashed", color="#8a9aa5", fillcolor="#f4f6f7", URL="../web/forms/review/33-exercise-info-workout.png", target="_blank"];
+    N22 -> N27 [label="вход"];
+    N27 -> N28 [label="календарь"];
+    N27 -> N29 [label="список"];
+    N27 -> N30 [label="тренировка"];
+    N27 -> N15 [label="прогресс"];
+    N28 -> N30 [label="день"];
+    N29 -> N30 [label="открыть"];
+    N30 -> N31 [label="детали"];
+    N30 -> N33 [label="описание"];
+    N10 [label="10 · Замер\nдо занятия", URL="../web/forms/review/10-state-before.png", target="_blank"];
+    N32 [label="32 · Запуск\nзанятия", style="rounded,filled,dashed", color="#8a9aa5", fillcolor="#f4f6f7", URL="../web/forms/review/32-workout-run.png", target="_blank"];
+    N11 [label="11 · Замер\nпосле занятия", URL="../web/forms/review/11-state-after.png", target="_blank"];
+    N30 -> N10 [label="начать"];
+    N10 -> N32 [label="камера"];
+    N32 -> N11 [label="после"];
+    N32 -> N33 [label="описание"];
+    N11 -> N15 [label="прогресс"];
+    N15 -> N30 [label="открыть занятие"];
+    N15 -> N10 [label="продолжить"];
+    N04 [label="04 · Обзор:\nзанятий нет", style="rounded,filled,dashed", color="#8a9aa5", fillcolor="#f4f6f7", URL="../web/forms/review/04-overview-empty.png", target="_blank"];
+    N04 -> N10 [label="первое занятие", style=dashed];
+  
+  
+  
+  
+}

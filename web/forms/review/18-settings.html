@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Настройки — профиль и доступность</title>
+<style>
+  :root{
+    --bg:#f2f5f6; --card:#fff; --border:#dfe7ea; --text:#182530; --muted:#5b6b7a;
+    --accent:#0f766e; --accent-dark:#0b5d57; --accent-soft:#e2f0ee;
+    --good:#15803d; --good-soft:#e5f4e9; --warn:#a05e03; --warn-soft:#fbf0da;
+    --bad:#b3261e; --bad-soft:#fbe8e6; --radius:12px;
+    font-family: system-ui,-apple-system,"Segoe UI",Roboto,"PT Sans",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:210px;flex:0 0 210px;background:#fff;border-right:1px solid var(--border);padding:18px 14px;display:flex;flex-direction:column}
+  .collapse{font-size:12px;color:var(--muted);margin-bottom:18px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--muted);font-size:14px;margin-bottom:2px}
+  .nav-item.active{background:var(--accent-soft);color:var(--accent-dark);font-weight:600}
+  .nav-icon{width:18px;text-align:center}
+  .sidebar-foot{margin-top:auto;border-top:1px solid var(--border);padding-top:14px}
+  .main{flex:1;min-width:0}
+  .topbar{height:64px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 28px}
+  .brand{font-size:13px;font-weight:700;line-height:1.15}
+  .brand small{display:block;color:var(--muted);font-size:11px;font-weight:500}
+  .top-right{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+  .demo{background:var(--accent-soft);color:var(--accent-dark);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  .content{padding:26px 30px 40px;max-width:1080px}
+  h1{font-size:25px;margin:0 0 4px;letter-spacing:-.2px}
+  .sub{color:var(--muted);font-size:13.5px;margin:0}
+  .head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+  .btn{border:0;border-radius:9px;padding:9px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-ghost{background:#fff;border:1px solid var(--border);color:var(--text)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;margin-top:18px}
+  .col{display:flex;flex-direction:column;gap:14px}
+  .card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+  .card-title{font-size:14px;font-weight:700;margin-bottom:2px}
+  .card-note{font-size:11.5px;color:var(--muted);line-height:1.45;margin-bottom:10px}
+  .profile{display:flex;align-items:center;gap:11px;margin-bottom:10px}
+  .avatar{width:46px;height:46px;border-radius:50%;background:var(--accent-soft);color:var(--accent-dark);display:grid;place-items:center;font-weight:700;font-size:14px}
+  .name{font-size:15px;font-weight:700}
+  .meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #edf2f3;font-size:12px}
+  .row:last-child{border-bottom:0}
+  .row b{font-weight:600;text-align:right}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+  .setting{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #edf2f3}
+  .setting:last-child{border-bottom:0}
+  .setting b{display:block;font-size:12.5px;font-weight:600}
+  .setting span{display:block;font-size:11px;color:var(--muted);margin-top:2px;line-height:1.4}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;flex:0 0 auto}
+  .seg button{border:0;background:transparent;padding:6px 8px;font:inherit;font-size:10.5px;color:var(--muted);border-right:1px solid var(--border);cursor:pointer}
+  .seg button:last-child{border-right:0}
+  .seg button.active{background:var(--accent-soft);color:var(--accent-dark);font-weight:600}
+  .switch{width:36px;height:20px;border-radius:999px;background:#d8e2e5;position:relative;flex:0 0 36px;margin-top:2px}
+  .switch::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+  .switch.on{background:var(--accent)}
+  .switch.on::after{left:18px}
+  .note{font-size:10.5px;color:var(--muted);line-height:1.45;margin-top:8px}
+  .badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent-dark)}
+  .save-row{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="collapse">↑&nbsp; Свернуть</div>
+    <div class="nav-item"><span class="nav-icon">👥</span> Пациенты</div>
+    <div class="nav-item"><span class="nav-icon">🗓</span> Расписание</div>
+    <div class="nav-item"><span class="nav-icon">📅</span> Календарь</div>
+    <div class="nav-item"><span class="nav-icon">💬</span> Сообщения</div>
+    <div class="nav-item active"><span class="nav-icon">⚙️</span> Настройки</div>
+    <div class="nav-item"><span class="nav-icon">ℹ️</span> О системе</div>
+    <div class="sidebar-foot nav-item"><span class="nav-icon">→</span> Выйти</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="brand">Виртуальный инструктор ЛФК<small>Кабинет врача</small></div>
+      <div class="top-right"><span class="demo">Демо-данные</span><span>Смирнова Ольга Ивановна</span></div>
+    </div>
+
+    <div class="content">
+      <div class="head">
+        <div>
+          <h1>Настройки</h1>
+          <p class="sub">Профиль, доступность и уведомления. Роль определяется учётной записью — в настройках её нет.</p>
+        </div>
+        <span class="badge">изменения сохраняются</span>
+      </div>
+
+      <div class="grid">
+        <div class="col">
+          <div class="card">
+            <div class="card-title">Профиль</div>
+            <div class="card-note">Данные приходят из учётной записи. ФИО и роль не редактируются здесь.</div>
+            <div class="profile">
+              <div class="avatar">СО</div>
+              <div><div class="name">Смирнова Ольга Ивановна</div><div class="meta">Врач · кабинет ЛФК · demo@lfk.local</div></div>
+            </div>
+            <div class="row"><span>Последний вход</span><b>08.11.2026, 09:12</b></div>
+            <div class="actions"><button class="btn btn-ghost">Выйти</button></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Данные</div>
+            <div class="card-note">Режим работы интерфейса.</div>
+            <div class="row"><span>Режим</span><b><span class="badge">демо</span></b></div>
+            <div class="row"><span>Изменения</span><b>до перезагрузки</b></div>
+            <div class="row"><span>Сервер</span><b>API не подключён</b></div>
+            <div class="note">В боевом режиме данные сохраняются на сервере; видео с камеры не загружается.</div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="card">
+            <div class="card-title">Доступность</div>
+            <div class="card-note">Для пациентов и врачей с нарушением зрения, внимания или после инсульта.</div>
+            <div class="setting"><div><b>Размер шрифта</b><span>Крупнее текст во всех разделах.</span></div><div class="seg"><button>Обычный</button><button class="active">Крупный</button><button>Очень крупный</button></div></div>
+            <div class="setting"><div><b>Высокий контраст</b><span>Более тёмный текст и границы.</span></div><div class="switch"></div></div>
+            <div class="setting"><div><b>Голосовые подсказки</b><span>Проговаривать действия и подсказки.</span></div><div class="switch on"></div></div>
+            <div class="setting"><div><b>Упрощённый режим</b><span>Крупные кнопки, меньше текста и второстепенных блоков.</span></div><div class="switch"></div></div>
+            <div class="setting"><div><b>Меньше анимации</b><span>Отключить лишние движения интерфейса.</span></div><div class="switch on"></div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Уведомления</div>
+            <div class="card-note">Что показывать в кабинете.</div>
+            <div class="setting"><div><b>Напоминания о занятиях</b><span>За день и в день занятия.</span></div><div class="switch on"></div></div>
+            <div class="setting"><div><b>Новые отзывы пациентов</b><span>Текст и голос после занятия.</span></div><div class="switch on"></div></div>
+            <div class="setting"><div><b>Пропуски и отсутствие данных</b><span>Не как тревога, а как повод связаться.</span></div><div class="switch"></div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Безопасность</div>
+            <div class="row"><span>Пароль изменён</span><b>12.10.2026</b></div>
+            <div class="row"><span>Активные сеансы</span><b>1</b></div>
+            <button class="btn btn-ghost" style="margin-top:9px">Сменить пароль</button>
+            <div class="note">После смены пароля остальные сеансы завершаются.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="save-row"><button class="btn btn-ghost">Сбросить</button><button class="btn btn-primary">Сохранить настройки</button></div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

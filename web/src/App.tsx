@@ -13,6 +13,10 @@ import { RoleSelectPage } from './pages/RoleSelectPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 // Тяжёлые страницы (recharts) — отдельными чанками.
+const PrototypeApp = lazy(() =>
+  import('./prototype/PrototypeApp').then((m) => ({ default: m.PrototypeApp })),
+);
+
 const PatientPage = lazy(() =>
   import('./pages/PatientPage').then((m) => ({ default: m.PatientPage })),
 );
@@ -135,6 +139,7 @@ export default function App() {
             <Route path="/" element={<RoleSelectPage />} />
             <Route path="/login" element={<LoginPage role="doctor" />} />
             <Route path="/login/patient" element={<LoginPage role="patient" />} />
+            <Route path="/prototype/*" element={<PrototypeApp />} />
             <Route path="/patient/*" element={<PatientRoutes />} />
             <Route path="/*" element={<DoctorRoutes />} />
           </Routes>

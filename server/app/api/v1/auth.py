@@ -37,4 +37,5 @@ def login(payload: LoginRequest, db: DbSession = Depends(get_db)) -> TokenRespon
         access_token=create_access_token(subject=str(user.id), role=user.role),
         role=user.role,
         full_name=user.full_name,
+        patient_id=user.id if user.role == "patient" else None,
     )

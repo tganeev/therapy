@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Мой прогресс — кабинет пациента</title>
+<style>
+  :root{
+    --bg:#f2f5f6; --card:#fff; --border:#dfe7ea; --text:#182530; --muted:#5b6b7a;
+    --accent:#0f766e; --accent-dark:#0b5d57; --accent-soft:#e2f0ee;
+    --good:#15803d; --good-soft:#e5f4e9; --warn:#a05e03; --warn-soft:#fbf0da;
+    --bad:#b3261e; --bad-soft:#fbe8e6; --radius:12px;
+    font-family: system-ui,-apple-system,"Segoe UI",Roboto,"PT Sans",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:210px;flex:0 0 210px;background:#fff;border-right:1px solid var(--border);padding:18px 14px;display:flex;flex-direction:column}
+  .collapse{font-size:12px;color:var(--muted);margin-bottom:18px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--muted);font-size:13.5px;margin-bottom:2px}
+  .nav-item.active{background:var(--accent-soft);color:var(--accent-dark);font-weight:600}
+  .nav-icon{width:18px;text-align:center}
+  .sidebar-foot{margin-top:auto;border-top:1px solid var(--border);padding-top:14px}
+  .main{flex:1;min-width:0}
+  .topbar{height:64px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 28px}
+  .brand{font-size:13px;font-weight:700;line-height:1.15}
+  .brand small{display:block;color:var(--muted);font-size:11px;font-weight:500}
+  .top-right{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+  .demo{background:var(--accent-soft);color:var(--accent-dark);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  .content{padding:24px 30px 40px;max-width:1180px}
+  h1{font-size:26px;margin:0 0 4px;letter-spacing:-.3px}
+  .sub{color:var(--muted);font-size:13.5px;margin:0}
+  .head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+  .hero{background:linear-gradient(135deg,#0f766e,#0b5d57);color:#fff;border-radius:14px;padding:18px 20px;margin:16px 0 12px;display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap}
+  .hero-title{font-size:18px;font-weight:700}
+  .hero-text{font-size:12px;opacity:.88;margin-top:3px;max-width:520px;line-height:1.45}
+  .hero-right{text-align:right}
+  .hero-big{font-size:34px;font-weight:700;letter-spacing:-1px;line-height:1}
+  .hero-small{font-size:11px;opacity:.85;margin-top:3px}
+  .hero-bar{height:6px;border-radius:999px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:9px;width:230px;max-width:100%}
+  .hero-bar i{display:block;height:100%;background:#fff;border-radius:999px}
+  .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+  .tile{background:#fff;border:1px solid var(--border);border-radius:11px;padding:12px 13px}
+  .tile-label{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+  .tile-value{font-size:22px;font-weight:700;letter-spacing:-.4px;margin-top:4px;font-variant-numeric:tabular-nums}
+  .tile-value small{font-size:11px;color:var(--muted);font-weight:500;letter-spacing:0}
+  .tile-sub{font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.4}
+  .trend{font-size:9.5px;font-weight:700;padding:1px 4px;border-radius:4px;background:var(--good-soft);color:var(--good);margin-left:4px}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
+  .left{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .right{display:flex;flex-direction:column;gap:12px}
+  .card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+  .card-title{font-size:13.5px;font-weight:700;margin-bottom:2px}
+  .card-note{font-size:10.5px;color:var(--muted);margin-bottom:7px}
+  .charts{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}
+  .chart-title{font-size:12px;font-weight:700}
+  .chart-note{font-size:10px;color:var(--muted);margin-top:1px}
+  svg{width:100%;height:auto;display:block}
+  .axis{font-size:8.5px;fill:#7b8b97}
+  .gridline{stroke:#e8eff1;stroke-width:1}
+  .legend{display:flex;gap:8px;font-size:9.5px;color:var(--muted);flex-wrap:wrap;margin-top:2px}
+  .legend i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:3px}
+  .ex-scroll{max-height:320px;overflow:auto;margin-top:5px}
+  .ex{display:grid;grid-template-columns:1fr 70px 45px;gap:6px;padding:6px 0;border-bottom:1px solid #edf2f3;font-size:11px;align-items:center}
+  .ex:last-child{border-bottom:0}
+  .ex b{font-weight:600}
+  .ex .tech{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+  .ex .tr{font-size:9px;font-weight:700;text-align:right}
+  .ex .tr.up{color:var(--good)}
+  .ex .tr.down{color:var(--bad)}
+  .goal{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:6px 0;border-bottom:1px solid #edf2f3}
+  .goal:last-child{border-bottom:0}
+  .goal span:last-child{font-size:9px;font-weight:700;padding:2px 5px;border-radius:999px;white-space:nowrap}
+  .goal .done{background:var(--good-soft);color:var(--good)}
+  .goal .work{background:var(--warn-soft);color:var(--warn)}
+  .last-row{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:5px 0;border-bottom:1px solid #edf2f3}
+  .last-row:last-child{border-bottom:0}
+  .last-row b{font-weight:600;text-align:right}
+  .plain{font-size:11.5px;color:var(--muted);line-height:1.5}
+  .plain b{color:var(--text)}
+  .link{color:var(--accent);font-weight:600;text-decoration:none}
+  .btn{border:0;border-radius:8px;padding:7px 10px;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+  .btn-primary{background:var(--accent);color:#fff}
+  .note{font-size:10.5px;color:var(--muted);line-height:1.45;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="collapse">↑&nbsp; Свернуть</div>
+    <div class="nav-item"><span class="nav-icon">🏠</span> Мои тренировки</div>
+    <div class="nav-item"><span class="nav-icon">📋</span> Список тренировок</div>
+    <div class="nav-item"><span class="nav-icon">📅</span> Календарь</div>
+    <div class="nav-item active"><span class="nav-icon">📈</span> Мой прогресс</div>
+    <div class="sidebar-foot nav-item"><span class="nav-icon">→</span> Выйти</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="brand">Виртуальный инструктор ЛФК<small>Кабинет пациента</small></div>
+      <div class="top-right"><span class="demo">Демо-данные</span><span>Иванова Анна Сергеевна</span></div>
+    </div>
+
+    <div class="content">
+      <div class="head">
+        <div>
+          <h1>Мой прогресс</h1>
+          <p class="sub">Реабилитационная программа · неделя 4 из 6</p>
+        </div>
+        <button class="btn btn-primary">Продолжить занятие</button>
+      </div>
+
+      <div class="hero">
+        <div>
+          <div class="hero-title">12 из 18 занятий</div>
+          <div class="hero-text">Вы занимаетесь четвёртую неделю. Один пропуск — это нормально, главное — продолжать.</div>
+        </div>
+        <div class="hero-right"><div class="hero-big">67%</div><div class="hero-small">программы пройдено</div><div class="hero-bar"><i style="width:67%"></i></div></div>
+      </div>
+
+      <div class="tiles">
+        <div class="tile"><div class="tile-label">Занятия</div><div class="tile-value">12 <small>из 18</small></div><div class="tile-sub">1 пропуск · 5 впереди</div></div>
+        <div class="tile"><div class="tile-label">Техника</div><div class="tile-value">77% <span class="trend">+3</span></div><div class="tile-sub">среднее по упражнениям</div></div>
+        <div class="tile"><div class="tile-label">Давление</div><div class="tile-value">128/82 <small>мм рт. ст.</small></div><div class="tile-sub">среднее за неделю</div></div>
+        <div class="tile"><div class="tile-label">Пульс</div><div class="tile-value">76 <small>уд/мин</small></div><div class="tile-sub">среднее · браслет</div></div>
+      </div>
+
+      <div class="grid">
+        <div class="left">
+          <div class="charts">
+            <div class="card">
+              <div class="chart-title">Занятия по неделям</div>
+              <div class="chart-note">план и факт</div>
+              <svg viewBox="0 0 420 160" role="img" aria-label="Занятия по неделям">
+                <g class="gridline"><line x1="38" y1="130" x2="406" y2="130"/><line x1="38" y1="100" x2="406" y2="100"/><line x1="38" y1="70" x2="406" y2="70"/><line x1="38" y1="40" x2="406" y2="40"/><line x1="38" y1="10" x2="406" y2="10"/></g>
+                <g class="axis"><text x="8" y="133">0</text><text x="8" y="103">1</text><text x="8" y="73">2</text><text x="8" y="43">3</text><text x="8" y="13">4</text></g>
+                <g fill="#dfe9eb"><rect x="66" y="40" width="18" height="90" rx="2"/><rect x="148" y="40" width="18" height="90" rx="2"/><rect x="230" y="40" width="18" height="90" rx="2"/><rect x="312" y="10" width="18" height="120" rx="2"/></g>
+                <g fill="#0f766e"><rect x="88" y="40" width="18" height="90" rx="2"/><rect x="170" y="40" width="18" height="90" rx="2"/><rect x="252" y="40" width="18" height="90" rx="2"/><rect x="334" y="40" width="18" height="90" rx="2"/></g>
+                <g class="axis"><text x="66" y="150">1 нед</text><text x="148" y="150">2 нед</text><text x="230" y="150">3 нед</text><text x="312" y="150">4 нед</text></g>
+              </svg>
+              <div class="legend"><span><i style="background:#dfe9eb"></i>план</span><span><i style="background:#0f766e"></i>выполнено</span></div>
+            </div>
+
+            <div class="card">
+              <div class="chart-title">Техника</div>
+              <div class="chart-note">среднее по упражнениям</div>
+              <svg viewBox="0 0 300 150" role="img" aria-label="Техника по неделям">
+                <g class="gridline"><line x1="34" y1="120" x2="286" y2="120"/><line x1="34" y1="88" x2="286" y2="88"/><line x1="34" y1="56" x2="286" y2="56"/><line x1="34" y1="24" x2="286" y2="24"/></g>
+                <g class="axis"><text x="4" y="123">60</text><text x="4" y="91">70</text><text x="4" y="59">80</text><text x="4" y="27">90</text></g>
+                <polyline fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="56,112 118,101 180,91 260,94"/>
+                <g fill="#0f766e"><circle cx="56" cy="112" r="3"/><circle cx="118" cy="101" r="3"/><circle cx="180" cy="91" r="3"/><circle cx="260" cy="94" r="3"/></g>
+                <g class="axis"><text x="44" y="140">1 нед</text><text x="106" y="140">2 нед</text><text x="168" y="140">3 нед</text><text x="244" y="140">4 нед</text></g>
+              </svg>
+            </div>
+          </div>
+
+          <div class="charts">
+            <div class="card">
+              <div class="chart-title">Давление</div>
+              <div class="chart-note">среднее до/после · мм рт. ст.</div>
+              <svg viewBox="0 0 420 150" role="img" aria-label="Давление по неделям">
+                <g class="gridline"><line x1="38" y1="130" x2="406" y2="130"/><line x1="38" y1="100" x2="406" y2="100"/><line x1="38" y1="70" x2="406" y2="70"/><line x1="38" y1="40" x2="406" y2="40"/><line x1="38" y1="10" x2="406" y2="10"/></g>
+                <g class="axis"><text x="8" y="133">60</text><text x="8" y="103">80</text><text x="8" y="73">100</text><text x="8" y="43">120</text><text x="8" y="13">140</text></g>
+                <polyline fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="70,22 170,25 270,28 380,28"/>
+                <polyline fill="none" stroke="#8fb8b3" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round" stroke-linejoin="round" points="70,94 170,97 270,97 380,99"/>
+                <g fill="#0f766e"><circle cx="70" cy="22" r="3"/><circle cx="170" cy="25" r="3"/><circle cx="270" cy="28" r="3"/><circle cx="380" cy="28" r="3"/></g>
+                <g fill="#8fb8b3"><circle cx="70" cy="94" r="2.5"/><circle cx="170" cy="97" r="2.5"/><circle cx="270" cy="97" r="2.5"/><circle cx="380" cy="99" r="2.5"/></g>
+                <g class="axis"><text x="58" y="145">1 нед</text><text x="158" y="145">2 нед</text><text x="258" y="145">3 нед</text><text x="368" y="145">4 нед</text></g>
+              </svg>
+              <div class="legend"><span><i style="background:#0f766e"></i>систолическое</span><span><i style="background:#8fb8b3"></i>диастолическое</span></div>
+            </div>
+
+            <div class="card">
+              <div class="chart-title">Пульс</div>
+              <div class="chart-note">с браслета · уд/мин</div>
+              <svg viewBox="0 0 300 150" role="img" aria-label="Пульс по неделям">
+                <g class="gridline"><line x1="34" y1="130" x2="286" y2="130"/><line x1="34" y1="100" x2="286" y2="100"/><line x1="34" y1="70" x2="286" y2="70"/><line x1="34" y1="40" x2="286" y2="40"/><line x1="34" y1="10" x2="286" y2="10"/></g>
+                <g class="axis"><text x="4" y="133">60</text><text x="4" y="103">70</text><text x="4" y="73">80</text><text x="4" y="43">90</text><text x="4" y="13">100</text></g>
+                <polyline fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="56,99 118,100 180,102 260,102"/>
+                <g fill="#0f766e"><circle cx="56" cy="99" r="3"/><circle cx="118" cy="100" r="3"/><circle cx="180" cy="102" r="3"/><circle cx="260" cy="102" r="3"/></g>
+                <g class="axis"><text x="44" y="145">1 нед</text><text x="106" y="145">2 нед</text><text x="168" y="145">3 нед</text><text x="244" y="145">4 нед</text></g>
+              </svg>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><div class="card-title">По упражнениям</div><div class="card-note">техника за всё время · без углов и медицинских терминов</div></div><span class="badge">12 упражнений</span></div>
+            <div class="ex-scroll">
+              <div class="ex"><b>Упражнение 1</b><span class="tech">80%</span><span class="tr up">+3</span></div>
+              <div class="ex"><b>Упражнение 2</b><span class="tech">74%</span><span class="tr down">−2</span></div>
+              <div class="ex"><b>Упражнение 3</b><span class="tech">77%</span><span class="tr up">+1</span></div>
+              <div class="ex"><b>Упражнение 4</b><span class="tech">100%</span><span class="tr">—</span></div>
+              <div class="ex"><b>Упражнение 5</b><span class="tech">100%</span><span class="tr">—</span></div>
+              <div class="ex"><b>Упражнение 6</b><span class="tech">90%</span><span class="tr">—</span></div>
+              <div class="ex"><b>Упражнение 7</b><span class="tech">100%</span><span class="tr">—</span></div>
+              <div class="ex"><b>Упражнение 8</b><span class="tech">100%</span><span class="tr">—</span></div>
+              <div class="ex"><b>Упражнение 9</b><span class="tech">83%</span><span class="tr">—</span></div>
+              <div class="ex"><b>Упражнение 10</b><span class="tech">100%</span><span class="tr">—</span></div>
+              <div class="ex"><b>Упражнение 11</b><span class="tech">100%</span><span class="tr">—</span></div>
+              <div class="ex"><b>Упражнение 12</b><span class="tech">100%</span><span class="tr">—</span></div>
+            </div>
+            <div class="note">Прокрутите, чтобы увидеть все 12.</div>
+          </div>
+        </div>
+
+        <div class="right">
+          <div class="card">
+            <div class="card-title">Последнее занятие</div>
+            <div class="last-row"><span>Дата</span><b>07.11.2026</b></div>
+            <div class="last-row"><span>Упражнения</span><b>12 из 12</b></div>
+            <div class="last-row"><span>Повторы</span><b>120</b></div>
+            <div class="last-row"><span>Техника</span><b>79%</b></div>
+            <div class="last-row"><span>Давление</span><b>128/82</b></div>
+            <div class="last-row"><span>Пульс</span><b>76</b></div>
+            <div class="last-row"><span>Боль после</span><b>2/10</b></div>
+            <button class="btn btn-primary" style="width:100%;margin-top:8px">Открыть занятие</button>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Что это значит</div>
+            <div class="plain"><b>Давление и пульс стабильны.</b> Техника растёт — движения становятся точнее. Боль не усиливается. Пропуск не обнуляет прогресс.</div>
+            <div class="note">Если почувствуете головокружение или слабость — остановитесь и свяжитесь с врачом.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,9 +1,10 @@
-// Форма 13. Экран выполнения тренировки (симуляция без камеры).
+// Форма 13. Экран выполнения тренировки: камера или симуляция.
 
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth, useApi } from '../auth/AuthContext';
 import type { ExerciseId, WorkoutView } from '../api/types';
+import { CameraRunStage } from '../components/camera/CameraRunStage';
 import { ExerciseInfoModal } from '../components/ExerciseInfoModal';
 import { ErrorBox, Loading } from '../components/ui';
 import {
@@ -13,6 +14,9 @@ import {
 } from '../lib/exercises';
 import { formatDuration } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
+
+/** Камера включается, если её не выключили явно через env. */
+const CAMERA_ENABLED = import.meta.env.VITE_CAMERA_MODE !== 'off';
 
 /** Секунд на один повтор в симуляции. */
 const SECONDS_PER_REP = 2.5;
@@ -41,11 +45,51 @@ export function PatientRunPage() {
     () => (patientId ? api.workouts(patientId) : Promise.resolve([])),
     [api, patientId],
   );
+  const [cameraMode, setCameraMode] = useState(CAMERA_ENABLED);
 
   const workout: WorkoutView | undefined = workoutsQuery.data?.find(
     (w) => w.planned_id === plannedId,
   );
 
+  const exit = () => {
+    if (workout) navigate(`/patient/workouts/${workout.planned_id}`);
+    else navigate('/patient');
+  };
+
+  if (workoutsQuery.loading) return <Loading />;
+  if (workoutsQuery.error) return <ErrorBox message={workoutsQuery.error} />;
+  if (!workout) return <ErrorBox message="Тренировка не найдена" />;
+
+  if (cameraMode) {
+    return (
+      <CameraRunStage
+        key={workout.planned_id}
+        workout={workout}
+        onExit={exit}
+        onFallback={() => setCameraMode(false)}
+      />
+    );
+  }
+
+  return (
+    <SimulationRun
+      key={workout.planned_id}
+      workout={workout}
+      onExit={exit}
+    />
+  );
+}
+
+interface SimulationRunProps {
+  workout: WorkoutView;
+  onExit: () => void;
+}
+
+function SimulationRun({ workout, onExit }: SimulationRunProps) {
+  const { patientId } = useAuth();
+  const api = useApi();
+
+  const exercises = workout.exercises;
   const [exerciseIndex, setExerciseIndex] = useState(0);
   const [reps, setReps] = useState(0);
   const [elapsedMs, setElapsedMs] = useState(0);
@@ -54,7 +98,6 @@ export function PatientRunPage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const exercises = workout?.exercises ?? [];
   const current = exercises[exerciseIndex];
   const target = current?.planned_reps ?? 0;
   const totalTarget = useMemo(
@@ -77,7 +120,7 @@ export function PatientRunPage() {
     return () => clearInterval(tick);
   }, [paused, current]);
 
-  // «Повторы» — симуляция, камеры в веб-версии нет.
+  // «Повторы» — симуляция, камеры в этом режиме нет.
   useEffect(() => {
     if (paused || !current || target <= 0) return;
     const repTimer = setInterval(() => {
@@ -111,11 +154,9 @@ export function PatientRunPage() {
   /**
    * Завершение тренировки: сохраняем результат по каждому упражнению,
    * чтобы он появился у врача (форма 9/10) и в карточке занятия.
-   * Раньше кнопка просто уводила на другую страницу — цикл
-   * «пациент занимается → врач видит» был разорван.
    */
   async function finish() {
-    if (!workout || !patientId) return;
+    if (!patientId) return;
     setSaveError(null);
 
     const done = exercises
@@ -123,8 +164,7 @@ export function PatientRunPage() {
       .filter((row) => row.reps > 0);
 
     if (done.length === 0) {
-      // Ничего не выполнено — просто возвращаемся, без ложного «сохранено».
-      navigate(`/patient/workouts/${workout.planned_id}`);
+      onExit();
       return;
     }
 
@@ -143,7 +183,7 @@ export function PatientRunPage() {
           ),
         });
       }
-      navigate(`/patient/workouts/${workout.planned_id}`);
+      onExit();
     } catch (err) {
       setSaveError(
         err instanceof Error ? err.message : 'Не удалось сохранить тренировку',
@@ -153,9 +193,6 @@ export function PatientRunPage() {
     }
   }
 
-  if (workoutsQuery.loading) return <Loading />;
-  if (workoutsQuery.error) return <ErrorBox message={workoutsQuery.error} />;
-  if (!workout) return <ErrorBox message="Тренировка не найдена" />;
   if (!current) {
     return (
       <section>
@@ -214,11 +251,7 @@ export function PatientRunPage() {
           >
             ▢
           </button>
-          <button
-            type="button"
-            className="btn btn-small"
-            onClick={() => navigate(`/patient/workouts/${workout.planned_id}`)}
-          >
+          <button type="button" className="btn btn-small" onClick={onExit}>
             Выйти
           </button>
         </div>
@@ -232,7 +265,11 @@ export function PatientRunPage() {
           <div
             className="progress-fill tone-good"
             style={{
-              width: `${totalTarget > 0 ? Math.min(100, Math.round((totalDone / totalTarget) * 100)) : 0}%`,
+              width: `${
+                totalTarget > 0
+                  ? Math.min(100, Math.round((totalDone / totalTarget) * 100))
+                  : 0
+              }%`,
             }}
           />
         </div>
@@ -265,7 +302,7 @@ export function PatientRunPage() {
   );
 }
 
-/** Схематичный «скелет» вместо видео с pose estimation. */
+/** Схематичный «скелет» для режима симуляции. */
 function SkeletonPreview() {
   return (
     <svg viewBox="0 0 300 360" aria-hidden="true">

@@ -19,6 +19,9 @@ recordings/
 # Web (кабинет врача)
 web/node_modules/
 web/dist/
+# MediaPipe: модель и WASM готовятся `npm run fetch:model`
+web/public/models/
+web/public/wasm/
 
 # Android / Gradle
 android-app/.gradle/

@@ -1,0 +1,98 @@
+digraph DoctorFlow {
+  graph [
+    rankdir=LR, newrank=true, splines=true, overlap=false,
+    nodesep=0.45, ranksep=0.75, pad=0.3, bgcolor="#f7fafb",
+    fontname="Helvetica", fontsize=20,
+    label=<<b>Врач: логика форм</b><br/><font point-size="11" color="#5b6b7a">20–26 — новые макеты · серый пунктир — «как есть» · M и T — не формы, а разделы/вкладки</font>>,
+    labelloc=t
+  ];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, margin="0.12,0.08", color="#0f766e", fillcolor="#e2f0ee", penwidth=1.5, fontcolor="#182530"];
+  edge [color="#6b7d89", fontcolor="#5b6b7a", fontname="Helvetica", fontsize=9, arrowsize=0.7, penwidth=1.1];
+
+  subgraph cluster_entry { label=<<b>ВХОД</b>>; fontsize=13; fontcolor="#0b5d57"; style="rounded,dashed"; color="#b9dcd6";
+    N20 [label="20 · Выбор роли", URL="../web/forms/review/20-role-select.png", target="_blank"];
+    N21 [label="21 · Вход врача", URL="../web/forms/review/21-doctor-login.png", target="_blank"];
+    N22 [label="22 · Вход пациента", style="rounded,filled,dashed", color="#8a9aa5", fillcolor="#f4f6f7", URL="../web/forms/review/22-patient-login.png", target="_blank"];
+    N20 -> N21 [label="врач"];
+    N20 -> N22 [label="пациент"];
+  }
+
+  subgraph cluster_top { label=<<b>РАЗДЕЛЫ ВРАЧА</b>>; fontsize=13; fontcolor="#0b5d57"; style="rounded,dashed"; color="#b9dcd6";
+    N01 [label="01 · Пациенты\nактивные / архив", URL="../web/forms/review/01-patients.png", target="_blank"];
+    M [label="Меню врача\n(разделы)", shape=ellipse, style="filled", fillcolor="#eef3f4", color="#8a9aa5", fontsize=10];
+    N02 [label="02 · Доступ\nи пароль", URL="../web/forms/review/02-access.png", target="_blank"];
+    N16 [label="16 · Расписание", URL="../web/forms/review/16-schedule.png", target="_blank"];
+    N17 [label="17 · Календарь", URL="../web/forms/review/17-calendar.png", target="_blank"];
+    N18 [label="18 · Настройки", URL="../web/forms/review/18-settings.png", target="_blank"];
+    N19 [label="19 · О системе", URL="../web/forms/review/19-about.png", target="_blank"];
+    N34 [label="34 · Сообщения", style="rounded,filled,dashed", color="#8a9aa5", fillcolor="#f4f6f7", URL="../web/forms/review/34-messages.png", target="_blank"];
+    N23 [label="23 · Новый пациент", style="rounded,filled,dashed", color="#8a9aa5", fillcolor="#f4f6f7", URL="../web/forms/review/23-patient-new.png", target="_blank"];
+    N35 [label="35 · 404", style="rounded,filled,dashed", color="#8a9aa5", fillcolor="#f4f6f7", URL="../web/forms/review/35-not-found.png", target="_blank"];
+    N21 -> N01 [label="вход"];
+    N01 -> M [label="верхнее меню"];
+    M -> N02 [label="доступ"];
+    M -> N16 [label="расписание"];
+    M -> N17 [label="календарь"];
+    M -> N18 [label="настройки"];
+    M -> N19 [label="о системе"];
+    M -> N34 [label="сообщения", style=dashed];
+    M -> N35 [label="404", style=dashed];
+  }
+
+  subgraph cluster_card { label=<<b>КАРТОЧКА ПАЦИЕНТА</b>>; fontsize=13; fontcolor="#0b5d57"; style="rounded,dashed"; color="#b9dcd6";
+    N03 [label="03 · Обзор\nпациента", URL="../web/forms/review/03-overview.png", target="_blank"];
+    T [label="Вкладки\nпациента", shape=ellipse, style="filled", fillcolor="#eef3f4", color="#8a9aa5", fontsize=10];
+    N05 [label="05 · Назначение\nпрограммы", URL="../web/forms/review/05-program-assign.png", target="_blank"];
+    N06 [label="06 · Редактор\nзанятия", URL="../web/forms/review/06-session-editor.png", target="_blank"];
+    N07 [label="07 · История\nболезни", URL="../web/forms/review/07-medical-card.png", target="_blank"];
+    N26 [label="26 · Медкарта:\nредактирование", style="rounded,filled,dashed", color="#8a9aa5", fillcolor="#f4f6f7", URL="../web/forms/review/26-medical-edit.png", target="_blank"];
+    N08 [label="08 · Выполнение\nпрограммы", URL="../web/forms/review/08-progress.png", target="_blank"];
+    N09 [label="09 · Детали\nзанятия", URL="../web/forms/review/09-workout-details.png", target="_blank"];
+    N12 [label="12 · Состояние:\nпоследнее занятие", URL="../web/forms/review/12-doctor-state.png", target="_blank"];
+    N13 [label="13 · Состояние:\nстатистика", URL="../web/forms/review/13-state-stats.png", target="_blank"];
+    N14 [label="14 · Техника", URL="../web/forms/review/14-technique.png", target="_blank"];
+    N04 [label="04 · Обзор:\nзанятий нет", URL="../web/forms/review/04-overview-empty.png", target="_blank"];
+    N25 [label="25 · Обзор:\nпрограммы нет", style="rounded,filled,dashed", color="#8a9aa5", fillcolor="#f4f6f7", URL="../web/forms/review/25-overview-no-program.png", target="_blank"];
+    N01 -> N03 [label="открыть"];
+    N01 -> N23 [label="новый пациент", style=dashed];
+    N03 -> T [label="вкладки"];
+    T -> N05 [label="программа"];
+    T -> N07 [label="история"];
+    T -> N08 [label="выполнение"];
+    T -> N12 [label="состояние"];
+    T -> N14 [label="техника"];
+    N03 -> N04 [label="нет занятий", style=dashed];
+    N03 -> N25 [label="нет программы", style=dashed];
+    N25 -> N05 [label="назначить", style=dashed];
+    N05 -> N06 [label="упражнения"];
+    N06 -> N05 [label="сохранить"];
+    N07 -> N26 [label="редактировать", style=dashed];
+    N08 -> N09 [label="выбрать день"];
+    N09 -> N12 [label="состояние"];
+    N09 -> N14 [label="техника"];
+    N12 -> N13 [label="статистика"];
+    N13 -> N12 [label="последнее"];
+    N16 -> N17 [label="месяц"];
+    N16 -> N09 [label="занятие"];
+    N17 -> N09 [label="день"];
+  }
+
+  subgraph cluster_created { label=<<b>СОЗДАНИЕ</b>>; fontsize=13; fontcolor="#0b5d57"; style="rounded,dashed"; color="#b9dcd6";
+    N24 [label="24 · Пациент создан", style="rounded,filled,dashed", color="#8a9aa5", fillcolor="#f4f6f7", URL="../web/forms/review/24-patient-created.png", target="_blank"];
+    N23 -> N24 [label="создан"];
+    N24 -> N05 [label="назначить"];
+    N24 -> N02 [label="пароль"];
+  }
+
+  subgraph cluster_bridge { label=<<b>ПЕРЕХОД К ПАЦИЕНТУ</b>>; fontsize=13; fontcolor="#0b5d57"; style="rounded,dashed"; color="#b9dcd6";
+    N10 [label="10 · Замер\nдо занятия", URL="../web/forms/review/10-state-before.png", target="_blank"];
+    N02 -> N22 [label="новый пароль", style=dashed];
+    N04 -> N10 [label="первое занятие", style=dashed];
+  }
+
+  { rank=same; N20; N21; N22; }
+  { rank=same; N01; M; N03; }
+  { rank=same; N02; N16; N17; N18; N19; N34; N35; }
+  { rank=same; N05; N07; N08; N12; N14; }
+  { rank=same; N06; N26; N09; N13; }
+}

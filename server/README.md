@@ -72,16 +72,19 @@ docker compose up -d db
 | `GET` | `/api/v1/doctor/patients` | список пациентов кабинета с агрегатами (агрегаты считаются по `web/src/lib/aggregates.ts`) |
 | `GET` | `/api/v1/doctor/patients/{id}` | карточка пациента: программа и сессии по убыванию даты (404) |
 | `GET` | `/api/v1/doctor/sessions/{id}` | детальная сессия для кабинета врача (404) |
+| `GET` | `/api/v1/patient/overview` | свои данные: пациент, программа, плановые занятия, сессии |
 
 Полный контракт — [`docs/web-api-contract.md`](../docs/web-api-contract.md).
 
 **Авторизация:** эндпоинты `/api/v1/doctor/*` требуют заголовок
 `Authorization: Bearer <jwt>` и роль `doctor` — иначе 401 (нет/битый/протухший
-токен) или 403 (токен роли `patient`). `POST /api/v1/sessions` пока открыт:
-привязка пациента к токену — фаза 3.
+токен) или 403 (токен роли `patient`). `/api/v1/patient/*` требует роль
+`patient` (403 для врача). `POST /api/v1/sessions` пока открыт: привязка
+пациента к токену — следующий шаг.
 
 Демо-доступ после `seed_demo.py`: врач `demo@lfk.local` / `demo123`,
-пациенты (`anna@demo.local` и т.д.) — тот же пароль.
+пациенты (`anna@demo.local`, `maria@demo.local` и т.д.) — тот же пароль.
+Login пациента возвращает `patient_id` в ответе.
 
 ## Тесты
 

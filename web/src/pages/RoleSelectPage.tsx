@@ -37,6 +37,12 @@ export function RoleSelectPage() {
         </div>
       </div>
 
+      <p className="role-proto-link">
+        <Link className="btn btn-ghost" to="/prototype">
+          Открыть сквозной прототип
+        </Link>
+      </p>
+
       <p className="login-disclaimer">
         Исследовательский прототип. Не является медицинским изделием, не ставит
         диагнозов и не заменяет очную консультацию специалиста.

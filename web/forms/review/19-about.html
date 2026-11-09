@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>О системе</title>
+<style>
+  :root{
+    --bg:#f2f5f6; --card:#fff; --border:#dfe7ea; --text:#182530; --muted:#5b6b7a;
+    --accent:#0f766e; --accent-dark:#0b5d57; --accent-soft:#e2f0ee;
+    --good:#15803d; --good-soft:#e5f4e9; --warn:#a05e03; --warn-soft:#fbf0da;
+    --bad:#b3261e; --bad-soft:#fbe8e6; --radius:12px;
+    font-family: system-ui,-apple-system,"Segoe UI",Roboto,"PT Sans",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:210px;flex:0 0 210px;background:#fff;border-right:1px solid var(--border);padding:18px 14px;display:flex;flex-direction:column}
+  .collapse{font-size:12px;color:var(--muted);margin-bottom:18px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--muted);font-size:14px;margin-bottom:2px}
+  .nav-item.active{background:var(--accent-soft);color:var(--accent-dark);font-weight:600}
+  .nav-icon{width:18px;text-align:center}
+  .sidebar-foot{margin-top:auto;border-top:1px solid var(--border);padding-top:14px}
+  .main{flex:1;min-width:0}
+  .topbar{height:64px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 28px}
+  .brand{font-size:13px;font-weight:700;line-height:1.15}
+  .brand small{display:block;color:var(--muted);font-size:11px;font-weight:500}
+  .top-right{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+  .demo{background:var(--accent-soft);color:var(--accent-dark);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  .content{padding:26px 30px 40px;max-width:1080px}
+  h1{font-size:25px;margin:0 0 4px;letter-spacing:-.2px}
+  .sub{color:var(--muted);font-size:13.5px;margin:0}
+  .head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+  .btn{border:0;border-radius:9px;padding:9px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-ghost{background:#fff;border:1px solid var(--border);color:var(--text)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;margin-top:18px}
+  .col{display:flex;flex-direction:column;gap:14px}
+  .card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+  .card-title{font-size:14px;font-weight:700;margin-bottom:2px}
+  .card-note{font-size:11.5px;color:var(--muted);line-height:1.45;margin-bottom:10px}
+  .profile{display:flex;align-items:center;gap:11px;margin-bottom:10px}
+  .avatar{width:46px;height:46px;border-radius:50%;background:var(--accent-soft);color:var(--accent-dark);display:grid;place-items:center;font-weight:700;font-size:14px}
+  .name{font-size:15px;font-weight:700}
+  .meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #edf2f3;font-size:12px}
+  .row:last-child{border-bottom:0}
+  .row b{font-weight:600;text-align:right}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+  .setting{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #edf2f3}
+  .setting:last-child{border-bottom:0}
+  .setting b{display:block;font-size:12.5px;font-weight:600}
+  .setting span{display:block;font-size:11px;color:var(--muted);margin-top:2px;line-height:1.4}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;flex:0 0 auto}
+  .seg button{border:0;background:transparent;padding:6px 8px;font:inherit;font-size:10.5px;color:var(--muted);border-right:1px solid var(--border);cursor:pointer}
+  .seg button:last-child{border-right:0}
+  .seg button.active{background:var(--accent-soft);color:var(--accent-dark);font-weight:600}
+  .switch{width:36px;height:20px;border-radius:999px;background:#d8e2e5;position:relative;flex:0 0 36px;margin-top:2px}
+  .switch::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+  .switch.on{background:var(--accent)}
+  .switch.on::after{left:18px}
+  .note{font-size:10.5px;color:var(--muted);line-height:1.45;margin-top:8px}
+  .badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent-dark)}
+  .save-row{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+
+  .about-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start;margin-top:18px}
+  .about-left{display:flex;flex-direction:column;gap:12px}
+  .about-right{display:flex;flex-direction:column;gap:12px}
+  .about-text{font-size:12.5px;line-height:1.6;color:var(--text)}
+  .about-text p{margin:0 0 8px}
+  .about-text p:last-child{margin-bottom:0}
+  .feature{display:flex;gap:8px;font-size:12px;color:var(--muted);line-height:1.45;padding:4px 0}
+  .feature b{color:var(--text);font-weight:600}
+  .feature .dot{color:var(--accent-dark);font-weight:700;width:12px;flex:0 0 12px}
+  .warn-box{background:var(--warn-soft);border:1px solid #eed6a8;border-radius:9px;padding:9px 10px;font-size:11.5px;color:var(--warn);line-height:1.5}
+  .warn-box b{color:var(--text)}
+  .meta-row{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:5px 0;border-bottom:1px solid #edf2f3}
+  .meta-row:last-child{border-bottom:0}
+  .meta-row b{font-weight:600}
+  .link{color:var(--accent);font-weight:600;text-decoration:none;font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="collapse">↑&nbsp; Свернуть</div>
+    <div class="nav-item"><span class="nav-icon">👥</span> Пациенты</div>
+    <div class="nav-item"><span class="nav-icon">🗓</span> Расписание</div>
+    <div class="nav-item"><span class="nav-icon">📅</span> Календарь</div>
+    <div class="nav-item"><span class="nav-icon">💬</span> Сообщения</div>
+    <div class="nav-item"><span class="nav-icon">⚙️</span> Настройки</div>
+    <div class="nav-item active"><span class="nav-icon">ℹ️</span> О системе</div>
+    <div class="sidebar-foot nav-item"><span class="nav-icon">→</span> Выйти</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="brand">Виртуальный инструктор ЛФК<small>Кабинет врача</small></div>
+      <div class="top-right"><span class="demo">Демо-данные</span><span>Смирнова Ольга Ивановна</span></div>
+    </div>
+
+    <div class="content">
+      <div class="head">
+        <div>
+          <h1>О системе</h1>
+          <p class="sub">Виртуальный инструктор ЛФК · реабилитация после инсульта · прототип</p>
+        </div>
+      </div>
+
+      <div class="about-grid">
+        <div class="about-left">
+          <div class="card">
+            <div class="card-title">Для чего</div>
+            <div class="about-text">
+              <p>Система помогает пациенту после инсульта заниматься дома, а врачу — видеть выполнение программы, технику движений и состояние пациента между приёмами.</p>
+              <p>Это не замена очной реабилитации, а инструмент сопровождения: напоминает о занятиях, показывает динамику и помогает вовремя заметить проблему.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Что умеет</div>
+            <div class="feature"><span class="dot">•</span><span><b>Программа:</b> занятия по дням, шаблоны, перенос дат.</span></div>
+            <div class="feature"><span class="dot">•</span><span><b>Занятия:</b> упражнения, подходы, повторы и целевые метрики.</span></div>
+            <div class="feature"><span class="dot">•</span><span><b>Камера:</b> контроль техники и подсказки во время выполнения.</span></div>
+            <div class="feature"><span class="dot">•</span><span><b>Состояние:</b> давление, пульс, боль и самочувствие до/после.</span></div>
+            <div class="feature"><span class="dot">•</span><span><b>Обратная связь:</b> текст и голос — от пациента и от врача.</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Чего не делает</div>
+            <div class="about-text">
+              <p>Не ставит диагноз, не назначает лечение и не заменяет врача. Не является медицинским изделием.</p>
+              <p>Не работает как служба экстренной помощи. При острых симптомах — головокружении, слабости, боли в груди, резком ухудшении — нужно прекратить занятие и обратиться за медицинской помощью.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Приватность</div>
+            <div class="about-text">
+              <p>Видео с камеры обрабатывается на устройстве и не загружается на сервер. В систему передаются только метрики занятия, техника и обратная связь.</p>
+              <p>Доступ к данным — у лечащего врача и пациента. В демо-режиме данные живут до перезагрузки страницы.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="about-right">
+          <div class="card">
+            <div class="card-title">Версия</div>
+            <div class="meta-row"><span>Прототип</span><b>0.1.0</b></div>
+            <div class="meta-row"><span>Дата сборки</span><b>08.11.2026</b></div>
+            <div class="meta-row"><span>Режим</span><b>демо</b></div>
+            <div class="note">Интерфейс может меняться без предупреждения.</div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Поддержка</div>
+            <div class="about-text" style="font-size:11.5px">Вопросы по работе системы — через лечащего врача или поддержку проекта.</div>
+            <div class="meta-row"><span>E-mail</span><b>support@example.ru</b></div>
+            <div class="meta-row"><span>Телефон</span><b>+7 (000) 000-00-00</b></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Документы</div>
+            <div class="feature"><span class="dot">•</span><span><a class="link" href="#">Пользовательское соглашение</a></span></div>
+            <div class="feature"><span class="dot">•</span><span><a class="link" href="#">Политика обработки данных</a></span></div>
+            <div class="feature"><span class="dot">•</span><span><a class="link" href="#">Для разработчиков</a></span></div>
+          </div>
+
+          <div class="warn-box"><b>Важно:</b> при плохом самочувствии во время занятия остановитесь и свяжитесь с врачом. Система не заменяет экстренную помощь.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

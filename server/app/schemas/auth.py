@@ -1,5 +1,6 @@
 """Схемы авторизации (docs/web-api-contract.md, раздел «Авторизация»)."""
 
+import uuid
 from typing import Literal
 
 from pydantic import BaseModel
@@ -19,3 +20,5 @@ class TokenResponse(BaseModel):
     token_type: Literal["bearer"] = "bearer"
     role: Literal["doctor", "patient"]
     full_name: str
+    # Для роли `patient` — id пациента; у врача null.
+    patient_id: uuid.UUID | None = None

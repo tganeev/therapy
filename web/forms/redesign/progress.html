@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Выполнение программы — вид врача</title>
+<style>
+  :root{
+    --bg:#f2f5f6; --card:#fff; --border:#dfe7ea; --text:#182530; --muted:#5b6b7a;
+    --accent:#0f766e; --accent-dark:#0b5d57; --accent-soft:#e2f0ee;
+    --good:#15803d; --good-soft:#e5f4e9; --warn:#a05e03; --warn-soft:#fbf0da;
+    --bad:#b3261e; --bad-soft:#fbe8e6; --radius:12px;
+    font-family: system-ui,-apple-system,"Segoe UI",Roboto,"PT Sans",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:210px;flex:0 0 210px;background:#fff;border-right:1px solid var(--border);padding:18px 14px;display:flex;flex-direction:column}
+  .collapse{font-size:12px;color:var(--muted);margin-bottom:18px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--muted);font-size:14px;margin-bottom:2px}
+  .nav-item.active{background:var(--accent-soft);color:var(--accent-dark);font-weight:600}
+  .nav-icon{width:18px;text-align:center}
+  .sidebar-foot{margin-top:auto;border-top:1px solid var(--border);padding-top:14px}
+  .main{flex:1;min-width:0}
+  .topbar{height:64px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 28px}
+  .brand{font-size:13px;font-weight:700;line-height:1.15}
+  .brand small{display:block;color:var(--muted);font-size:11px;font-weight:500}
+  .top-right{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+  .demo{background:var(--accent-soft);color:var(--accent-dark);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  .content{padding:22px 28px 34px;max-width:1260px}
+  .back{color:var(--accent);font-size:13px;text-decoration:none;display:inline-block;margin-bottom:10px}
+  .head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+  h1{font-size:24px;margin:0 0 3px;letter-spacing:-.2px}
+  .sub{color:var(--muted);font-size:13px;margin:0}
+  .program{font-size:13px;color:var(--text);margin-top:5px}
+  .program b{font-weight:600}
+  .btn{border:0;border-radius:9px;padding:9px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-ghost{background:#fff;border:1px solid var(--border);color:var(--text)}
+  .tabs{display:flex;gap:22px;border-bottom:1px solid var(--border);margin:16px 0 14px}
+  .tab{padding:8px 0 10px;color:var(--muted);font-size:13.5px;font-weight:600;border-bottom:2px solid transparent;white-space:nowrap}
+  .tab.active{color:var(--accent-dark);border-color:var(--accent)}
+  .tab.future{color:#8a9aa5}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+  .col{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+  .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+  .card-title{font-size:15px;font-weight:700}
+  .meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .chip{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;background:#eef3f4;color:var(--muted)}
+  .chip.good{background:var(--good-soft);color:var(--good)}
+  .chip.warn{background:var(--warn-soft);color:var(--warn)}
+  .chip.bad{background:var(--bad-soft);color:var(--bad)}
+  table{width:100%;border-collapse:collapse}
+  th{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:8px 7px;border-bottom:1px solid var(--border);white-space:nowrap}
+  td{padding:10px 7px;border-bottom:1px solid #edf2f3;font-size:12.5px;vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  .mono{font-variant-numeric:tabular-nums;font-weight:600}
+  .delta{font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#eef3f4;color:var(--muted)}
+  .delta.up{background:var(--warn-soft);color:var(--warn)}
+  .delta.flat{background:#eef3f4;color:var(--muted)}
+  .pair-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:9px;border-top:1px solid #edf2f3;padding-top:9px}
+  .pair-foot b{color:var(--text);font-weight:600}
+  .chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px}
+  .legend{display:flex;gap:10px;font-size:10.5px;color:var(--muted);flex-wrap:wrap;align-items:center}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+  svg{width:100%;height:auto;display:block}
+  .axis{font-size:9px;fill:#7b8b97}
+  .gridline{stroke:#e8eff1;stroke-width:1}
+  .band-label{font-size:8.5px;fill:#4e7d77;font-weight:600}
+  .side-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+  .side-title{font-size:13px;font-weight:700;margin-bottom:2px}
+  .side-note{font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.4}
+  .quote{font-size:12px;color:var(--text);line-height:1.5;background:#f7fbfa;border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:9px 10px;margin-bottom:8px}
+  .audio{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:9px;padding:7px 8px;background:#fff}
+  .play{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:10px;flex:0 0 26px}
+  .wave{display:flex;align-items:center;gap:2px;flex:1;height:18px;overflow:hidden}
+  .wave i{display:block;width:2px;background:#9fcfc8;border-radius:2px}
+  .audio-time{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .divider{height:1px;background:#edf2f3;margin:10px 0}
+  .textarea{width:100%;border:1px solid var(--border);border-radius:9px;padding:8px 9px;font:inherit;font-size:12px;resize:none;min-height:58px;color:var(--text)}
+  .comment-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;flex-wrap:wrap}
+  .mic{font-size:11px;font-weight:700;color:var(--accent-dark);background:var(--accent-soft);border:1px solid #9fcfc8;border-radius:999px;padding:5px 9px;cursor:pointer}
+  .send{font-size:11px;font-weight:700;color:#fff;background:var(--accent);border:0;border-radius:7px;padding:6px 10px;cursor:pointer}
+  .patient-note{font-size:10.5px;color:var(--muted);margin-top:7px;line-height:1.4}
+  .missed{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:11px 13px;font-size:12px}
+  .missed b{font-size:13px}
+  .small{font-size:11px;color:var(--muted);line-height:1.45}
+  .pill{font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;background:#eef3f4;color:var(--muted)}
+  .pill.one{background:var(--warn-soft);color:var(--warn)}
+
+  .intro-note{font-size:12px;color:var(--muted);line-height:1.5;background:#f7fbfa;border:1px solid #e2eeec;border-radius:10px;padding:10px 12px;margin-bottom:12px}
+  .intro-note b{color:var(--text)}
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+  .stat{background:#fff;border:1px solid var(--border);border-radius:10px;padding:11px 12px}
+  .stat-label{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+  .stat-value{font-size:20px;font-weight:700;letter-spacing:-.4px;margin-top:3px;font-variant-numeric:tabular-nums}
+  .stat-value small{font-size:11px;color:var(--muted);font-weight:500;letter-spacing:0}
+  .stat-sub{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .seg{display:inline-flex;border:1px solid var(--border);background:#fff;border-radius:9px;overflow:hidden}
+  .seg button{border:0;background:transparent;padding:7px 11px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;border-right:1px solid var(--border)}
+  .seg button:last-child{border-right:0}
+  .seg button.active{background:var(--accent-soft);color:var(--accent-dark);font-weight:600}
+  .search{border:1px solid var(--border);border-radius:8px;padding:7px 10px;font:inherit;font-size:12px;width:250px;color:var(--text)}
+  .toggle{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:5px}
+  .toggle input{accent-color:var(--accent)}
+  .count{margin-left:auto;font-size:11px;color:var(--muted)}
+  .tech-grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
+  .table-card{padding:0;overflow:hidden}
+  .table-scroll{max-height:432px;overflow:auto}
+  .table-card table{min-width:760px}
+  .table-card thead th{position:sticky;top:0;background:#fff;z-index:1}
+  .row{cursor:pointer}
+  .row:hover td{background:#f8fbfb}
+  .row.selected td{background:#f1f8f6}
+  .row.selected td:first-child{box-shadow:inset 3px 0 var(--accent)}
+  .ex-name{font-weight:600;font-size:12.5px}
+  .ex-sub{font-size:10.5px;color:var(--muted);margin-top:1px}
+  .tech{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+  .tech small{font-size:10px;color:var(--muted);font-weight:500}
+  .median{font-size:11px;color:var(--muted);margin-top:1px}
+  .trend{font-size:10.5px;font-weight:700;padding:2px 5px;border-radius:5px;background:#eef3f4;color:var(--muted)}
+  .trend.up{background:var(--good-soft);color:var(--good)}
+  .trend.down{background:var(--bad-soft);color:var(--bad)}
+  .nodata{color:#8a9aa5}
+  .detail-card{padding:14px}
+  .detail-title{font-size:15px;font-weight:700}
+  .detail-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .big-tech{display:flex;align-items:baseline;gap:7px;margin:11px 0 2px}
+  .big-tech b{font-size:30px;letter-spacing:-1px}
+  .big-tech span{font-size:11px;color:var(--muted)}
+  .detail-note{font-size:11px;color:var(--muted);line-height:1.45}
+  .mini{background:#fbfdfd;border:1px solid #e8eff1;border-radius:9px;padding:8px;margin:9px 0}
+  .mini-title{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;margin-bottom:2px}
+  .issue{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:4px 0;border-bottom:1px solid #edf2f3}
+  .issue:last-child{border-bottom:0}
+  .issue b{font-weight:600}
+  .threshold{font-size:11px;color:var(--muted);line-height:1.45;background:#f7fbfa;border-radius:8px;padding:8px;margin-top:8px}
+  .definition{font-size:10.5px;color:var(--muted);line-height:1.5;margin-top:8px}
+  .scroll-hint{font-size:10.5px;color:var(--muted);padding:8px 12px;border-top:1px solid var(--border);background:#fbfdfd;display:flex;justify-content:space-between;gap:8px}
+  .scroll-hint a{color:var(--accent);text-decoration:none;font-weight:600}
+
+  .summary-note{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.4}
+  .period-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .cal-card{padding:14px}
+  .cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+  .cal-title{font-size:14px;font-weight:700}
+  .cal-nav{display:flex;gap:4px}
+  .cal-nav button{width:28px;height:26px;border:1px solid var(--border);background:#fff;border-radius:7px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer}
+  .cal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px}
+  .cal-wd{font-size:9px;text-transform:uppercase;color:var(--muted);text-align:center;font-weight:700;padding:2px 0}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .day{min-height:38px;border:1px solid transparent;border-radius:7px;padding:3px 4px;font-size:10.5px;color:var(--muted);background:#f7fafb;position:relative}
+  .day .dnum{font-weight:600}
+  .day.out{background:transparent;color:#b9c5cb}
+  .day.prog{background:#fff;border-color:#e3ebed;color:var(--text)}
+  .day.done{background:var(--good-soft);border-color:#c8e4cf;color:var(--good)}
+  .day.missed{background:var(--bad-soft);border-color:#efc8c4;color:var(--bad)}
+  .day.future{background:#f7fafb;border-color:#e3ebed;color:#8a9aa5}
+  .day.selected{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+  .day .mark{position:absolute;right:4px;bottom:3px;font-size:8px;font-weight:700}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin-top:8px}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px}
+  .weeks{margin-top:12px}
+  .weeks table{min-width:0}
+  .weeks th{font-size:9px;padding:7px 6px}
+  .weeks td{font-size:11.5px;padding:8px 6px}
+  .weeks .total td{font-weight:700;border-top:1px solid var(--border);background:#fbfdfd}
+  .day-card{padding:14px}
+  .day-title{font-size:15px;font-weight:700}
+  .day-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .day-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #edf2f3;font-size:11.5px}
+  .day-row:last-child{border-bottom:0}
+  .day-row b{font-weight:600;text-align:right}
+  .day-actions{display:flex;flex-direction:column;gap:6px;margin-top:9px}
+  .note{font-size:10.5px;color:var(--muted);line-height:1.45;margin-top:7px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="collapse">↑&nbsp; Свернуть</div>
+    <div class="nav-item active"><span class="nav-icon">👥</span> Пациенты</div>
+    <div class="nav-item"><span class="nav-icon">🗓</span> Расписание</div>
+    <div class="nav-item"><span class="nav-icon">📅</span> Календарь</div>
+    <div class="nav-item"><span class="nav-icon">💬</span> Сообщения</div>
+    <div class="nav-item"><span class="nav-icon">⚙️</span> Настройки</div>
+    <div class="nav-item"><span class="nav-icon">ℹ️</span> О системе</div>
+    <div class="sidebar-foot nav-item"><span class="nav-icon">→</span> Выйти</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="brand">Виртуальный инструктор ЛФК<small>Кабинет врача</small></div>
+      <div class="top-right"><span class="demo">Демо-данные</span><span>Смирнова Ольга Ивановна</span></div>
+    </div>
+
+    <div class="content">
+      <a class="back" href="#">← Пациенты</a>
+      <div class="head">
+        <div>
+          <h1>Иванова Анна Сергеевна</h1>
+          <p class="sub">34 года · МКБ-10 I69.3</p>
+          <div class="program"><b>Реабилитационная программа</b> · неделя 4 из 4 · 12 упражнений</div>
+        </div>
+        <div><button class="btn btn-ghost">Экспорт</button></div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab">Обзор</div>
+        <div class="tab">Программа</div>
+        <div class="tab">История болезни</div>
+        <div class="tab active">Выполнение</div>
+        <div class="tab">Состояние</div>
+        <div class="tab">Техника</div>
+      </div>
+
+      <div class="intro-note" style="margin-bottom:10px"><b>«Выполнено» разделено на три вещи:</b> занятие (завершено), упражнение (закрыто ≥ 90% плана повторов) и техника (качество). Это разные показатели, поэтому они не складываются в один процент.</div>
+
+      <div class="stats">
+        <div class="stat"><div class="stat-label">Занятия</div><div class="stat-value">12 <small>из 13</small></div><div class="stat-sub">92% · 1 пропуск</div></div>
+        <div class="stat"><div class="stat-label">Упражнения</div><div class="stat-value">144 <small>из 156</small></div><div class="stat-sub">92% · закрыто ≥ 90% плана</div></div>
+        <div class="stat"><div class="stat-label">Пропуски</div><div class="stat-value">1</div><div class="stat-sub">причина указана</div></div>
+        <div class="stat"><div class="stat-label">Техника</div><div class="stat-value">77%</div><div class="stat-sub">подробно — во вкладке «Техника»</div></div>
+      </div>
+
+      <div class="period-row">
+        <div class="seg"><button>Неделя</button><button class="active">Месяц</button><button>Вся программа</button></div>
+        <span class="summary-note">Нажмите на день, чтобы открыть детали. Для длинных программ — по неделям, без простыни из 300 занятий.</span>
+      </div>
+
+      <div class="tech-grid">
+        <div class="col">
+          <div class="card cal-card">
+            <div class="cal-head">
+              <div class="cal-title">Ноябрь 2026</div>
+              <div class="cal-nav"><button>‹</button><button>›</button></div>
+            </div>
+            <div class="cal-week"><div class="cal-wd">пн</div><div class="cal-wd">вт</div><div class="cal-wd">ср</div><div class="cal-wd">чт</div><div class="cal-wd">пт</div><div class="cal-wd">сб</div><div class="cal-wd">вс</div></div>
+            <div class="cal-grid">
+              <div class="day out"><span class="dnum">26</span></div><div class="day out"><span class="dnum">27</span></div><div class="day out"><span class="dnum">28</span></div><div class="day out"><span class="dnum">29</span></div><div class="day out"><span class="dnum">30</span></div><div class="day out"><span class="dnum">31</span></div><div class="day out"><span class="dnum">1</span></div>
+              <div class="day prog"><span class="dnum">2</span></div><div class="day prog missed"><span class="dnum">3</span><span class="mark">×</span></div><div class="day prog"><span class="dnum">4</span></div><div class="day prog done"><span class="dnum">5</span><span class="mark">✓</span></div><div class="day prog"><span class="dnum">6</span></div><div class="day prog done selected"><span class="dnum">7</span><span class="mark">✓</span></div><div class="day prog"><span class="dnum">8</span></div>
+              <div class="day out"><span class="dnum">9</span></div><div class="day out"><span class="dnum">10</span></div><div class="day out"><span class="dnum">11</span></div><div class="day out"><span class="dnum">12</span></div><div class="day out"><span class="dnum">13</span></div><div class="day out"><span class="dnum">14</span></div><div class="day out"><span class="dnum">15</span></div>
+              <div class="day out"><span class="dnum">16</span></div><div class="day out"><span class="dnum">17</span></div><div class="day out"><span class="dnum">18</span></div><div class="day out"><span class="dnum">19</span></div><div class="day out"><span class="dnum">20</span></div><div class="day out"><span class="dnum">21</span></div><div class="day out"><span class="dnum">22</span></div>
+              <div class="day out"><span class="dnum">23</span></div><div class="day out"><span class="dnum">24</span></div><div class="day out"><span class="dnum">25</span></div><div class="day out"><span class="dnum">26</span></div><div class="day out"><span class="dnum">27</span></div><div class="day out"><span class="dnum">28</span></div><div class="day out"><span class="dnum">29</span></div>
+              <div class="day out"><span class="dnum">30</span></div><div class="day out"><span class="dnum">1</span></div><div class="day out"><span class="dnum">2</span></div><div class="day out"><span class="dnum">3</span></div><div class="day out"><span class="dnum">4</span></div><div class="day out"><span class="dnum">5</span></div><div class="day out"><span class="dnum">6</span></div>
+            </div>
+            <div class="legend"><span><i style="background:#c8e4cf"></i>занятие завершено</span><span><i style="background:#efc8c4"></i>пропуск</span><span><i style="background:#e3ebed"></i>впереди / вне программы</span><span>Выбран 07.11</span></div>
+          </div>
+
+          <div class="card weeks">
+            <div class="card-head" style="margin-bottom:6px"><div><div class="card-title" style="font-size:13px">По неделям</div><div class="meta">агрегаты, а не список из 20 упражнений</div></div></div>
+            <table>
+              <thead><tr><th>Неделя</th><th>План</th><th>Проведено</th><th>Пропущено</th><th>Упражнения</th><th>Техника</th></tr></thead>
+              <tbody>
+                <tr><td>13–19.10</td><td>4</td><td>4</td><td>0</td><td>48 / 48</td><td>74%</td></tr>
+                <tr><td>20–26.10</td><td>3</td><td>3</td><td>0</td><td>36 / 36</td><td>76%</td></tr>
+                <tr><td>27.10–02.11</td><td>3</td><td>3</td><td>0</td><td>36 / 36</td><td>78%</td></tr>
+                <tr><td>03–09.11</td><td>3</td><td>2</td><td>1</td><td>24 / 36</td><td>77%</td></tr>
+                <tr class="total"><td>Итого</td><td>13</td><td>12</td><td>1</td><td>144 / 156</td><td>77%</td></tr>
+              </tbody>
+            </table>
+            <div class="note">В неделе 03–09.11 одно занятие пропущено. Причина: «не было времени». Пропуск не превращается в нулевые повторы и не скрывается.</div>
+          </div>
+        </div>
+
+        <div class="card day-card">
+          <div class="day-title">07.11.2026, суббота</div>
+          <div class="day-sub">занятие · 12 упражнений</div>
+          <div style="margin-top:6px"><span class="chip good">завершено</span> <span class="chip">12 из 12 упражнений</span></div>
+
+          <div class="day-row"><span>Упражнения закрыто</span><b>12 из 12</b></div>
+          <div class="day-row"><span>Повторы</span><b>120 · техника 79%</b></div>
+          <div class="day-row"><span>Состояние</span><b>128/82 · пульс 76</b></div>
+          <div class="day-row"><span>Отзыв пациента</span><b>текст + голос</b></div>
+          <div class="day-row"><span>Комментарий врача</span><b>есть</b></div>
+
+          <div class="day-actions">
+            <button class="btn btn-primary" style="font-size:12px;padding:8px">Детали занятия →</button>
+            <button class="btn btn-ghost" style="font-size:12px;padding:7px">Открыть состояние</button>
+          </div>
+
+          <div class="note">Здесь нет названий 12 упражнений: это день программы. Названия и техника — в деталях занятия и во вкладке «Техника».</div>
+
+          <div class="divider" style="height:1px;background:#edf2f3;margin:11px 0"></div>
+          <div class="side-title" style="font-size:12px">Если день пропущен</div>
+          <div class="note">В карточке дня будет причина и данные тонометра, если пациент их внёс. Без нулей и без «не выполнено» красным.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

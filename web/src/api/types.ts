@@ -13,7 +13,7 @@ export interface AuthInfo {
   role: Role;
   full_name: string;
   /** Для роли `patient` — id пациента из справочника. */
-  patient_id?: string;
+  patient_id?: string | null;
 }
 
 export interface ProgramExercise {
@@ -39,6 +39,13 @@ export interface Patient {
   full_name: string;
   birth_year: number;
   program: TrainingProgram | null;
+}
+
+/** Данные пациентского контура: программа и свои сессии. */
+export interface PatientCabinetOverview {
+  patient: Patient;
+  program: ProgramDetail | null;
+  sessions: Session[];
 }
 
 /** session_summary движка: docs/algo-spec.md §8. */

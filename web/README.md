@@ -8,8 +8,9 @@
 Прототип не является медицинским изделием, не ставит диагнозов и не заменяет
 очную консультацию специалиста.
 
-Стек: React 19 + TypeScript + Vite, react-router 7, recharts 3, vitest 5.
-PWA-манифест без offline shell — кабинету нужна сеть для API.
+Стек: React 19 + TypeScript + Vite, react-router 7, recharts 3, vitest 5,
+MediaPipe Tasks Vision (поза в браузере). PWA-манифест без offline shell —
+кабинету нужна сеть для API.
 
 ## Запуск
 
@@ -38,15 +39,42 @@ VITE_API_BASE=http://localhost:8000 npm run dev
 ```
 
 Контракт — `docs/web-api-contract.md`; типы — `src/api/types.ts`.
-Разделы, которых в контракте бэкенда пока нет (медкарта, отзывы, занятия,
-вход пациента), в live-режиме отвечают ошибкой 501 с понятным сообщением.
+Пациентский контур чтения уже поддержан (login + `GET /patient/overview`);
+разделы, которых в контракте пока нет (медкарта, отзывы), в live-режиме
+отвечают ошибкой 501 с понятным сообщением.
+
+## Камера
+
+Экран `/patient/run/:plannedId` работает в двух режимах: камера и симуляция.
+Камера скачивает модель и WASM **локально** (в git они не хранятся):
+
+```bash
+cd web
+npm run fetch:model   # public/models/pose_landmarker_full.task + public/wasm
+npm run dev
+```
+
+- инференс идёт в браузере, кадры не уходят на сервер;
+- цифровой зум 0.6–2.5× (меньше 1.0 — картинка с полями), панорама
+  перетаскиванием, переключение 16:9 / 4:3 для большего вертикального обзора;
+- зум не расширяет угол обзора камеры: если тело не помещается физически,
+  нужна широкоугольная камера/телефон или зеркало;
+- подсказки по свету, дистанции и попаданию в кадр, голос ru-RU можно
+  отключить кнопкой;
+- Chrome/Edge — официально, Yandex — Chromium-смоук, Firefox — best effort;
+- камера требует `localhost` или HTTPS;
+- при ошибке камеры форма предлагает продолжить симуляцией;
+- `VITE_CAMERA_MODE=off` отключает камеру и оставляет симуляцию;
+- сохранение сессии из камеры появится на следующем этапе.
 
 ## Команды
 
 ```bash
-npm test         # vitest: агрегаты, календарь, занятия, медкарта, контракт демо
-npm run build    # tsc --noEmit + vite build → dist/
-npm run gen:demo # перегенерация src/data/demo.json (из корня репозитория)
+npm test            # vitest: движок, агрегаты, календарь, медкарта, контракт
+npm run test:engine # только паритет TS-движка с golden-фикстурами
+npm run build       # tsc --noEmit + vite build → dist/
+npm run fetch:model # модель MediaPipe + WASM в public/
+npm run gen:demo    # перегенерация src/data/demo.json (из корня репозитория)
 ```
 
 ## Экраны (формы)
@@ -76,6 +104,9 @@ npm run gen:demo # перегенерация src/data/demo.json (из корн�
 |---|---|
 | `src/api/` | контракт (`types.ts`), live-клиент (`live.ts`), демо-адаптер (`demo.ts`), выбор контура (`index.ts`) |
 | `src/auth/` | `AuthContext`: JWT + роль + `patient_id` в localStorage, выход по 401 |
+| `src/engine/` | TS-порт movement-engine: One Euro, признаки, FSM, правила, summary; тесты на фикстурах |
+| `src/camera/` | камера и MediaPipe: `getUserMedia`, `PoseLandmarker`, цикл кадров, скелет |
+| `src/components/camera/` | форма выполнения с камерой: состояния, framing, пауза, сводка |
 | `src/lib/exercises.ts` | метаданные упражнений — импорт общих `exercises/*.json` |
 | `src/lib/aggregates.ts` | агрегаты: итоги, выполнение программы, повторы по дням, ROM, замечания |
 | `src/lib/calendar.ts` | календарь назначений: сетка месяца, add/remove/update, `renumberPlan` |
@@ -95,3 +126,18 @@ npm run gen:demo # перегенерация src/data/demo.json (из корн�
   и упражнению, допуск ±3 дня).
 - Изменения в демо-режиме (пациенты, программы, медкарты, отзывы) живут
   только до перезагрузки страницы — хранилища нет.
+
+## Сквозной прототип
+
+`/prototype` — отдельный демо-сценарий без авторизации и backend: врач → пациент, сохранение в `localStorage`.
+
+- `/prototype/patients` — пациенты;
+- `/prototype/patients/anna` — обзор;
+- `/prototype/patients/anna/program` — программа;
+- `/prototype/patients/anna/program/session` — редактор занятия;
+- `/prototype/schedule` — расписание;
+- `/prototype/patient` — кабинет пациента;
+- `/prototype/patient/before|run|after` — замеры и занятие;
+- `/prototype/patient/progress` — прогресс.
+
+Сброс демо — в боковом меню. Подробности: `docs/prototype.md`.

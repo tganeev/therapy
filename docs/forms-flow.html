@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Логика форм · 35 экранов</title>
+<style>
+  :root{--bg:#f2f5f6;--card:#fff;--border:#dfe7ea;--text:#182530;--muted:#5b6b7a;--accent:#0f766e;--accent-soft:#e2f0ee;--radius:12px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PT Sans",Arial,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+  .page{max-width:1500px;margin:0 auto;padding:28px 26px 44px}
+  header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:12px}
+  h1{font-size:28px;margin:0 0 4px;letter-spacing:-.4px}
+  .sub{color:var(--muted);margin:0}
+  .badge{background:var(--accent-soft);color:#0b5d57;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+  .legend{background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 13px;font-size:12px;color:var(--muted);margin:14px 0 18px;line-height:1.55}
+  .legend b{color:var(--text)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:24px 0 8px}
+  .card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:12px;overflow:auto}
+  .card img{width:100%;height:auto;display:block}
+  .flow-frame{width:100%;background:#f7fafb}
+  .flow-frame.doctor{aspect-ratio:3964/2983}
+  .flow-frame.patient{aspect-ratio:4226/1126}
+  .flow-frame iframe{width:100%;height:100%;display:block;border:0}
+  .meta{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:8px}
+  .meta a{color:var(--accent);font-weight:600;text-decoration:none}
+  .links{background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:12px;line-height:1.6}
+  .links b{display:block;margin-bottom:3px}
+  .links a{color:var(--accent);text-decoration:none;font-weight:600}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .note{font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:10px}
+  @media (max-width:900px){.grid2{grid-template-columns:1fr}header{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div><h1>Логика форм</h1><p class="sub">Все 35 экранов: 19 новых макетов и 16 форм «как есть». Вход, кабинет врача, кабинет пациента.</p></div>
+    <span class="badge">35 экранов · все связи</span>
+  </header>
+
+  <div class="legend">
+    <b>Как читать:</b> бирюзовый — новый макет; серый пунктир — форма «как есть»; стрелка — переход; <b>M</b> — меню врача; <b>T</b> — вкладки карточки пациента (это не формы).<br />
+    <b>Клик по узлу</b> открывает соответствующий макет из <code>web/forms/review/</code>.<br />
+    <b>Не входит:</b> архив отложен; 404 — fallback, а не клинический маршрут.
+  </div>
+
+  <h2>Врач</h2>
+  <div class="card"><div class="flow-frame doctor"><iframe src="forms-flow-doctor.svg" title="Логика форм врача"></iframe></div></div>
+  <div class="meta"><a href="forms-flow-doctor.svg" target="_blank">Открыть SVG</a><a href="forms-flow-doctor.png" target="_blank">PNG</a><a href="forms-flow-doctor.dot" target="_blank">Graphviz</a></div>
+
+  <h2>Пациент</h2>
+  <div class="card"><div class="flow-frame patient"><iframe src="forms-flow-patient.svg" title="Логика форм пациента"></iframe></div></div>
+  <div class="meta"><a href="forms-flow-patient.svg" target="_blank">Открыть SVG</a><a href="forms-flow-patient.png" target="_blank">PNG</a><a href="forms-flow-patient.dot" target="_blank">Graphviz</a></div>
+
+  <div class="grid2" style="margin-top:18px">
+    <div class="links"><b>Ключевые связки врача</b>
+      01 → 03 → 05 → 06 — пациент → обзор → программа → редактор.<br />
+      01/03 → 02 → 22 — доступ → вход пациента.<br />
+      01 → 23 → 24 → 05/02 — новый пациент → создан → программа/пароль.<br />
+      03 → 08 → 09 → 12/14 — выполнение → детали → состояние/техника.<br />
+      01 → 16 → 17 → 09 — расписание/календарь → детали занятия.
+    </div>
+    <div class="links"><b>Ключевые связки пациента</b>
+      22 → 27 → 30 → 10 → 32 → 11 → 15 — вход → тренировка → замер → камера → замер после → прогресс.<br />
+      27 → 28/29/30 — календарь, список, карточка.<br />
+      15 → 30/10 — прогресс → открыть занятие / продолжить.<br />
+      30/32 → 33 — описание упражнения.<br />
+      03 → 04 → 10 — нет занятий → первый замер.
+    </div>
+  </div>
+
+  <div class="note">
+    Полная таблица переходов: <a href="forms-flow.md">forms-flow.md</a>. Исходные макеты: <a href="../web/forms/review/index.html">web/forms/review/index.html</a>.<br />
+    Все 35 форм присутствуют на схемах: 01–19 — новые, 20–35 — «как есть».
+  </div>
+</div>
+</body>
+</html>

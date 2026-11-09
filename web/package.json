@@ -8,9 +8,12 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:engine": "vitest run src/engine",
+    "fetch:model": "node scripts/fetch-model.mjs",
     "gen:demo": "python3 ../tools/gen_demo_data.py"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.21",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.6.1",

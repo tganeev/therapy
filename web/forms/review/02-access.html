@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Доступ пациента — пароль и восстановление</title>
+<style>
+  :root{
+    --bg:#f2f5f6; --card:#fff; --border:#dfe7ea; --text:#182530; --muted:#5b6b7a;
+    --accent:#0f766e; --accent-dark:#0b5d57; --accent-soft:#e2f0ee;
+    --good:#15803d; --good-soft:#e5f4e9; --warn:#a05e03; --warn-soft:#fbf0da;
+    --bad:#b3261e; --bad-soft:#fbe8e6; --radius:12px;
+    font-family: system-ui,-apple-system,"Segoe UI",Roboto,"PT Sans",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:210px;flex:0 0 210px;background:#fff;border-right:1px solid var(--border);padding:18px 14px;display:flex;flex-direction:column}
+  .collapse{font-size:12px;color:var(--muted);margin-bottom:18px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--muted);font-size:14px;margin-bottom:2px}
+  .nav-item.active{background:var(--accent-soft);color:var(--accent-dark);font-weight:600}
+  .nav-icon{width:18px;text-align:center}
+  .sidebar-foot{margin-top:auto;border-top:1px solid var(--border);padding-top:14px}
+  .main{flex:1;min-width:0}
+  .topbar{height:64px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 28px}
+  .brand{font-size:13px;font-weight:700;line-height:1.15}
+  .brand small{display:block;color:var(--muted);font-size:11px;font-weight:500}
+  .top-right{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+  .demo{background:var(--accent-soft);color:var(--accent-dark);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  .content{padding:22px 28px 34px;max-width:1260px}
+  .back{color:var(--accent);font-size:13px;text-decoration:none;display:inline-block;margin-bottom:10px}
+  .head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+  h1{font-size:24px;margin:0 0 3px;letter-spacing:-.2px}
+  .sub{color:var(--muted);font-size:13px;margin:0}
+  .program{font-size:13px;color:var(--text);margin-top:5px}
+  .program b{font-weight:600}
+  .btn{border:0;border-radius:9px;padding:9px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-ghost{background:#fff;border:1px solid var(--border);color:var(--text)}
+  .tabs{display:flex;gap:22px;border-bottom:1px solid var(--border);margin:16px 0 14px}
+  .tab{padding:8px 0 10px;color:var(--muted);font-size:13.5px;font-weight:600;border-bottom:2px solid transparent;white-space:nowrap}
+  .tab.active{color:var(--accent-dark);border-color:var(--accent)}
+  .tab.future{color:#8a9aa5}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+  .col{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+  .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+  .card-title{font-size:15px;font-weight:700}
+  .meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .chip{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;background:#eef3f4;color:var(--muted)}
+  .chip.good{background:var(--good-soft);color:var(--good)}
+  .chip.warn{background:var(--warn-soft);color:var(--warn)}
+  .chip.bad{background:var(--bad-soft);color:var(--bad)}
+  table{width:100%;border-collapse:collapse}
+  th{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:8px 7px;border-bottom:1px solid var(--border);white-space:nowrap}
+  td{padding:10px 7px;border-bottom:1px solid #edf2f3;font-size:12.5px;vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  .mono{font-variant-numeric:tabular-nums;font-weight:600}
+  .delta{font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#eef3f4;color:var(--muted)}
+  .delta.up{background:var(--warn-soft);color:var(--warn)}
+  .delta.flat{background:#eef3f4;color:var(--muted)}
+  .pair-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:9px;border-top:1px solid #edf2f3;padding-top:9px}
+  .pair-foot b{color:var(--text);font-weight:600}
+  .chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px}
+  .legend{display:flex;gap:10px;font-size:10.5px;color:var(--muted);flex-wrap:wrap;align-items:center}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+  svg{width:100%;height:auto;display:block}
+  .axis{font-size:9px;fill:#7b8b97}
+  .gridline{stroke:#e8eff1;stroke-width:1}
+  .band-label{font-size:8.5px;fill:#4e7d77;font-weight:600}
+  .side-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+  .side-title{font-size:13px;font-weight:700;margin-bottom:2px}
+  .side-note{font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.4}
+  .quote{font-size:12px;color:var(--text);line-height:1.5;background:#f7fbfa;border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:9px 10px;margin-bottom:8px}
+  .audio{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:9px;padding:7px 8px;background:#fff}
+  .play{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:10px;flex:0 0 26px}
+  .wave{display:flex;align-items:center;gap:2px;flex:1;height:18px;overflow:hidden}
+  .wave i{display:block;width:2px;background:#9fcfc8;border-radius:2px}
+  .audio-time{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .divider{height:1px;background:#edf2f3;margin:10px 0}
+  .textarea{width:100%;border:1px solid var(--border);border-radius:9px;padding:8px 9px;font:inherit;font-size:12px;resize:none;min-height:58px;color:var(--text)}
+  .comment-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;flex-wrap:wrap}
+  .mic{font-size:11px;font-weight:700;color:var(--accent-dark);background:var(--accent-soft);border:1px solid #9fcfc8;border-radius:999px;padding:5px 9px;cursor:pointer}
+  .send{font-size:11px;font-weight:700;color:#fff;background:var(--accent);border:0;border-radius:7px;padding:6px 10px;cursor:pointer}
+  .patient-note{font-size:10.5px;color:var(--muted);margin-top:7px;line-height:1.4}
+  .missed{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:11px 13px;font-size:12px}
+  .missed b{font-size:13px}
+  .small{font-size:11px;color:var(--muted);line-height:1.45}
+  .pill{font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;background:#eef3f4;color:var(--muted)}
+  .pill.one{background:var(--warn-soft);color:var(--warn)}
+
+  .intro-note{font-size:12px;color:var(--muted);line-height:1.5;background:#f7fbfa;border:1px solid #e2eeec;border-radius:10px;padding:10px 12px;margin-bottom:12px}
+  .intro-note b{color:var(--text)}
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+  .stat{background:#fff;border:1px solid var(--border);border-radius:10px;padding:11px 12px}
+  .stat-label{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+  .stat-value{font-size:20px;font-weight:700;letter-spacing:-.4px;margin-top:3px;font-variant-numeric:tabular-nums}
+  .stat-value small{font-size:11px;color:var(--muted);font-weight:500;letter-spacing:0}
+  .stat-sub{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .seg{display:inline-flex;border:1px solid var(--border);background:#fff;border-radius:9px;overflow:hidden}
+  .seg button{border:0;background:transparent;padding:7px 11px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;border-right:1px solid var(--border)}
+  .seg button:last-child{border-right:0}
+  .seg button.active{background:var(--accent-soft);color:var(--accent-dark);font-weight:600}
+  .search{border:1px solid var(--border);border-radius:8px;padding:7px 10px;font:inherit;font-size:12px;width:250px;color:var(--text)}
+  .toggle{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:5px}
+  .toggle input{accent-color:var(--accent)}
+  .count{margin-left:auto;font-size:11px;color:var(--muted)}
+  .tech-grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
+  .table-card{padding:0;overflow:hidden}
+  .table-scroll{max-height:432px;overflow:auto}
+  .table-card table{min-width:760px}
+  .table-card thead th{position:sticky;top:0;background:#fff;z-index:1}
+  .row{cursor:pointer}
+  .row:hover td{background:#f8fbfb}
+  .row.selected td{background:#f1f8f6}
+  .row.selected td:first-child{box-shadow:inset 3px 0 var(--accent)}
+  .ex-name{font-weight:600;font-size:12.5px}
+  .ex-sub{font-size:10.5px;color:var(--muted);margin-top:1px}
+  .tech{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+  .tech small{font-size:10px;color:var(--muted);font-weight:500}
+  .median{font-size:11px;color:var(--muted);margin-top:1px}
+  .trend{font-size:10.5px;font-weight:700;padding:2px 5px;border-radius:5px;background:#eef3f4;color:var(--muted)}
+  .trend.up{background:var(--good-soft);color:var(--good)}
+  .trend.down{background:var(--bad-soft);color:var(--bad)}
+  .nodata{color:#8a9aa5}
+  .detail-card{padding:14px}
+  .detail-title{font-size:15px;font-weight:700}
+  .detail-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .big-tech{display:flex;align-items:baseline;gap:7px;margin:11px 0 2px}
+  .big-tech b{font-size:30px;letter-spacing:-1px}
+  .big-tech span{font-size:11px;color:var(--muted)}
+  .detail-note{font-size:11px;color:var(--muted);line-height:1.45}
+  .mini{background:#fbfdfd;border:1px solid #e8eff1;border-radius:9px;padding:8px;margin:9px 0}
+  .mini-title{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;margin-bottom:2px}
+  .issue{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:4px 0;border-bottom:1px solid #edf2f3}
+  .issue:last-child{border-bottom:0}
+  .issue b{font-weight:600}
+  .threshold{font-size:11px;color:var(--muted);line-height:1.45;background:#f7fbfa;border-radius:8px;padding:8px;margin-top:8px}
+  .definition{font-size:10.5px;color:var(--muted);line-height:1.5;margin-top:8px}
+  .scroll-hint{font-size:10.5px;color:var(--muted);padding:8px 12px;border-top:1px solid var(--border);background:#fbfdfd;display:flex;justify-content:space-between;gap:8px}
+  .scroll-hint a{color:var(--accent);text-decoration:none;font-weight:600}
+
+  .assign-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+  .left-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .right-col{display:flex;flex-direction:column;gap:12px}
+  .form-grid{display:grid;grid-template-columns:1.4fr .7fr .9fr .9fr;gap:10px}
+  .field{display:block}
+  .field span{display:block;font-size:10.5px;color:var(--muted);font-weight:600;margin-bottom:3px}
+  .field input,.field select{width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 9px;font:inherit;font-size:12px;background:#fff;color:var(--text)}
+  .phases{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;align-items:center}
+  .phase-chip{font-size:10.5px;border:1px solid #d9e6e3;background:#f7fbfa;color:var(--text);border-radius:999px;padding:4px 8px}
+  .phase-chip b{font-weight:600}
+  .template{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .template select{min-width:250px}
+  .days{display:flex;gap:5px;flex-wrap:wrap}
+  .wd{border:1px solid var(--border);border-radius:7px;padding:5px 8px;font-size:11px;color:var(--muted);background:#fff}
+  .wd.on{border-color:#9fcfc8;background:var(--accent-soft);color:var(--accent-dark);font-weight:600}
+  .template-note{font-size:10.5px;color:var(--muted);line-height:1.45;margin-top:7px}
+  .cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .cal-wd{font-size:9px;text-transform:uppercase;color:var(--muted);text-align:center;font-weight:700;padding:2px 0}
+  .day{min-height:44px;border:1px solid transparent;border-radius:7px;padding:4px 5px;font-size:11px;color:var(--muted);background:#f7fafb;position:relative}
+  .day .dnum{font-weight:600}
+  .day.out{background:transparent;color:#b9c5cb}
+  .day.prog{background:#fff;border-color:#e3ebed;color:var(--text)}
+  .day.session{background:var(--accent-soft);border-color:#b9dcd6;color:var(--accent-dark)}
+  .day.session .mark{position:absolute;right:4px;bottom:3px;font-size:8px;font-weight:700}
+  .day.selected{outline:2px solid var(--accent);border-color:var(--accent)}
+  .day.past{background:#f7fafb;color:#aab8bf}
+  .legend{display:flex;gap:9px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin-top:7px}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px}
+  .right-card{padding:13px}
+  .right-title{font-size:13.5px;font-weight:700}
+  .right-sub{font-size:11px;color:var(--muted);margin-top:2px}
+  .day-info{display:flex;flex-direction:column;gap:6px;margin:9px 0}
+  .day-info div{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;border-bottom:1px solid #edf2f3;padding:4px 0}
+  .day-info b{font-weight:600;text-align:right}
+  .right-actions{display:flex;flex-direction:column;gap:6px}
+  .btn-sm{font-size:11.5px;padding:7px 9px}
+  .copy-row{display:flex;gap:6px;align-items:center;margin-bottom:7px}
+  .copy-row select{flex:1;border:1px solid var(--border);border-radius:7px;padding:6px;font:inherit;font-size:11px;background:#fff}
+  .preview{background:#f7fbfa;border:1px solid #e2eeec;border-radius:9px;padding:9px;font-size:11.5px;color:var(--muted);line-height:1.45}
+  .preview b{color:var(--text)}
+  .actions-row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+  .warning{font-size:10.5px;color:var(--warn);background:var(--warn-soft);border:1px solid #eed6a8;border-radius:8px;padding:7px 9px;margin-top:8px;line-height:1.4}
+
+  .access-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+  .access-left{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .access-right{display:flex;flex-direction:column;gap:12px}
+  .status-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:7px 0;border-bottom:1px solid #edf2f3}
+  .status-row:last-child{border-bottom:0}
+  .status-row b{font-weight:600;text-align:right}
+  .ok{color:var(--good);font-weight:600}
+  .password-box{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px dashed #b9dcd6;background:#f7fbfa;border-radius:10px;padding:10px 12px;margin:8px 0}
+  .password{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:19px;letter-spacing:1px;font-weight:700}
+  .copy{border:1px solid #b9dcd6;background:#fff;color:var(--accent-dark);border-radius:7px;padding:5px 8px;font:inherit;font-size:11px;font-weight:600;cursor:pointer}
+  .hint{font-size:10.5px;color:var(--muted);line-height:1.45}
+  .check{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text);margin:8px 0}
+  .check input{accent-color:var(--accent)}
+  .steps{counter-reset:step;display:flex;flex-direction:column;gap:7px;margin-top:5px}
+  .step-row{display:flex;gap:8px;font-size:11.5px;color:var(--muted);line-height:1.45}
+  .step-num{width:20px;height:20px;border-radius:50%;background:var(--accent-soft);color:var(--accent-dark);display:grid;place-items:center;font-size:10px;font-weight:700;flex:0 0 20px}
+  .step-row b{color:var(--text);font-weight:600}
+  .log th{font-size:9px;padding:6px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;border-bottom:1px solid var(--border)}
+  .log td{font-size:11px;padding:7px 6px;border-bottom:1px solid #edf2f3;vertical-align:top}
+  .log tr:last-child td{border-bottom:0}
+  .mini-login{background:#f7fbfa;border:1px solid #e2eeec;border-radius:10px;padding:10px}
+  .mini-login .field{margin-bottom:7px}
+  .mini-login input{width:100%;border:1px solid var(--border);border-radius:7px;padding:6px 7px;font:inherit;font-size:11px;background:#fff}
+  .mini-login .btn{width:100%;padding:7px;font-size:11px;margin-top:3px}
+  .forgot{font-size:10.5px;color:var(--accent);text-align:center;margin-top:6px;font-weight:600}
+  .rule{display:flex;gap:7px;font-size:11px;color:var(--muted);line-height:1.4;margin-top:6px}
+  .rule span:first-child{color:var(--accent-dark)}
+  .warning{font-size:10.5px;color:var(--warn);background:var(--warn-soft);border:1px solid #eed6a8;border-radius:8px;padding:7px 9px;margin-top:8px;line-height:1.4}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="collapse">↑&nbsp; Свернуть</div>
+    <div class="nav-item active"><span class="nav-icon">👥</span> Пациенты</div>
+    <div class="nav-item"><span class="nav-icon">🗓</span> Расписание</div>
+    <div class="nav-item"><span class="nav-icon">📅</span> Календарь</div>
+    <div class="nav-item"><span class="nav-icon">💬</span> Сообщения</div>
+    <div class="nav-item"><span class="nav-icon">⚙️</span> Настройки</div>
+    <div class="nav-item"><span class="nav-icon">ℹ️</span> О системе</div>
+    <div class="sidebar-foot nav-item"><span class="nav-icon">→</span> Выйти</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="brand">Виртуальный инструктор ЛФК<small>Кабинет врача</small></div>
+      <div class="top-right"><span class="demo">Демо-данные</span><span>Смирнова Ольга Ивановна</span></div>
+    </div>
+
+    <div class="content">
+      <a class="back" href="#">← К пациенту</a>
+      <div class="head">
+        <div>
+          <h1>Доступ пациента</h1>
+          <p class="sub">Иванова Анна Сергеевна · 34 года · anna@demo.local</p>
+        </div>
+        <div style="display:flex;gap:8px"><button class="btn btn-ghost">Отправить ссылку</button><button class="btn btn-primary">Сбросить пароль</button></div>
+      </div>
+
+      <div class="access-grid">
+        <div class="access-left">
+          <div class="card">
+            <div class="card-title" style="font-size:14px;margin-bottom:4px">Текущий доступ</div>
+            <div class="status-row"><span>Статус пароля</span><b class="ok">установлен</b></div>
+            <div class="status-row"><span>Последний вход</span><b>07.11.2026, 18:05</b></div>
+            <div class="status-row"><span>Способ входа</span><b>e-mail + пароль</b></div>
+            <div class="status-row"><span>Смена при следующем входе</span><b>потребуется</b></div>
+            <div class="hint" style="margin-top:8px">В базе хранится только хеш пароля. Показать существующий пароль нельзя — можно только сбросить.</div>
+          </div>
+
+          <div class="card" style="border-color:#b9dcd6;background:#fbfdfd">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="card-title" style="font-size:14px">Новый пароль</div><span class="chip good">показывается один раз</span></div>
+            <div class="password-box"><span class="password">Kf7-pQ2m9L</span><button class="copy">Скопировать</button></div>
+            <div class="check"><input type="checkbox" checked /> Потребовать смену пароля при первом входе</div>
+            <div class="warning">После сброса старый пароль перестанет работать, активные сеансы пациента будут завершены.</div>
+            <div style="display:flex;gap:8px;margin-top:9px"><button class="btn btn-primary" style="font-size:12px;padding:8px">Передать пациенту</button><button class="btn btn-ghost" style="font-size:12px;padding:7px">Скопировать данные входа</button></div>
+            <div class="hint" style="margin-top:7px">Пароль действует до смены пациентом. Если он потеряется — сбросьте снова.</div>
+          </div>
+
+          <div class="card">
+            <div class="card-title" style="font-size:14px;margin-bottom:4px">Если пациент забыл пароль</div>
+            <div class="steps">
+              <div class="step-row"><span class="step-num">1</span><span>На экране входа — <b>«Забыли пароль?»</b>, вводит e-mail.</span></div>
+              <div class="step-row"><span class="step-num">2</span><span>Получает письмо со ссылкой. Ссылка действует <b>30 минут</b>.</span></div>
+              <div class="step-row"><span class="step-num">3</span><span>Задаёт новый пароль. Старые сеансы завершаются.</span></div>
+            </div>
+            <div class="hint" style="margin-top:8px">Если почта недоступна или ссылка не пришла — врач сбрасывает пароль вручную и передаёт новый.</div>
+          </div>
+
+          <div class="card" style="padding:0;overflow:hidden">
+            <div style="padding:13px 14px 8px"><div class="card-title" style="font-size:14px">Журнал доступа</div><div class="meta">кто и когда менял доступ</div></div>
+            <table class="log" style="width:100%;border-collapse:collapse">
+              <thead><tr><th>Дата</th><th>Событие</th><th>Кто</th></tr></thead>
+              <tbody>
+                <tr><td>07.11.2026, 18:05</td><td>Вход в приложение</td><td>пациент</td></tr>
+                <tr><td>12.10.2026, 10:22</td><td>Пароль выдан при создании</td><td>Смирнова О. И.</td></tr>
+                <tr><td>12.10.2026, 10:21</td><td>Пациент создан</td><td>Смирнова О. И.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="access-right">
+          <div class="card" style="padding:13px">
+            <div class="card-title" style="font-size:13px;margin-bottom:3px">Что видит пациент</div>
+            <div class="hint" style="margin-bottom:8px">Экран входа в приложение</div>
+            <div class="mini-login">
+              <div class="field"><span style="font-size:10px;color:var(--muted);font-weight:600">E-mail</span><input value="anna@demo.local" readonly /></div>
+              <div class="field"><span style="font-size:10px;color:var(--muted);font-weight:600">Пароль</span><input type="password" value="••••••••" readonly /></div>
+              <button class="btn btn-primary">Войти</button>
+              <div class="forgot">Забыли пароль?</div>
+            </div>
+            <div class="hint" style="margin-top:8px">После сброса пациент вводит новый пароль и сразу меняет его на свой.</div>
+          </div>
+
+          <div class="card" style="padding:13px">
+            <div class="card-title" style="font-size:13px">Правила</div>
+            <div class="rule"><span>•</span><span>Пароль от 10 символов, буквы и цифры.</span></div>
+            <div class="rule"><span>•</span><span>Показывается один раз; в базе — только хеш.</span></div>
+            <div class="rule"><span>•</span><span>При первом входе — обязательная смена.</span></div>
+            <div class="rule"><span>•</span><span>Сброс завершает активные сеансы.</span></div>
+          </div>
+
+          <div class="card" style="padding:13px">
+            <div class="card-title" style="font-size:13px">Если почты нет</div>
+            <div class="hint">Пациент может получить пароль от врача лично или по телефону. Самостоятельное восстановление по e-mail — основной путь, но не единственный.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

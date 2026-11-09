@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Формы ЛФК — макеты для просмотра</title>
+<style>
+  :root{
+    --bg:#f2f5f6; --card:#fff; --border:#dfe7ea; --text:#182530; --muted:#5b6b7a;
+    --accent:#0f766e; --accent-dark:#0b5d57; --accent-soft:#e2f0ee;
+    --radius:12px;
+    font-family: system-ui,-apple-system,"Segoe UI",Roboto,"PT Sans",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+  .page{max-width:1420px;margin:0 auto;padding:30px 28px 50px}
+  header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:18px}
+  h1{font-size:28px;margin:0 0 5px;letter-spacing:-.4px}
+  .sub{color:var(--muted);font-size:14px;margin:0}
+  .badge{display:inline-block;background:var(--accent-soft);color:var(--accent-dark);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+  .notice{background:#fff;border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:10px;padding:11px 14px;color:var(--muted);font-size:12.5px;line-height:1.55;margin-bottom:22px}
+  .notice b{color:var(--text)}
+  h2{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:26px 0 10px;font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+  .thumb{display:block;background:#f7fafb;border-bottom:1px solid var(--border);height:430px;overflow:hidden}
+  .thumb img{width:100%;height:100%;object-fit:contain;object-position:top center;display:block}
+  .body{padding:13px 15px 14px;display:flex;flex-direction:column;gap:4px}
+  .num{font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+  .title{font-size:15px;font-weight:700}
+  .desc{font-size:11.5px;color:var(--muted);line-height:1.45}
+  .links{display:flex;gap:10px;margin-top:5px;flex-wrap:wrap}
+  .links a{font-size:11.5px;font-weight:600;color:var(--accent);text-decoration:none}
+  .links a:hover{text-decoration:underline}
+  .footer{margin-top:26px;color:var(--muted);font-size:11.5px;line-height:1.6;border-top:1px solid var(--border);padding-top:14px}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}.thumb{height:340px}header{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>Формы ЛФК — макеты для просмотра</h1>
+      <p class="sub">35 экранов: 19 переделанных и 16 форм «как есть».</p>
+    </div>
+    <span class="badge">статические макеты · не рабочее приложение</span>
+  </header>
+
+  <div class="notice">
+    <b>Как смотреть:</b> клик по картинке открывает PNG в полном размере, ссылка «HTML» — интерактивный макет.
+    Все файлы лежат в этой же папке. В переделанных формах названия упражнений заменены на «Упражнение 1…12», критерии — на «Метрика 1/2». В формах «как есть» данные старые.<br />
+    <b>Не входит:</b> архив пациентов (отложен), «программы нет», «пациент создан», редактирование медкарты, реализация в коде.
+  </div>
+
+  <h2>Пациенты и доступ</h2>
+  <div class="grid">
+    <article class="card">
+      <a class="thumb" href="01-patients.png" target="_blank"><img src="01-patients.png" alt="Список пациентов" loading="lazy" /></a>
+      <div class="body"><div class="num">01 · форма 4</div><div class="title">Пациенты</div><div class="desc">Только «Активные» и «Архив». Без техники и состояния в списке. Выполнение и последняя активность.</div><div class="links"><a href="01-patients.png" target="_blank">PNG</a><a href="01-patients.html" target="_blank">HTML</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="02-access.png" target="_blank"><img src="02-access.png" alt="Доступ пациента" loading="lazy" /></a>
+      <div class="body"><div class="num">02 · форма 5b</div><div class="title">Доступ и пароль</div><div class="desc">Сброс пароля, одноразовый пароль, восстановление по e-mail, журнал доступа.</div><div class="links"><a href="02-access.png" target="_blank">PNG</a><a href="02-access.html" target="_blank">HTML</a></div></div>
+    </article>
+  </div>
+
+  <h2>Обзор и программа</h2>
+  <div class="grid">
+    <article class="card">
+      <a class="thumb" href="03-overview.png" target="_blank"><img src="03-overview.png" alt="Обзор пациента" loading="lazy" /></a>
+      <div class="body"><div class="num">03 · форма 6</div><div class="title">Обзор пациента</div><div class="desc">Текущее занятие, последнее занятие, динамика, внимание, комментарий врача. Без целей и названий упражнений.</div><div class="links"><a href="03-overview.png" target="_blank">PNG</a><a href="03-overview.html" target="_blank">HTML</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="04-overview-empty.png" target="_blank"><img src="04-overview-empty.png" alt="Обзор без занятий" loading="lazy" /></a>
+      <div class="body"><div class="num">04 · форма 6b</div><div class="title">Обзор: занятий ещё нет</div><div class="desc">Программа есть, занятий нет. Без нулей и «0%». План, как начать, что появится после первого занятия.</div><div class="links"><a href="04-overview-empty.png" target="_blank">PNG</a><a href="04-overview-empty.html" target="_blank">HTML</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="05-program-assign.png" target="_blank"><img src="05-program-assign.png" alt="Назначение программы" loading="lazy" /></a>
+      <div class="body"><div class="num">05 · форма 7</div><div class="title">Назначение программы</div><div class="desc">Типовая программа, 6 недель, фазы, календарь, копирование дня/недели, сдвиг дат.</div><div class="links"><a href="05-program-assign.png" target="_blank">PNG</a><a href="05-program-assign.html" target="_blank">HTML</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="06-session-editor.png" target="_blank"><img src="06-session-editor.png" alt="Редактор занятия" loading="lazy" /></a>
+      <div class="body"><div class="num">06 · форма 7d</div><div class="title">Редактор занятия</div><div class="desc">12 упражнений, подходы, повторы, «Метрика 1/2», сторона. Библиотека упражнений и типовая программа.</div><div class="links"><a href="06-session-editor.png" target="_blank">PNG</a><a href="06-session-editor.html" target="_blank">HTML</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="07-medical-card.png" target="_blank"><img src="07-medical-card.png" alt="История болезни" loading="lazy" /></a>
+      <div class="body"><div class="num">07 · форма 8</div><div class="title">История болезни</div><div class="desc">Инсульт, гемипарез, цели словами, ограничения, функциональные шкалы (NIHSS, Рэнкин, Бартел, Берг, 6MWT).</div><div class="links"><a href="07-medical-card.png" target="_blank">PNG</a><a href="07-medical-card.html" target="_blank">HTML</a></div></div>
+    </article>
+  </div>
+
+  <h2>Занятия и состояние</h2>
+  <div class="grid">
+    <article class="card">
+      <a class="thumb" href="08-progress.png" target="_blank"><img src="08-progress.png" alt="Выполнение программы" loading="lazy" /></a>
+      <div class="body"><div class="num">08 · форма 9</div><div class="title">Выполнение программы</div><div class="desc">Занятия, упражнения, пропуски, техника. Календарь и недельные агрегаты, выбранный день.</div><div class="links"><a href="08-progress.png" target="_blank">PNG</a><a href="08-progress.html" target="_blank">HTML</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="09-workout-details.png" target="_blank"><img src="09-workout-details.png" alt="Детали занятия" loading="lazy" /></a>
+      <div class="body"><div class="num">09 · форма 10</div><div class="title">Детали занятия</div><div class="desc">12 упражнений, техника, выбранное упражнение, состояние до/после, отзыв и комментарий врача.</div><div class="links"><a href="09-workout-details.png" target="_blank">PNG</a><a href="09-workout-details.html" target="_blank">HTML</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="10-state-before.png" target="_blank"><img src="10-state-before.png" alt="Замер до занятия" loading="lazy" /></a>
+      <div class="body"><div class="num">10 · пациент</div><div class="title">Замер до занятия</div><div class="desc">Программа, 12 упражнений, давление, пульс с браслета, боль, самочувствие словами/голосом. Без позднего возврата.</div><div class="links"><a href="10-state-before.png" target="_blank">PNG</a><a href="10-state-before.html" target="_blank">HTML</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="11-state-after.png" target="_blank"><img src="11-state-after.png" alt="Замер после занятия" loading="lazy" /></a>
+      <div class="body"><div class="num">11 · пациент</div><div class="title">Замер после занятия</div><div class="desc">Сводка «до», показатели после, самочувствие и отзыв текстом/голосом. Только сразу после занятия.</div><div class="links"><a href="11-state-after.png" target="_blank">PNG</a><a href="11-state-after.html" target="_blank">HTML</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="12-doctor-state.png" target="_blank"><img src="12-doctor-state.png" alt="Состояние у врача" loading="lazy" /></a>
+      <div class="body"><div class="num">12 · врач</div><div class="title">Состояние: последнее занятие</div><div class="desc">Два слота до/после, график браслета с метками упражнений и отдыха, отзыв и комментарий врача.</div><div class="links"><a href="12-doctor-state.png" target="_blank">PNG</a><a href="12-doctor-state.html" target="_blank">HTML</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="13-state-stats.png" target="_blank"><img src="13-state-stats.png" alt="Состояние: статистика" loading="lazy" /></a>
+      <div class="body"><div class="num">13 · врач</div><div class="title">Состояние: статистика</div><div class="desc">Средние, давление, пульс, боль, недельная сводка и отклонения. Без ввода измерений.</div><div class="links"><a href="13-state-stats.png" target="_blank">PNG</a><a href="13-state-stats.html" target="_blank">HTML</a></div></div>
+    </article>
+  </div>
+
+  <h2>Аналитика и пациент</h2>
+  <div class="grid">
+    <article class="card">
+      <a class="thumb" href="14-technique.png" target="_blank"><img src="14-technique.png" alt="Техника" loading="lazy" /></a>
+      <div class="body"><div class="num">14 · врач</div><div class="title">Техника</div><div class="desc">12 упражнений, «Метрика 1/2», взвешенная техника, медиана, тренд, частые замечания.</div><div class="links"><a href="14-technique.png" target="_blank">PNG</a><a href="14-technique.html" target="_blank">HTML</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="15-patient-progress.png" target="_blank"><img src="15-patient-progress.png" alt="Мой прогресс" loading="lazy" /></a>
+      <div class="body"><div class="num">15 · пациент</div><div class="title">Мой прогресс</div><div class="desc">12 из 18 занятий, техника, давление и пульс, графики по неделям, 12 упражнений.</div><div class="links"><a href="15-patient-progress.png" target="_blank">PNG</a><a href="15-patient-progress.html" target="_blank">HTML</a></div></div>
+    </article>
+  </div>
+
+  <h2>Расписание и служебные</h2>
+  <div class="grid">
+    <article class="card">
+      <a class="thumb" href="16-schedule.png" target="_blank"><img src="16-schedule.png" alt="Расписание" loading="lazy" /></a>
+      <div class="body"><div class="num">16 · врач</div><div class="title">Расписание</div><div class="desc">Неделя, пациенты, статусы, пропуски с причиной. Без названий упражнений.</div><div class="links"><a href="16-schedule.png" target="_blank">PNG</a><a href="16-schedule.html" target="_blank">HTML</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="17-calendar.png" target="_blank"><img src="17-calendar.png" alt="Календарь" loading="lazy" /></a>
+      <div class="body"><div class="num">17 · врач</div><div class="title">Календарь занятий</div><div class="desc">Месяц с точками, выбранный день, фильтры по пациенту и статусу.</div><div class="links"><a href="17-calendar.png" target="_blank">PNG</a><a href="17-calendar.html" target="_blank">HTML</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="18-settings.png" target="_blank"><img src="18-settings.png" alt="Настройки" loading="lazy" /></a>
+      <div class="body"><div class="num">18 · служебное</div><div class="title">Настройки</div><div class="desc">Без роли. Профиль, доступность, уведомления, безопасность.</div><div class="links"><a href="18-settings.png" target="_blank">PNG</a><a href="18-settings.html" target="_blank">HTML</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="19-about.png" target="_blank"><img src="19-about.png" alt="О системе" loading="lazy" /></a>
+      <div class="body"><div class="num">19 · служебное</div><div class="title">О системе</div><div class="desc">Назначение после инсульта, ограничения, приватность, поддержка. Без технических таблиц.</div><div class="links"><a href="19-about.png" target="_blank">PNG</a><a href="19-about.html" target="_blank">HTML</a></div></div>
+    </article>
+  </div>
+
+  <h2>Формы, которые не переделывали — как есть</h2>
+  <div class="notice" style="margin-bottom:12px">Эти экраны не входили в редизайн. Данные в них старые: названия упражнений, МКБ-10 и терминология могут не совпадать с новыми макетами. Оставлены для анализа текущего приложения.</div>
+  <div class="grid">
+    <article class="card">
+      <a class="thumb" href="20-role-select.png" target="_blank"><img src="20-role-select.png" alt="Вход: выбор роли" loading="lazy" /></a>
+      <div class="body"><div class="num">20 · как есть</div><div class="title">Вход: выбор роли</div><div class="desc">Как есть. Выбор врача или пациента.</div><div class="links"><a href="20-role-select.png" target="_blank">PNG</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="21-doctor-login.png" target="_blank"><img src="21-doctor-login.png" alt="Вход врача" loading="lazy" /></a>
+      <div class="body"><div class="num">21 · как есть</div><div class="title">Вход врача</div><div class="desc">Как есть. Логин врача.</div><div class="links"><a href="21-doctor-login.png" target="_blank">PNG</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="22-patient-login.png" target="_blank"><img src="22-patient-login.png" alt="Вход пациента" loading="lazy" /></a>
+      <div class="body"><div class="num">22 · как есть</div><div class="title">Вход пациента</div><div class="desc">Как есть. Логин пациента.</div><div class="links"><a href="22-patient-login.png" target="_blank">PNG</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="23-patient-new.png" target="_blank"><img src="23-patient-new.png" alt="Новый пациент" loading="lazy" /></a>
+      <div class="body"><div class="num">23 · как есть</div><div class="title">Новый пациент</div><div class="desc">Как есть. Создание пациента.</div><div class="links"><a href="23-patient-new.png" target="_blank">PNG</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="24-patient-created.png" target="_blank"><img src="24-patient-created.png" alt="Пациент создан" loading="lazy" /></a>
+      <div class="body"><div class="num">24 · как есть</div><div class="title">Пациент создан</div><div class="desc">Как есть. Одноразовый пароль, передача данных.</div><div class="links"><a href="24-patient-created.png" target="_blank">PNG</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="25-overview-no-program.png" target="_blank"><img src="25-overview-no-program.png" alt="Обзор: программы нет" loading="lazy" /></a>
+      <div class="body"><div class="num">25 · как есть</div><div class="title">Обзор: программы нет</div><div class="desc">Как есть. Отдельное пустое состояние.</div><div class="links"><a href="25-overview-no-program.png" target="_blank">PNG</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="26-medical-edit.png" target="_blank"><img src="26-medical-edit.png" alt="Медкарта: редактирование" loading="lazy" /></a>
+      <div class="body"><div class="num">26 · как есть</div><div class="title">Медкарта: редактирование</div><div class="desc">Как есть. Режим редактирования, не пересекается с новым просмотром.</div><div class="links"><a href="26-medical-edit.png" target="_blank">PNG</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="27-patient-dashboard.png" target="_blank"><img src="27-patient-dashboard.png" alt="Дашборд пациента" loading="lazy" /></a>
+      <div class="body"><div class="num">27 · как есть</div><div class="title">Дашборд пациента</div><div class="desc">Как есть. Календарь и список тренировок.</div><div class="links"><a href="27-patient-dashboard.png" target="_blank">PNG</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="28-patient-calendar.png" target="_blank"><img src="28-patient-calendar.png" alt="Календарь пациента" loading="lazy" /></a>
+      <div class="body"><div class="num">28 · как есть</div><div class="title">Календарь пациента</div><div class="desc">Как есть. Месяц пациента.</div><div class="links"><a href="28-patient-calendar.png" target="_blank">PNG</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="29-patient-workouts.png" target="_blank"><img src="29-patient-workouts.png" alt="Список тренировок" loading="lazy" /></a>
+      <div class="body"><div class="num">29 · как есть</div><div class="title">Список тренировок</div><div class="desc">Как есть. Все тренировки по датам.</div><div class="links"><a href="29-patient-workouts.png" target="_blank">PNG</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="30-patient-workout.png" target="_blank"><img src="30-patient-workout.png" alt="Карточка тренировки" loading="lazy" /></a>
+      <div class="body"><div class="num">30 · как есть</div><div class="title">Карточка тренировки</div><div class="desc">Как есть. Детали назначенной тренировки.</div><div class="links"><a href="30-patient-workout.png" target="_blank">PNG</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="31-patient-session-details.png" target="_blank"><img src="31-patient-session-details.png" alt="Детали занятия пациента" loading="lazy" /></a>
+      <div class="body"><div class="num">31 · как есть</div><div class="title">Детали занятия пациента</div><div class="desc">Как есть. Разбор выполнения.</div><div class="links"><a href="31-patient-session-details.png" target="_blank">PNG</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="32-workout-run.png" target="_blank"><img src="32-workout-run.png" alt="Запуск занятия" loading="lazy" /></a>
+      <div class="body"><div class="num">32 · как есть</div><div class="title">Запуск занятия</div><div class="desc">Как есть. Экран выполнения.</div><div class="links"><a href="32-workout-run.png" target="_blank">PNG</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="33-exercise-info-workout.png" target="_blank"><img src="33-exercise-info-workout.png" alt="Описание упражнения" loading="lazy" /></a>
+      <div class="body"><div class="num">33 · как есть</div><div class="title">Описание упражнения</div><div class="desc">Как есть. Модальное окно из занятия.</div><div class="links"><a href="33-exercise-info-workout.png" target="_blank">PNG</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="34-messages.png" target="_blank"><img src="34-messages.png" alt="Сообщения" loading="lazy" /></a>
+      <div class="body"><div class="num">34 · как есть</div><div class="title">Сообщения</div><div class="desc">Как есть. Раздел сообщений.</div><div class="links"><a href="34-messages.png" target="_blank">PNG</a></div></div>
+    </article>
+    <article class="card">
+      <a class="thumb" href="35-not-found.png" target="_blank"><img src="35-not-found.png" alt="404" loading="lazy" /></a>
+      <div class="body"><div class="num">35 · как есть</div><div class="title">404</div><div class="desc">Как есть. Страница не найдена.</div><div class="links"><a href="35-not-found.png" target="_blank">PNG</a></div></div>
+    </article>
+  </div>
+
+  <div class="footer">
+    19 переделанных макетов + 16 форм «как есть». Все макеты — статические. Реализация в коде, модель данных, API и миграции не делались.<br />
+    Отложено: архив пациентов, «программы нет», «пациент создан», редактирование медкарты.
+  </div>
+</div>
+</body>
+</html>

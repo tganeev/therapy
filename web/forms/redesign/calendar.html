@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Календарь занятий врача</title>
+<style>
+  :root{
+    --bg:#f2f5f6; --card:#fff; --border:#dfe7ea; --text:#182530; --muted:#5b6b7a;
+    --accent:#0f766e; --accent-dark:#0b5d57; --accent-soft:#e2f0ee;
+    --good:#15803d; --good-soft:#e5f4e9; --warn:#a05e03; --warn-soft:#fbf0da;
+    --bad:#b3261e; --bad-soft:#fbe8e6; --radius:12px;
+    font-family: system-ui,-apple-system,"Segoe UI",Roboto,"PT Sans",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:210px;flex:0 0 210px;background:#fff;border-right:1px solid var(--border);padding:18px 14px;display:flex;flex-direction:column}
+  .collapse{font-size:12px;color:var(--muted);margin-bottom:18px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--muted);font-size:13.5px;margin-bottom:2px}
+  .nav-item.active{background:var(--accent-soft);color:var(--accent-dark);font-weight:600}
+  .nav-icon{width:18px;text-align:center}
+  .sidebar-foot{margin-top:auto;border-top:1px solid var(--border);padding-top:14px}
+  .main{flex:1;min-width:0}
+  .topbar{height:64px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 28px}
+  .brand{font-size:13px;font-weight:700;line-height:1.15}
+  .brand small{display:block;color:var(--muted);font-size:11px;font-weight:500}
+  .top-right{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+  .demo{background:var(--accent-soft);color:var(--accent-dark);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  .content{padding:24px 30px 40px;max-width:1250px}
+  h1{font-size:25px;margin:0 0 4px;letter-spacing:-.2px}
+  .sub{color:var(--muted);font-size:13.5px;margin:0}
+  .head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+  .btn{border:0;border-radius:9px;padding:8px 12px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+  .btn-ghost{background:#fff;border:1px solid var(--border);color:var(--text)}
+  .btn-primary{background:var(--accent);color:#fff}
+  .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0 10px}
+  .select{border:1px solid var(--border);border-radius:8px;padding:7px 9px;font:inherit;font-size:12px;background:#fff;color:var(--text)}
+  .count{margin-left:auto;font-size:11.5px;color:var(--muted)}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+  .card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+  .cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+  .cal-title{font-size:15px;font-weight:700}
+  .cal-nav{display:flex;gap:4px}
+  .cal-nav button{width:28px;height:26px;border:1px solid var(--border);background:#fff;border-radius:7px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer}
+  .cal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px}
+  .cal-wd{font-size:9px;text-transform:uppercase;color:var(--muted);text-align:center;font-weight:700;padding:2px 0}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .day{min-height:64px;border:1px solid transparent;border-radius:8px;padding:5px 6px;font-size:11px;color:var(--muted);background:#f7fafb;position:relative}
+  .day .dnum{font-weight:600}
+  .day.out{background:transparent;color:#b9c5cb}
+  .day.has{background:#fff;border-color:#e3ebed;color:var(--text)}
+  .day.today{border-color:#9fcfc8;background:#f4fbf9}
+  .day.selected{outline:2px solid var(--accent);border-color:var(--accent)}
+  .dots{display:flex;gap:2px;position:absolute;left:6px;bottom:5px;flex-wrap:wrap}
+  .dot{width:5px;height:5px;border-radius:50%;background:#b9dcd6}
+  .dot.done{background:#8fc9a3}
+  .dot.missed{background:#d9a441}
+  .dot.future{background:#b9dcd6}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin-top:8px}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px}
+  .day-panel{display:flex;flex-direction:column;gap:10px}
+  .day-title{font-size:16px;font-weight:700}
+  .day-sub{font-size:11px;color:var(--muted);margin-top:2px}
+  .slot{border:1px solid #e6edef;border-left:3px solid #b9dcd6;border-radius:8px;padding:8px 9px;background:#fbfdfd}
+  .slot.done{border-left-color:#8fc9a3;background:#f8fcf9}
+  .slot.missed{border-left-color:#d9a441;background:#fffbf2}
+  .slot.future{border-left-color:#b9dcd6;background:#fbfdfd}
+  .slot-time{font-size:10.5px;font-weight:700;color:var(--accent-dark)}
+  .slot-patient{font-size:12px;font-weight:700;margin-top:1px}
+  .slot-meta{font-size:10px;color:var(--muted);margin-top:2px}
+  .chip{display:inline-block;font-size:8.5px;font-weight:700;padding:1px 5px;border-radius:999px;margin-top:4px;background:#eef3f4;color:var(--muted)}
+  .chip.done{background:var(--good-soft);color:var(--good)}
+  .chip.missed{background:var(--warn-soft);color:var(--warn)}
+  .chip.future{background:var(--accent-soft);color:var(--accent-dark)}
+  .note{font-size:10.5px;color:var(--muted);line-height:1.45;margin-top:7px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="collapse">↑&nbsp; Свернуть</div>
+    <div class="nav-item"><span class="nav-icon">👥</span> Пациенты</div>
+    <div class="nav-item"><span class="nav-icon">🗓</span> Расписание</div>
+    <div class="nav-item active"><span class="nav-icon">📅</span> Календарь</div>
+    <div class="nav-item"><span class="nav-icon">💬</span> Сообщения</div>
+    <div class="nav-item"><span class="nav-icon">⚙️</span> Настройки</div>
+    <div class="nav-item"><span class="nav-icon">ℹ️</span> О системе</div>
+    <div class="sidebar-foot nav-item"><span class="nav-icon">→</span> Выйти</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="brand">Виртуальный инструктор ЛФК<small>Кабинет врача</small></div>
+      <div class="top-right"><span class="demo">Демо-данные</span><span>Смирнова Ольга Ивановна</span></div>
+    </div>
+
+    <div class="content">
+      <div class="head">
+        <div><h1>Календарь занятий</h1><p class="sub">Все пациенты на одной сетке. Выберите день — увидите занятия.</p></div>
+        <button class="btn btn-primary">Экспорт месяца</button>
+      </div>
+
+      <div class="controls">
+        <select class="select"><option>Все пациенты</option><option>Иванова А. С.</option><option>Петров Д. А.</option></select>
+        <select class="select"><option>Все статусы</option><option>Выполнено</option><option>Пропуски</option><option>Впереди</option></select>
+        <span class="count">Ноябрь 2026 · 10 занятий на неделе 09–15.11</span>
+      </div>
+
+      <div class="layout">
+        <div class="card">
+          <div class="cal-head"><div class="cal-title">Ноябрь 2026</div><div class="cal-nav"><button>‹</button><button>›</button></div></div>
+          <div class="cal-week"><div class="cal-wd">пн</div><div class="cal-wd">вт</div><div class="cal-wd">ср</div><div class="cal-wd">чт</div><div class="cal-wd">пт</div><div class="cal-wd">сб</div><div class="cal-wd">вс</div></div>
+          <div class="cal-grid">
+            <div class="day out"><span class="dnum">26</span></div><div class="day out"><span class="dnum">27</span></div><div class="day out"><span class="dnum">28</span></div><div class="day out"><span class="dnum">29</span></div><div class="day out"><span class="dnum">30</span></div><div class="day out"><span class="dnum">31</span></div><div class="day out"><span class="dnum">1</span></div>
+            <div class="day has"><span class="dnum">2</span><div class="dots"><i class="dot done"></i><i class="dot done"></i></div></div><div class="day has"><span class="dnum">3</span><div class="dots"><i class="dot missed"></i><i class="dot done"></i></div></div><div class="day has"><span class="dnum">4</span><div class="dots"><i class="dot done"></i></div></div><div class="day has"><span class="dnum">5</span><div class="dots"><i class="dot done"></i><i class="dot done"></i></div></div><div class="day has"><span class="dnum">6</span><div class="dots"><i class="dot done"></i></div></div><div class="day has"><span class="dnum">7</span><div class="dots"><i class="dot done"></i><i class="dot done"></i></div></div><div class="day"><span class="dnum">8</span></div>
+            <div class="day has"><span class="dnum">9</span><div class="dots"><i class="dot done"></i></div></div><div class="day has"><span class="dnum">10</span><div class="dots"><i class="dot done"></i><i class="dot missed"></i></div></div><div class="day has today selected"><span class="dnum">11</span><div class="dots"><i class="dot done"></i><i class="dot future"></i><i class="dot future"></i></div></div><div class="day has"><span class="dnum">12</span><div class="dots"><i class="dot future"></i></div></div><div class="day has"><span class="dnum">13</span><div class="dots"><i class="dot future"></i><i class="dot future"></i></div></div><div class="day has"><span class="dnum">14</span><div class="dots"><i class="dot future"></i></div></div><div class="day"><span class="dnum">15</span></div>
+            <div class="day"><span class="dnum">16</span></div><div class="day"><span class="dnum">17</span></div><div class="day"><span class="dnum">18</span></div><div class="day"><span class="dnum">19</span></div><div class="day"><span class="dnum">20</span></div><div class="day"><span class="dnum">21</span></div><div class="day"><span class="dnum">22</span></div>
+            <div class="day"><span class="dnum">23</span></div><div class="day"><span class="dnum">24</span></div><div class="day"><span class="dnum">25</span></div><div class="day"><span class="dnum">26</span></div><div class="day"><span class="dnum">27</span></div><div class="day"><span class="dnum">28</span></div><div class="day"><span class="dnum">29</span></div>
+            <div class="day"><span class="dnum">30</span></div><div class="day out"><span class="dnum">1</span></div><div class="day out"><span class="dnum">2</span></div><div class="day out"><span class="dnum">3</span></div><div class="day out"><span class="dnum">4</span></div><div class="day out"><span class="dnum">5</span></div><div class="day out"><span class="dnum">6</span></div>
+          </div>
+          <div class="legend"><span><i style="background:#8fc9a3"></i>выполнено</span><span><i style="background:#d9a441"></i>пропуск</span><span><i style="background:#b9dcd6"></i>впереди</span><span>Выбрано 11.11</span></div>
+        </div>
+
+        <div class="card day-panel">
+          <div><div class="day-title">11 ноября, среда</div><div class="day-sub">3 занятия · сегодня</div></div>
+          <div class="slot done"><div class="slot-time">09:00</div><div class="slot-patient">Петров Д. А.</div><div class="slot-meta">12 упражнений · неделя 3/6</div><span class="chip done">выполнено</span></div>
+          <div class="slot future"><div class="slot-time">18:00</div><div class="slot-patient">Иванова А. С.</div><div class="slot-meta">12 упражнений · неделя 4/6</div><span class="chip future">впереди</span></div>
+          <div class="slot future"><div class="slot-time">19:00</div><div class="slot-patient">Новикова Е. А.</div><div class="slot-meta">12 упражнений · неделя 4/6</div><span class="chip future">впереди</span></div>
+          <button class="btn btn-ghost" style="width:100%;margin-top:4px">Открыть день →</button>
+          <div class="note">Названия упражнений не дублируются: в дне — занятия и количество упражнений, состав — в деталях.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

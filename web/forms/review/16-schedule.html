@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Расписание врача</title>
+<style>
+  :root{
+    --bg:#f2f5f6; --card:#fff; --border:#dfe7ea; --text:#182530; --muted:#5b6b7a;
+    --accent:#0f766e; --accent-dark:#0b5d57; --accent-soft:#e2f0ee;
+    --good:#15803d; --good-soft:#e5f4e9; --warn:#a05e03; --warn-soft:#fbf0da;
+    --bad:#b3261e; --bad-soft:#fbe8e6; --radius:12px;
+    font-family: system-ui,-apple-system,"Segoe UI",Roboto,"PT Sans",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:210px;flex:0 0 210px;background:#fff;border-right:1px solid var(--border);padding:18px 14px;display:flex;flex-direction:column}
+  .collapse{font-size:12px;color:var(--muted);margin-bottom:18px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--muted);font-size:13.5px;margin-bottom:2px}
+  .nav-item.active{background:var(--accent-soft);color:var(--accent-dark);font-weight:600}
+  .nav-icon{width:18px;text-align:center}
+  .sidebar-foot{margin-top:auto;border-top:1px solid var(--border);padding-top:14px}
+  .main{flex:1;min-width:0}
+  .topbar{height:64px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 28px}
+  .brand{font-size:13px;font-weight:700;line-height:1.15}
+  .brand small{display:block;color:var(--muted);font-size:11px;font-weight:500}
+  .top-right{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+  .demo{background:var(--accent-soft);color:var(--accent-dark);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  .content{padding:24px 30px 40px;max-width:1280px}
+  h1{font-size:25px;margin:0 0 4px;letter-spacing:-.2px}
+  .sub{color:var(--muted);font-size:13.5px;margin:0}
+  .head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+  .btn{border:0;border-radius:9px;padding:8px 12px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-ghost{background:#fff;border:1px solid var(--border);color:var(--text)}
+  .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0 10px}
+  .seg{display:inline-flex;border:1px solid var(--border);background:#fff;border-radius:8px;overflow:hidden}
+  .seg button{border:0;background:transparent;padding:7px 11px;font:inherit;font-size:12px;color:var(--muted);border-right:1px solid var(--border);cursor:pointer}
+  .seg button:last-child{border-right:0}
+  .seg button.active{background:var(--accent-soft);color:var(--accent-dark);font-weight:600}
+  .search{border:1px solid var(--border);border-radius:8px;padding:7px 10px;font:inherit;font-size:12px;width:240px;background:#fff}
+  .check{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:5px}
+  .check input{accent-color:var(--accent)}
+  .count{margin-left:auto;font-size:11.5px;color:var(--muted)}
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:12px}
+  .stat{background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+  .stat-label{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+  .stat-value{font-size:19px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+  .stat-sub{font-size:10px;color:var(--muted);margin-top:1px}
+  .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+  .day-col{background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px;min-height:430px}
+  .day-col.today{border-color:#9fcfc8;box-shadow:0 0 0 1px #9fcfc8 inset}
+  .day-head{display:flex;align-items:baseline;justify-content:space-between;gap:4px;padding:1px 2px 7px;border-bottom:1px solid #edf2f3;margin-bottom:7px}
+  .day-name{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .day-date{font-size:13px;font-weight:700}
+  .today .day-name,.today .day-date{color:var(--accent-dark)}
+  .slot{border:1px solid #e6edef;border-left:3px solid #b9dcd6;border-radius:8px;padding:7px 7px 7px 8px;margin-bottom:6px;background:#fbfdfd}
+  .slot.done{border-left-color:#8fc9a3;background:#f8fcf9}
+  .slot.missed{border-left-color:#d9a441;background:#fffbf2}
+  .slot.future{border-left-color:#b9dcd6;background:#fbfdfd}
+  .slot-time{font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent-dark)}
+  .slot-patient{font-size:11.5px;font-weight:700;line-height:1.25;margin-top:1px}
+  .slot-meta{font-size:9.5px;color:var(--muted);line-height:1.35;margin-top:2px}
+  .slot-status{display:inline-block;font-size:8.5px;font-weight:700;padding:1px 5px;border-radius:999px;margin-top:4px;background:#eef3f4;color:var(--muted)}
+  .slot-status.done{background:var(--good-soft);color:var(--good)}
+  .slot-status.missed{background:var(--warn-soft);color:var(--warn)}
+  .slot-status.future{background:var(--accent-soft);color:var(--accent-dark)}
+  .empty{font-size:10.5px;color:#8a9aa5;text-align:center;padding:18px 2px}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin-top:9px}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px}
+  .note{font-size:10.5px;color:var(--muted);line-height:1.45;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="collapse">↑&nbsp; Свернуть</div>
+    <div class="nav-item"><span class="nav-icon">👥</span> Пациенты</div>
+    <div class="nav-item active"><span class="nav-icon">🗓</span> Расписание</div>
+    <div class="nav-item"><span class="nav-icon">📅</span> Календарь</div>
+    <div class="nav-item"><span class="nav-icon">💬</span> Сообщения</div>
+    <div class="nav-item"><span class="nav-icon">⚙️</span> Настройки</div>
+    <div class="nav-item"><span class="nav-icon">ℹ️</span> О системе</div>
+    <div class="sidebar-foot nav-item"><span class="nav-icon">→</span> Выйти</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="brand">Виртуальный инструктор ЛФК<small>Кабинет врача</small></div>
+      <div class="top-right"><span class="demo">Демо-данные</span><span>Смирнова Ольга Ивановна</span></div>
+    </div>
+
+    <div class="content">
+      <div class="head">
+        <div><h1>Расписание</h1><p class="sub">Кто занимается на этой неделе и у кого пропуски.</p></div>
+        <button class="btn btn-ghost">Экспорт недели</button>
+      </div>
+
+      <div class="controls">
+        <div class="seg"><button>Сегодня</button><button class="active">Неделя</button><button>Всё</button></div>
+        <input class="search" placeholder="Поиск по пациенту" />
+        <label class="check"><input type="checkbox" /> Только пропуски</label>
+        <span class="count">10 занятий · 09–15.11.2026</span>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="stat-label">Занятий</div><div class="stat-value">10</div><div class="stat-sub">на неделе</div></div>
+        <div class="stat"><div class="stat-label">Выполнено</div><div class="stat-value">3</div><div class="stat-sub">по факту</div></div>
+        <div class="stat"><div class="stat-label">Пропуски</div><div class="stat-value">1</div><div class="stat-sub">причина указана</div></div>
+        <div class="stat"><div class="stat-label">Впереди</div><div class="stat-value">6</div><div class="stat-sub">до конца недели</div></div>
+      </div>
+
+      <div class="week">
+        <div class="day-col"><div class="day-head"><div><div class="day-name">Пн</div><div class="day-date">09.11</div></div></div>
+          <div class="slot done"><div class="slot-time">18:00</div><div class="slot-patient">Иванова А. С.</div><div class="slot-meta">12 упражнений · неделя 2/6</div><span class="slot-status done">выполнено</span></div>
+        </div>
+
+        <div class="day-col"><div class="day-head"><div><div class="day-name">Вт</div><div class="day-date">10.11</div></div></div>
+          <div class="slot done"><div class="slot-time">09:00</div><div class="slot-patient">Петров Д. А.</div><div class="slot-meta">12 упражнений · неделя 3/6</div><span class="slot-status done">выполнено</span></div>
+          <div class="slot missed"><div class="slot-time">18:00</div><div class="slot-patient">Новикова Е. А.</div><div class="slot-meta">причина: не было времени</div><span class="slot-status missed">пропуск</span></div>
+        </div>
+
+        <div class="day-col today"><div class="day-head"><div><div class="day-name">Ср · сегодня</div><div class="day-date">11.11</div></div></div>
+          <div class="slot done"><div class="slot-time">09:00</div><div class="slot-patient">Петров Д. А.</div><div class="slot-meta">12 упражнений · неделя 3/6</div><span class="slot-status done">выполнено</span></div>
+          <div class="slot future"><div class="slot-time">18:00</div><div class="slot-patient">Иванова А. С.</div><div class="slot-meta">12 упражнений · неделя 4/6</div><span class="slot-status future">впереди</span></div>
+          <div class="slot future"><div class="slot-time">19:00</div><div class="slot-patient">Новикова Е. А.</div><div class="slot-meta">12 упражнений · неделя 4/6</div><span class="slot-status future">впереди</span></div>
+        </div>
+
+        <div class="day-col"><div class="day-head"><div><div class="day-name">Чт</div><div class="day-date">12.11</div></div></div>
+          <div class="slot future"><div class="slot-time">09:00</div><div class="slot-patient">Петров Д. А.</div><div class="slot-meta">12 упражнений · неделя 3/6</div><span class="slot-status future">впереди</span></div>
+        </div>
+
+        <div class="day-col"><div class="day-head"><div><div class="day-name">Пт</div><div class="day-date">13.11</div></div></div>
+          <div class="slot future"><div class="slot-time">17:00</div><div class="slot-patient">Сидорова М. П.</div><div class="slot-meta">12 упражнений · неделя 2/6</div><span class="slot-status future">впереди</span></div>
+          <div class="slot future"><div class="slot-time">18:00</div><div class="slot-patient">Иванова А. С.</div><div class="slot-meta">12 упражнений · неделя 4/6</div><span class="slot-status future">впереди</span></div>
+        </div>
+
+        <div class="day-col"><div class="day-head"><div><div class="day-name">Сб</div><div class="day-date">14.11</div></div></div>
+          <div class="slot future"><div class="slot-time">10:00</div><div class="slot-patient">Новикова Е. А.</div><div class="slot-meta">12 упражнений · неделя 4/6</div><span class="slot-status future">впереди</span></div>
+        </div>
+
+        <div class="day-col"><div class="day-head"><div><div class="day-name">Вс</div><div class="day-date">15.11</div></div></div>
+          <div class="empty">Нет занятий</div>
+        </div>
+      </div>
+
+      <div class="legend"><span><i style="background:#8fc9a3"></i>выполнено</span><span><i style="background:#d9a441"></i>пропуск</span><span><i style="background:#b9dcd6"></i>впереди</span><span>Клик по занятию — детали</span></div>
+      <div class="note">Названия упражнений в расписании не показываются: только количество и статус. Состав — в деталях занятия.</div>
+    </div>
+  </main>
+</div>
+</body>
+</html>
