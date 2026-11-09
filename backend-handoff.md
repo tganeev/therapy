@@ -729,3 +729,49 @@ server/
     — раздел 6.8.
 
 
+
+---
+
+## 14. Инцидент деплоя: `docker compose run --rm seed` не резолвит `db`
+
+**Дата:** 09.11.2026 · **Ветка:** `main` (`ecf349642`, деплой-состояние)
+
+**Симптом.** На удалённом VPS после `docker compose up --build -d` команда
+`docker compose run --rm seed` падает:
+
+```
+psycopg.OperationalError: failed to resolve host 'db': [Errno -2] Name or service not known
+```
+
+Ошибка возникает на этапе `alembic upgrade head` внутри одноразового
+контейнера `seed`.
+
+**Причина.** Одноразовый контейнер `seed` не попадает в ту же Docker-сеть, что
+и `db`, поэтому встроенный DNS контейнера не видит алиас `db`. Локально на
+Compose v5.1.3 не воспроизводится (профильный сервис с `depends_on` резолвит
+`db` корректно), т.е. проявляется на конкретной версии Compose на сервере или
+при изменённом compose-файле. Сам стек (`db`/`api`/`web`) при этом поднят
+нормально — `api` ходит в `db` без ошибок.
+
+**Обход (использовать его).** Сид выполнять внутри уже запущенного контейнера
+`api`, который гарантированно в одной сети с `db`:
+
+```bash
+docker compose exec api sh -c "alembic upgrade head && python scripts/seed_demo.py"
+```
+
+Команда идемпотентна; миграции и `scripts/seed_demo.py` уже в образе (WORKDIR
+`/app/server`, скрипт сам находит корень `/app`).
+
+**Ужесточение compose (по желанию).** Добавить сервису `seed` явную сеть:
+
+```yaml
+  seed:
+    ...
+    networks:
+      - default
+```
+
+Если `run` всё равно не резолвит `db` — проверить `docker compose version`
+(обновить до актуального v2) и использовать `exec`-способ выше.
+
