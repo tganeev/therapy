@@ -1,12 +1,89 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { PATIENT } from './types';
 import { usePrototype } from './store';
+import { programFromPatient, useLivePatient } from './live';
+import { programCompletion, sessionTotals } from '../lib/aggregates';
 
 export function OverviewPage() {
   const { state, sessionsTotal } = usePrototype();
+  const { id = '' } = useParams();
+  const livePatient = useLivePatient(id);
   const navigate = useNavigate();
   const completion = Math.round((state.completed / sessionsTotal) * 100);
   const after = state.after;
+
+
+  if (livePatient.live) {
+    if (livePatient.loading) return <div className="proto-card">Загружаем пациента из API…</div>;
+    if (livePatient.error) return <div className="proto-card">Ошибка API: {livePatient.error}</div>;
+    const detail = livePatient.data;
+    if (!detail) return <div className="proto-card">Пациент не найден.</div>;
+    const p = detail.patient;
+    const totals = sessionTotals(detail.sessions);
+    const completionInfo = programCompletion(p, detail.sessions);
+    const last = detail.sessions[0];
+    const planned = programFromPatient(p)?.planned_sessions.length ?? null;
+    return (
+      <section>
+        <Link className="proto-back" to="/prototype/patients">← Пациенты</Link>
+        <div className="proto-head">
+          <div>
+            <h1 className="proto-h1">{p.full_name}</h1>
+            <p className="proto-sub">{p.birth_year ? `${new Date().getFullYear() - p.birth_year} лет` : 'возраст не указан'} · ID {p.id.slice(0, 8)}</p>
+            <div className="proto-program"><b>{p.program?.title ?? 'Программа не назначена'}</b>{p.program ? ` · ${p.program.period_weeks} недель · ${p.program.exercises.length} упражнений` : ''}</div>
+          </div>
+          <div className="proto-actions" style={{ marginTop: 0 }}>
+            <span className="proto-chip good">live API</span>
+            <Link className="proto-btn ghost" to={`/prototype/patients/${p.id}/program`}>Программа</Link>
+            <Link className="proto-btn primary" to="/prototype/schedule">Расписание</Link>
+          </div>
+        </div>
+        <div className="proto-tabs">
+          <span className="proto-tab active">Обзор</span>
+          <Link className="proto-tab" to={`/prototype/patients/${p.id}/program`}>Программа</Link>
+          <Link className="proto-tab" to="/prototype/schedule">Расписание</Link>
+          <span className="proto-tab">Состояние</span>
+          <span className="proto-tab">Техника</span>
+        </div>
+        <div className="proto-grid overview">
+          <div className="proto-left">
+            <div className="proto-card">
+              <div className="proto-card-title">Программа</div>
+              <div className="proto-meta">{p.program ? `назначена ${p.program.assigned_at} · до ${p.program.period_weeks} недель` : 'не назначена'}</div>
+              {completionInfo && <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}><div className="proto-bar" style={{ width: 160 }}><i style={{ width: `${Math.round(completionInfo.ratio * 100)}%` }} /></div><span style={{ fontSize: 11.5, fontWeight: 600 }}>{Math.round(completionInfo.ratio * 100)}%</span></div>}
+              <div className="proto-note">Плановых занятий: {planned ?? '—'} · сессий факта: {detail.sessions.length}</div>
+            </div>
+            <div className="proto-two">
+              <div className="proto-card">
+                <div className="proto-card-title">Последняя сессия</div>
+                {last ? (
+                  <>
+                    <div className="proto-meta">{new Date(last.started_at).toLocaleString('ru-RU')} · {last.exercise_id}</div>
+                    <div className="proto-attention"><span>Повторы</span><b style={{ marginLeft: 'auto' }}>{last.summary.correct_reps} / {last.summary.total_reps}</b></div>
+                    <div className="proto-attention"><span>Техника</span><b style={{ marginLeft: 'auto' }}>{last.summary.correct_ratio === null ? '—' : `${Math.round(last.summary.correct_ratio * 100)}%`}</b></div>
+                    <div className="proto-attention"><span>Трекинг</span><b style={{ marginLeft: 'auto' }}>{last.summary.tracked_ratio === null ? '—' : `${Math.round(last.summary.tracked_ratio * 100)}%`}</b></div>
+                  </>
+                ) : <div className="proto-note">Сессий ещё нет.</div>}
+              </div>
+              <div className="proto-card">
+                <div className="proto-card-title">Агрегаты</div>
+                <div className="proto-attention"><span>Сессий</span><b style={{ marginLeft: 'auto' }}>{totals.sessions}</b></div>
+                <div className="proto-attention"><span>Повторов</span><b style={{ marginLeft: 'auto' }}>{totals.total_reps}</b></div>
+                <div className="proto-attention"><span>Техника</span><b style={{ marginLeft: 'auto' }}>{totals.correct_ratio === null ? '—' : `${Math.round(totals.correct_ratio * 100)}%`}</b></div>
+                <div className="proto-attention"><span>Трекинг</span><b style={{ marginLeft: 'auto' }}>{totals.avg_tracked_ratio === null ? '—' : `${Math.round(totals.avg_tracked_ratio * 100)}%`}</b></div>
+              </div>
+            </div>
+          </div>
+          <div className="proto-right">
+            <div className="proto-card">
+              <div className="proto-card-title">Live-режим</div>
+              <div className="proto-note">Пациенты, программа и агрегаты загружены с API. Редактор 12 упражнений, замеры и отзывы — локальные: backend их пока не хранит.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section>

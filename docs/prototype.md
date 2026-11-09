@@ -35,3 +35,32 @@
 - `web/src/prototype/prototype.css` — стили.
 - `web/src/App.tsx` — маршрут `/prototype/*`.
 - `docs/forms-flow.html` — кликабельные схемы.
+
+## C1: live API
+
+Включается переменной `VITE_API_BASE` и входом врача.
+
+```bash
+# локально: Vite проксирует /api на удалённый API, чтобы не ловить CORS
+VITE_API_BASE=http://127.0.0.1:5174 npm run dev
+```
+
+- `demo@lfk.local / demo123` — демо-врач.
+- Live: пациенты, обзор, программа, расписание.
+- Локально: редактор 12 упражнений, замеры до/после, отзывы, прогресс пациента.
+- API `demo` содержит старые данные (колено/плечо), не stroke-демо. Для stroke-данных нужен новый seed backend.
+
+Продовая сборка (если фронт и API на одном origin):
+
+```bash
+VITE_API_BASE=http://2.26.73.137:8080 npm run build
+```
+
+На одном origin CORS не мешает. Если API на другом домене — добавить origin в `CORS_ORIGINS`.
+
+### Ограничения C1
+
+- `GET /program` для старых демо-пациентов может отдавать 404 — программа строится из `patient.program`.
+- Редактор 12 упражнений не сохраняет в API: backend хранит другой формат.
+- Замеры/отзывы — localStorage.
+- Медкарта/feedback/saveSession остаются 501.

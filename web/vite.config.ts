@@ -10,6 +10,18 @@ export default defineConfig({
   },
   server: {
     fs: { allow: ['..'] },
+    // Только для локального live-прототипа: браузер ходит на тот же origin,
+    // Vite проксирует /api на удалённый API (обходим CORS при разработке).
+    proxy: {
+      '/api': {
+        target: 'http://2.26.73.137:8080',
+        changeOrigin: true,
+      },
+      '/health': {
+        target: 'http://2.26.73.137:8080',
+        changeOrigin: true,
+      },
+    },
   },
   test: {
     environment: 'node',

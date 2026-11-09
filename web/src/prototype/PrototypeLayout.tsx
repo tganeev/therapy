@@ -1,12 +1,21 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
+import { isDemoMode } from '../api';
 import { usePrototype } from './store';
+import { PrototypeLogin } from './PrototypeLogin';
 import './prototype.css';
 
 export function PrototypeLayout() {
   const { reset } = usePrototype();
+  const { token, role } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const isPatient = location.pathname.startsWith('/prototype/patient');
+
+  if (!isDemoMode && !token) return <PrototypeLogin />;
+  if (!isDemoMode && role !== 'doctor') {
+    return <div style={{ padding: 30 }}>Для прототипа нужен вход врача. <a href="/login">Сменить пользователя</a></div>;
+  }
 
   return (
     <div className="proto-app">
@@ -60,8 +69,8 @@ export function PrototypeLayout() {
       <main className="proto-main">
         <div className="proto-top">
           <div className="proto-top-left">
-            <span className="proto-demo">Демо-данные</span>
-            <span>Сквозной сценарий врач → пациент</span>
+            <span className="proto-demo">{isDemoMode ? 'Демо-данные' : 'Live API'}</span>
+            <span>{isDemoMode ? 'Сквозной сценарий врач → пациент' : 'Данные с сервера'}</span>
           </div>
           <div className="proto-role">
             <Link className={!isPatient ? 'active' : ''} to="/prototype/patients">Врач</Link>
