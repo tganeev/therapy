@@ -1,5 +1,6 @@
 import { useApi, useAuth } from '../auth/AuthContext';
 import { isDemoMode } from '../api';
+import { usePrototypeMode } from './mode';
 import { orNullOn404 } from '../lib/api-errors';
 import { useAsync } from '../lib/useAsync';
 import type { Patient, PatientDetail, PatientOverview, ProgramDetail } from '../api/types';
@@ -8,8 +9,9 @@ import { planFromProgram } from '../lib/workouts';
 /** Живой режим: включён VITE_API_BASE и есть токен врача. */
 export function useLiveMode() {
   const { token, role } = useAuth();
+  const { mode } = usePrototypeMode();
   return {
-    live: !isDemoMode && Boolean(token) && role === 'doctor',
+    live: mode === 'live' && !isDemoMode && Boolean(token) && role === 'doctor',
     token,
   };
 }

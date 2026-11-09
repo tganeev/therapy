@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { PrototypeProvider } from './store';
+import { PrototypeModeProvider } from './mode';
 import { PrototypeLayout } from './PrototypeLayout';
 import { PatientsPage } from './PatientsPage';
 import { OverviewPage } from './OverviewPage';
@@ -14,8 +15,9 @@ import { ProgressPage } from './ProgressPage';
 
 export function PrototypeApp() {
   return (
-    <PrototypeProvider>
-      <Routes>
+    <PrototypeModeProvider>
+      <PrototypeProvider>
+        <Routes>
         <Route element={<PrototypeLayout />}>
           <Route index element={<Navigate to="patients" replace />} />
           <Route path="patients" element={<PatientsPage />} />
@@ -30,7 +32,8 @@ export function PrototypeApp() {
           <Route path="patient/progress" element={<ProgressPage />} />
           <Route path="*" element={<Navigate to="patients" replace />} />
         </Route>
-      </Routes>
-    </PrototypeProvider>
+        </Routes>
+      </PrototypeProvider>
+    </PrototypeModeProvider>
   );
 }

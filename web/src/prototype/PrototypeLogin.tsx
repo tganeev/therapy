@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 
-export function PrototypeLogin() {
+export function PrototypeLogin({ onDemo }: { onDemo: () => void }) {
   const { login } = useAuth();
   const [email, setEmail] = useState('demo@lfk.local');
   const [password, setPassword] = useState('demo123');
@@ -31,6 +31,7 @@ export function PrototypeLogin() {
         <label className="proto-field"><span>Пароль</span><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></label>
         <button type="submit" className="proto-btn primary" style={{ width: '100%', marginTop: 4 }} disabled={busy}>{busy ? 'Входим…' : 'Войти'}</button>
         <p className="proto-note">Демо-врач: `demo@lfk.local` / `demo123`. Данные — с сервера `VITE_API_BASE`.</p>
+        <button type="button" className="proto-btn ghost" style={{ width: '100%', marginTop: 6 }} onClick={onDemo}>Продолжить в демо (stroke)</button>
       </form>
     </div>
   );

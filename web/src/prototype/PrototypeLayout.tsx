@@ -1,19 +1,20 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import { isDemoMode } from '../api';
 import { usePrototype } from './store';
+import { usePrototypeMode } from './mode';
 import { PrototypeLogin } from './PrototypeLogin';
 import './prototype.css';
 
 export function PrototypeLayout() {
   const { reset } = usePrototype();
   const { token, role } = useAuth();
+  const { mode, canLive, setMode } = usePrototypeMode();
   const location = useLocation();
   const navigate = useNavigate();
   const isPatient = location.pathname.startsWith('/prototype/patient');
 
-  if (!isDemoMode && !token) return <PrototypeLogin />;
-  if (!isDemoMode && role !== 'doctor') {
+  if (mode === 'live' && !token) return <PrototypeLogin onDemo={() => setMode('demo')} />;
+  if (mode === 'live' && role !== 'doctor') {
     return <div style={{ padding: 30 }}>Для прототипа нужен вход врача. <a href="/login">Сменить пользователя</a></div>;
   }
 
@@ -69,10 +70,16 @@ export function PrototypeLayout() {
       <main className="proto-main">
         <div className="proto-top">
           <div className="proto-top-left">
-            <span className="proto-demo">{isDemoMode ? 'Демо-данные' : 'Live API'}</span>
-            <span>{isDemoMode ? 'Сквозной сценарий врач → пациент' : 'Данные с сервера'}</span>
+            <span className="proto-demo">{mode === 'live' ? 'Live API' : 'Демо-данные'}</span>
+            <span>{mode === 'live' ? 'Данные с сервера' : 'Сквозной сценарий врач → пациент'}</span>
           </div>
           <div className="proto-role">
+            {canLive && (
+              <>
+                <button type="button" className={mode === 'demo' ? 'active' : ''} onClick={() => setMode('demo')}>Демо</button>
+                <button type="button" className={mode === 'live' ? 'active' : ''} onClick={() => setMode('live')}>Live API</button>
+              </>
+            )}
             <Link className={!isPatient ? 'active' : ''} to="/prototype/patients">Врач</Link>
             <Link className={isPatient ? 'active' : ''} to="/prototype/patient">Пациент</Link>
           </div>
