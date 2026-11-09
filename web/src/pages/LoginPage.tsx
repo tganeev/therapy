@@ -93,7 +93,7 @@ export function LoginPage({ role = 'doctor' }: { role?: Role }) {
             : `Войти как демо-пациент (${demo.email})`}
         </button>
 
-        <Link className="btn btn-ghost btn-block" to="/">
+        <Link className="btn btn-ghost btn-block" to="/legacy">
           ← Назад к выбору роли
         </Link>
 

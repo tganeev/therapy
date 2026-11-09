@@ -62,7 +62,7 @@ export function PrototypeLayout() {
           >
             ↺ Сбросить демо
           </button>
-          <Link className="proto-nav" to="/">Выйти в приложение</Link>
+          <Link className="proto-nav" to="/legacy">← Старый кабинет</Link>
           <div className="proto-side-note">Данные хранятся в localStorage браузера.</div>
         </div>
       </aside>

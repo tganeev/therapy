@@ -129,6 +129,8 @@ npm run gen:demo    # перегенерация src/data/demo.json (из кор
 
 ## Сквозной прототип
 
+`/` открывает новые формы (`/prototype`). Старый кабинет остаётся на `/legacy`.
+
 `/prototype` — отдельный демо-сценарий без авторизации и backend: врач → пациент, сохранение в `localStorage`.
 
 - `/prototype/patients` — пациенты;

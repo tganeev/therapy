@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { AppShell } from './components/AppShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -130,13 +130,22 @@ function PatientRoutes() {
   );
 }
 
+/** Старый кабинет: /legacy — выбор роли, /legacy/* — переход к старым путям. */
+function LegacyRedirect() {
+  const location = useLocation();
+  const target = location.pathname.replace(/^\/legacy/, '') || '/legacy';
+  return <Navigate to={target} replace />;
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
         <Suspense fallback={<Loading />}>
           <Routes>
-            <Route path="/" element={<RoleSelectPage />} />
+            <Route path="/" element={<Navigate to="/prototype" replace />} />
+            <Route path="/legacy" element={<RoleSelectPage />} />
+            <Route path="/legacy/*" element={<LegacyRedirect />} />
             <Route path="/login" element={<LoginPage role="doctor" />} />
             <Route path="/login/patient" element={<LoginPage role="patient" />} />
             <Route path="/prototype/*" element={<PrototypeApp />} />
