@@ -42,7 +42,7 @@ VITE_API_BASE=http://localhost:8000 npm run dev
 ```
 
 Камера работает и в демо-режиме; кадры не передаются на сервер. Подробности —
-`web/README.md`.
+`web/README.md`. Выкладка нового фронта: `docs/deploy-runbook.md`.
 
 ## Алгоритмический контур (ML)
 
