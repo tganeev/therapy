@@ -1,0 +1,89 @@
+.pilot-progress {
+  display: inline-flex;
+  min-width: 48px;
+  justify-content: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #eef3f4;
+  color: var(--muted);
+  font-weight: 650;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.pilot-progress--done { background: #e3f3e8; color: #2f7d4b; }
+
+.pilot-card-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.pilot-card-head h2 { margin: 0 0 3px; }
+
+.pilot-calendar { margin-top: 10px; }
+.pilot-calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.pilot-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.pilot-calendar-weekday {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  padding: 2px 0 4px;
+}
+.pilot-calendar-day {
+  min-height: 63px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  padding: 4px 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pilot-calendar-day--empty { background: transparent; border-color: transparent; }
+.pilot-calendar-day--today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.pilot-calendar-number { font-size: 11px; color: var(--muted); font-weight: 600; }
+.pilot-calendar-markers { display: flex; gap: 3px; flex-wrap: wrap; }
+.pilot-marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 750;
+  line-height: 1;
+  cursor: help;
+}
+.pilot-marker--done { background: #d9f0e1; color: #247244; }
+.pilot-marker--pending { background: #edf1f2; color: #7d8c95; }
+.pilot-marker--overdue { background: #fbe1df; color: #a23a30; }
+
+.pilot-legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.pilot-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.pilot-legend .pilot-marker { cursor: default; }
+
+.pilot-time { font-weight: 650; white-space: nowrap; }
+.pilot-row--missed td { color: var(--muted); }
+.pilot-row--missed td:nth-child(3) { color: #a23a30; }
+
+@media (max-width: 700px) {
+  .pilot-calendar-day { min-height: 52px; padding: 3px; }
+  .pilot-marker { width: 17px; height: 17px; font-size: 9px; }
+  .pilot-calendar-grid { gap: 2px; }
+}

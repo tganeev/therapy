@@ -19,9 +19,6 @@ export interface SidebarItem {
 /** Пункты меню врача. */
 export const DOCTOR_ITEMS: SidebarItem[] = [
   { to: '/patients', icon: '🏠', label: 'Пациенты', end: true },
-  { to: '/schedule', icon: '📋', label: 'Расписание' },
-  { to: '/calendar', icon: '📅', label: 'Календарь' },
-  { to: '/messages', icon: '💬', label: 'Сообщения' },
   { to: '/settings', icon: '⚙️', label: 'Настройки' },
   { to: '/about', icon: 'ℹ️', label: 'О системе' },
 ];

@@ -1,0 +1,161 @@
+// Live-клиент пилота. Пути — от /api/v1, токен уже есть в AuthContext.
+// Контракт: docs/pilot-api.md (его же реализует backend).
+
+import { API_BASE } from '../api/live';
+import { ApiError } from '../api/types';
+import type {
+  PilotApi,
+  PilotCreateInput,
+  PilotCreatedPatient,
+  PilotPatient,
+  PilotSession,
+  SessionStatus,
+  Slot,
+} from './types';
+
+type Json = Record<string, unknown>;
+
+async function request<T>(path: string, token: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${(API_BASE ?? '').replace(/\/$/, '')}/api/v1${path}`, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        ...init?.headers,
+      },
+    });
+  } catch {
+    throw new ApiError(0, 'Сервер недоступен. Проверьте соединение.');
+  }
+  if (!response.ok) {
+    let message = `Ошибка сервера (${response.status})`;
+    try {
+      const body = (await response.json()) as { detail?: string };
+      if (body.detail) message = body.detail;
+    } catch {
+      // тело не JSON
+    }
+    throw new ApiError(response.status, message);
+  }
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+function asString(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function asNumber(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
+
+function normalizeSlot(value: unknown): Slot {
+  const raw = asString(value).toLowerCase();
+  if (raw === 'morning' || raw === 'утро' || raw === 'утренний') return 'morning';
+  return 'evening';
+}
+
+function normalizeStatus(value: unknown): SessionStatus {
+  return asString(value).toUpperCase() === 'COMPLETED' ? 'COMPLETED' : 'PENDING';
+}
+
+function normalizePatient(raw: Json): PilotPatient {
+  const source = raw.patient && typeof raw.patient === 'object'
+    ? (raw.patient as Json)
+    : raw;
+  const programRaw = source.program ?? raw.program;
+  const program = programRaw && typeof programRaw === 'object'
+    ? {
+        title: asString((programRaw as Json).title, 'Мелкая моторика'),
+        assigned_at: asString((programRaw as Json).assigned_at ?? (programRaw as Json).starts_on, ''),
+      }
+    : null;
+  return {
+    id: asString(source.id),
+    full_name: asString(source.full_name),
+    email: asString(source.email),
+    today_completed: asNumber(
+      raw.today_completed
+        ?? (source as Json).today_completed
+        ?? raw.today_progress
+        ?? raw.completed_today,
+    ) ?? 0,
+    program,
+  };
+}
+
+function normalizeSession(raw: Json): PilotSession {
+  const pressure = asString(raw.blood_pressure ?? raw.pressure);
+  const [pressureSystolic, pressureDiastolic] = pressure.split('/');
+  return {
+    id: asString(raw.id),
+    date: asString(raw.date ?? raw.session_date).slice(0, 10),
+    slot: normalizeSlot(raw.slot ?? raw.complex ?? raw.time_of_day),
+    status: normalizeStatus(raw.status),
+    duration_seconds: asNumber(raw.duration_seconds ?? raw.duration),
+    systolic: asNumber(raw.systolic ?? pressureSystolic),
+    diastolic: asNumber(raw.diastolic ?? pressureDiastolic),
+    pulse: asNumber(raw.pulse ?? raw.heart_rate),
+    reps_done: asNumber(raw.reps_done ?? raw.repetitions_done),
+    reps_plan: asNumber(raw.reps_plan ?? raw.repetitions_plan ?? raw.repetitions),
+  };
+}
+
+async function listPatients(token: string): Promise<PilotPatient[]> {
+  const data = await request<unknown>('/doctor/patients', token);
+  const rows = Array.isArray(data) ? data : (data as Json)?.items;
+  if (!Array.isArray(rows)) return [];
+  return rows.map((row) => normalizePatient(row as Json));
+}
+
+export function createLivePilotApi(token: string): PilotApi {
+  return {
+    patients: () => listPatients(token),
+
+    async patient(id) {
+      // TZ не требует GET /doctor/patients/{id}: берём пациента из списка.
+      const rows = await listPatients(token);
+      const found = rows.find((row) => row.id === id);
+      if (!found) throw new ApiError(404, 'Пациент не найден');
+      return found;
+    },
+
+    async createPatient(input: PilotCreateInput): Promise<PilotCreatedPatient> {
+      const data = await request<Json>('/doctor/patients', token, {
+        method: 'POST',
+        body: JSON.stringify(input),
+      });
+      return {
+        id: asString(data.id),
+        full_name: asString(data.full_name),
+        email: asString(data.email),
+        initial_password: asString(data.initial_password ?? data.password),
+      };
+    },
+
+    async assignProgram(patientId, input) {
+      await request(`/doctor/patients/${patientId}/assign-program`, token, {
+        method: 'POST',
+        body: JSON.stringify(input),
+      });
+    },
+
+    async sessions(patientId, from, to) {
+      const params = new URLSearchParams({ from, to });
+      const data = await request<unknown>(
+        `/doctor/patients/${patientId}/sessions?${params.toString()}`,
+        token,
+      );
+      const rows = Array.isArray(data) ? data : (data as Json)?.items;
+      if (!Array.isArray(rows)) return [];
+      return rows.map((row) => normalizeSession(row as Json));
+    },
+  };
+}

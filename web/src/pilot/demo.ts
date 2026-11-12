@@ -1,0 +1,225 @@
+// Демо-адаптер пилота: те же методы, что live API, без backend.
+// Данные хранятся в localStorage, чтобы создание/назначение были заметны.
+
+import { ApiError } from '../api/types';
+import type {
+  PilotApi,
+  PilotCreateInput,
+  PilotCreatedPatient,
+  PilotPatient,
+  PilotSession,
+  Slot,
+} from './types';
+
+const STORAGE_KEY = 'lfk-pilot-demo-v1';
+const PROGRAM_TITLE = 'Мелкая моторика';
+
+interface DemoState {
+  anchor: string;
+  patients: PilotPatient[];
+  sessions: PilotSession[];
+}
+
+function isoDay(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function addDays(iso: string, days: number): string {
+  const date = new Date(`${iso}T12:00:00`);
+  date.setDate(date.getDate() + days);
+  return isoDay(date);
+}
+
+function makeSessions(patientId: string, anchor: string, variant: number): PilotSession[] {
+  const sessions: PilotSession[] = [];
+  const startOffset = variant === 1 ? -2 : -6;
+  for (let day = 0; day < 7; day += 1) {
+    const offset = startOffset + day;
+    const date = addDays(anchor, offset);
+    const isPast = offset < 0;
+    const isToday = offset === 0;
+    for (const slot of ['morning', 'evening'] as Slot[]) {
+      const missed = (variant === 0 && offset === -2 && slot === 'evening')
+        || (variant === 1 && offset === -1 && slot === 'morning')
+        || (variant === 2 && offset === -1 && slot === 'evening');
+      const doneToday = isToday && (
+        variant === 0 ? slot === 'morning' : variant === 2
+      );
+      const done = (isPast && !missed) || doneToday;
+      const base = slot === 'morning' ? 750 : 845;
+      sessions.push({
+        id: `${patientId}-${date}-${slot}`,
+        date,
+        slot,
+        status: done ? 'COMPLETED' : 'PENDING',
+        duration_seconds: done ? base + ((Math.abs(offset) * 17 + variant * 11) % 120) : null,
+        systolic: done ? 118 + (Math.abs(offset) % 4) * 3 + variant : null,
+        diastolic: done ? 74 + (Math.abs(offset) % 3) * 2 : null,
+        pulse: done ? 72 + ((offset + 10 + variant) % 8) : null,
+        reps_done: done ? 74 : null,
+        reps_plan: 74,
+      });
+    }
+  }
+  return sessions;
+}
+function seed(): DemoState {
+  const anchor = isoDay(new Date());
+  const patients: PilotPatient[] = [
+    {
+      id: 'anna',
+      full_name: 'Иванова Анна Сергеевна',
+      email: 'anna@demo.local',
+      today_completed: 1,
+      program: { title: PROGRAM_TITLE, assigned_at: addDays(anchor, -6) },
+    },
+    {
+      id: 'petrov',
+      full_name: 'Петров Дмитрий Александрович',
+      email: 'petrov@demo.local',
+      today_completed: 0,
+      program: { title: PROGRAM_TITLE, assigned_at: addDays(anchor, -2) },
+    },
+    {
+      id: 'kozlov',
+      full_name: 'Козлов Игорь Валерьевич',
+      email: 'kozlov@demo.local',
+      today_completed: 2,
+      program: { title: PROGRAM_TITLE, assigned_at: addDays(anchor, -6) },
+    },
+  ];
+  return {
+    anchor,
+    patients,
+    sessions: patients.flatMap((patient, index) => makeSessions(patient.id, anchor, index)),
+  };
+}
+
+function load(): DemoState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as DemoState;
+      if (parsed.anchor === isoDay(new Date()) && Array.isArray(parsed.patients)) {
+        return parsed;
+      }
+    }
+  } catch {
+    // повреждённое хранилище — пересоздаём
+  }
+  const fresh = seed();
+  save(fresh);
+  return fresh;
+}
+
+function save(state: DemoState): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // приватный режим — работаем в памяти
+  }
+}
+
+function withProgress(state: DemoState, patient: PilotPatient): PilotPatient {
+  const today = isoDay(new Date());
+  const todayCompleted = state.sessions.filter(
+    (session) =>
+      session.id.startsWith(`${patient.id}-`) &&
+      session.date === today &&
+      session.status === 'COMPLETED',
+  ).length;
+  return { ...patient, today_completed: todayCompleted };
+}
+
+function randomPassword(): string {
+  const alphabet = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let value = '';
+  for (let i = 0; i < 12; i += 1) {
+    value += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return value;
+}
+
+export function createDemoPilotApi(): PilotApi {
+  const state = load();
+
+  return {
+    async patients() {
+      return state.patients.map((patient) => withProgress(state, patient));
+    },
+
+    async patient(id) {
+      const patient = state.patients.find((item) => item.id === id);
+      if (!patient) throw new ApiError(404, 'Пациент не найден');
+      return withProgress(state, patient);
+    },
+
+    async createPatient(input: PilotCreateInput): Promise<PilotCreatedPatient> {
+      if (state.patients.some((p) => p.email.toLowerCase() === input.email.toLowerCase())) {
+        throw new ApiError(409, 'Пользователь с таким e-mail уже существует');
+      }
+      const id = `p-${Date.now().toString(36)}`;
+      const password = input.password?.trim() || randomPassword();
+      const patient: PilotPatient = {
+        id,
+        full_name: input.full_name.trim(),
+        email: input.email.trim().toLowerCase(),
+        today_completed: 0,
+        program: null,
+      };
+      state.patients.push(patient);
+      save(state);
+      return { id, full_name: patient.full_name, email: patient.email, initial_password: password };
+    },
+
+    async assignProgram(patientId, input) {
+      const patient = state.patients.find((item) => item.id === patientId);
+      if (!patient) throw new ApiError(404, 'Пациент не найден');
+      const anchor = state.anchor;
+      patient.program = { title: PROGRAM_TITLE, assigned_at: input.start_date };
+      state.sessions = state.sessions.filter((s) => !s.id.startsWith(`${patientId}-`));
+      for (let offset = 0; offset < 7; offset += 1) {
+        const date = addDays(input.start_date, offset);
+        for (const slot of ['morning', 'evening'] as Slot[]) {
+          state.sessions.push({
+            id: `${patientId}-${date}-${slot}`,
+            date,
+            slot,
+            status: 'PENDING',
+            duration_seconds: null,
+            systolic: null,
+            diastolic: null,
+            pulse: null,
+            reps_done: null,
+            reps_plan: 74,
+          });
+        }
+      }
+      // Если старт в прошлом, отмечаем выполненные дни за прошлое как completed
+      // только для наглядности демо: не трогаем сегодня и будущее.
+      for (const session of state.sessions) {
+        if (session.id.startsWith(`${patientId}-`) && session.date < anchor) {
+          session.status = 'COMPLETED';
+          session.duration_seconds = 720;
+          session.systolic = 120;
+          session.diastolic = 80;
+          session.pulse = 75;
+          session.reps_done = 74;
+        }
+      }
+      save(state);
+    },
+
+    async sessions(patientId, from, to) {
+      return state.sessions.filter(
+        (session) =>
+          session.id.startsWith(`${patientId}-`) &&
+          session.date >= from &&
+          session.date <= to,
+      );
+    },
+  };
+}

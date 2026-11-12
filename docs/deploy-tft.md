@@ -1,0 +1,54 @@
+# Выкладка ветки `tft` (пилот мелкой моторики)
+
+Короткая инструкция для человека с SSH.
+
+## Что нужно
+
+- фронтенд из ветки `tft`;
+- backend, реализующий контракт [`pilot-api.md`](pilot-api.md);
+- Nginx, который проксирует `/api` на FastAPI.
+
+## Сборка
+
+```bash
+cd web
+npm ci
+VITE_API_BASE=http://2.26.73.137:8080 npm run build
+```
+
+Без `VITE_API_BASE` соберётся демо-версия с локальными данными.
+
+## Выкладка
+
+```bash
+WEB_ROOT=/path/to/site
+rsync -av --delete web/dist/ user@2.26.73.137:/tmp/lfk-tft/
+ssh user@2.26.73.137
+sudo cp -a "$WEB_ROOT" "${WEB_ROOT}.bak.$(date +%F-%H%M)"
+sudo rsync -av --delete /tmp/lfk-tft/ "$WEB_ROOT"/
+sudo chown -R www-data:www-data "$WEB_ROOT"
+```
+
+## Проверка
+
+- `/` → `/patients`; без токена → `/login`;
+- вход `demo@lfk.local / demo123`;
+- `/patients` — список и «Прогресс сегодня N/2»;
+- `/patients/new` — создание;
+- `/patients/:id` — календарь и история;
+- `/patients/:id/program` — назначение на 7 дней;
+- `/patients/:id/history`, `/patients/:id/progress`, `/patients/:id/workouts/*`, `/messages` — должны быть недоступны;
+- `/patient/run/*` в live — редирект (камера только в демо).
+
+## Если API ещё не готов
+
+Frontend будет показывать ошибку загрузки. Сначала backend должен реализовать
+`docs/pilot-api.md`; до этого для показа используйте сборку **без**
+`VITE_API_BASE` — демо-режим работает полностью локально.
+
+## Откат
+
+```bash
+sudo rm -rf "$WEB_ROOT"
+sudo mv "${WEB_ROOT}.bak.<дата>" "$WEB_ROOT"
+```

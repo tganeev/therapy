@@ -1,0 +1,88 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createLivePilotApi } from './live';
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('live pilot api', () => {
+  it('читает список пациентов и прогресс сегодня', async () => {
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      calls.push(String(url));
+      return json([
+        {
+          id: 'p1',
+          full_name: 'Иванова Анна',
+          email: 'anna@example.ru',
+          today_completed: 1,
+          program: { title: 'Мелкая моторика', assigned_at: '2026-11-12' },
+        },
+      ]);
+    });
+    const api = createLivePilotApi('token');
+    const rows = await api.patients();
+    expect(calls[0]).toContain('/api/v1/doctor/patients');
+    expect(rows[0]).toMatchObject({ id: 'p1', today_completed: 1 });
+  });
+
+  it('находит пациента в списке, не требуя detail endpoint', async () => {
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      calls.push(String(url));
+      return json([
+        { id: 'p1', full_name: 'Иванова Анна', email: 'a@b.ru', today_completed: 0 },
+      ]);
+    });
+    const api = createLivePilotApi('token');
+    const patient = await api.patient('p1');
+    expect(patient.full_name).toBe('Иванова Анна');
+    expect(calls[0]).toContain('/doctor/patients');
+    expect(calls.some((url) => url.endsWith('/doctor/patients/p1'))).toBe(false);
+  });
+
+  it('нормализует сессии и отправляет дату назначения', async () => {
+    const requests: Array<{ url: string; init?: RequestInit }> = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      requests.push({ url: String(url), init });
+      if (String(url).includes('/sessions')) {
+        return json([
+          {
+            id: 's1',
+            date: '2026-11-12',
+            slot: 'Утро',
+            status: 'completed',
+            duration_seconds: 750,
+            blood_pressure: '120/80',
+            pulse: 75,
+            reps_done: 74,
+            reps_plan: 74,
+          },
+        ]);
+      }
+      return json({}, 201);
+    });
+    const api = createLivePilotApi('token');
+    const sessions = await api.sessions('p1', '2026-11-01', '2026-11-30');
+    expect(sessions[0]).toMatchObject({
+      slot: 'morning',
+      status: 'COMPLETED',
+      duration_seconds: 750,
+      systolic: 120,
+      diastolic: 80,
+      pulse: 75,
+    });
+
+    await api.assignProgram('p1', { start_date: '2026-11-20' });
+    const assign = requests.find((r) => r.url.includes('/assign-program'));
+    expect(assign?.init?.method).toBe('POST');
+    expect(assign?.init?.body).toBe(JSON.stringify({ start_date: '2026-11-20' }));
+  });
+});
