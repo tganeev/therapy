@@ -1,0 +1,1858 @@
+"""
+=============================================================================
+Собранный код проекта (сгенерировано автоматически collect_project.sh)
+=============================================================================
+
+ВАЖНО:
+  - Относительные импорты между модулями проекта удалены.
+  - Все модули объединены в один файл (порядок — по эвристике).
+  - Импорты из сторонних библиотек сохранены.
+  - При необходимости порядок определений может требовать ручной правки.
+=============================================================================
+"""
+
+
+
+# ======================================================================
+# Модуль: core/config.py
+# ======================================================================
+
+"""Конфигурация приложения из переменных окружения (и файла .env)."""
+
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Настройки приложения.
+
+    Значения читаются из переменных окружения; локально можно использовать
+    файл `.env` в корне репозитория (шаблон — `.env.example`).
+    """
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    # База данных (SQLAlchemy URL; в Docker Compose хост — `db`)
+    database_url: str = "postgresql+psycopg://lfk:lfk@localhost:5432/lfk"
+
+    # JWT
+    jwt_secret: str = "dev-secret-change-me"
+    jwt_algorithm: str = "HS256"
+    jwt_expires_minutes: int = 60 * 24 * 7  # 7 дней
+
+    # CORS: источники веб-клиентов через запятую
+    cors_origins: str = "http://localhost:5173,http://localhost:8080"
+
+    # Логирование
+    log_level: str = "INFO"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Кэшированный экземпляр настроек (singleton на процесс)."""
+    return Settings()
+
+
+
+# ======================================================================
+# Модуль: db/session.py
+# ======================================================================
+
+"""Engine и сессии базы данных."""
+
+from collections.abc import Generator
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.core.config import get_settings
+
+settings = get_settings()
+
+engine = create_engine(settings.database_url, pool_pre_ping=True)
+SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+
+def get_db() -> Generator[Session, None, None]:
+    """Зависимость FastAPI: сессия БД на запрос, закрытие в любом случае."""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+
+# ======================================================================
+# Модуль: models/session.py
+# ======================================================================
+
+"""Сессии тренировок: агрегаты движка (видео не передаётся и не хранится)."""
+
+import uuid
+from datetime import datetime
+from typing import TYPE_CHECKING
+
+from sqlalchemy import DateTime, ForeignKey, Index, String
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.user import User
+
+
+class Session(Base):
+    """Сессия тренировки: сводка, повторы, события техники.
+
+    `id` генерирует клиент (UUID) — повторная загрузка идемпотентна.
+    """
+
+    __tablename__ = "sessions"
+    __table_args__ = (Index("ix_sessions_patient_started", "patient_id", "started_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    patient_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    exercise_id: Mapped[str] = mapped_column(String(64), index=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime)
+    device: Mapped[str] = mapped_column(String(16))  # "android" | "web"
+
+    # Формат session_summary (docs/algo-spec.md §8)
+    summary: Mapped[dict] = mapped_column(JSONB, default=dict)
+    reps: Mapped[list] = mapped_column(JSONB, default=list)
+    technique_events: Mapped[list] = mapped_column(JSONB, default=list)
+
+    patient: Mapped["User"] = relationship(back_populates="sessions")
+
+
+
+# ======================================================================
+# Модуль: schemas/session.py
+# ======================================================================
+
+"""Схемы сессий.
+
+Формат сводки повторяет `session_summary` эталонного движка
+(docs/algo-spec.md §8), имена полей — snake_case REST-стиля
+(docs/web-api-contract.md).
+"""
+
+import uuid
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class RepEvent(BaseModel):
+    """Повтор: границы по времени, корректность и метрики на пике."""
+
+    rep: int
+    t_start_ms: int
+    t_end_ms: int
+    correct: bool
+    metrics: dict[str, float]
+    errors: list[str] = Field(default_factory=list)
+
+
+class TechniqueEvent(BaseModel):
+    """Событие техники (нарушение правила упражнения)."""
+
+    rule: str
+    prompt_key: str
+    severity: Literal["warning"] = "warning"
+    t_ms: int
+
+
+class SessionSummary(BaseModel):
+    """Сводка сессии — формат `session_summary` (docs/algo-spec.md §8)."""
+
+    exercise_id: str
+    total_reps: int
+    correct_reps: int
+    correct_ratio: float | None
+    rom: dict[str, list[float]]
+    technique_counts: dict[str, int]
+    tracking_lost_count: int
+    tracked_ratio: float | None
+    duration_ms: int
+    summary_state: Literal["completed", "interrupted"]
+
+
+class SessionCreate(BaseModel):
+    """Загрузка сессии клиентом (Android/веб).
+
+    `id` генерирует клиент: повторный POST с тем же id идемпотентен.
+    """
+
+    id: str
+    patient_id: uuid.UUID
+    exercise_id: str
+    started_at: datetime
+    device: Literal["android", "web"]
+    summary: SessionSummary
+    reps: list[RepEvent] = Field(default_factory=list)
+    technique_events: list[TechniqueEvent] = Field(default_factory=list)
+
+
+class SessionOut(BaseModel):
+    """Сессия в списках (без повторов и событий техники)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    patient_id: uuid.UUID
+    exercise_id: str
+    started_at: datetime
+    device: str
+    summary: SessionSummary
+
+
+class SessionDetailOut(SessionOut):
+    """Сессия в детальной выдаче."""
+
+    reps: list[RepEvent]
+    technique_events: list[TechniqueEvent]
+
+
+
+# ======================================================================
+# Модуль: api/deps.py
+# ======================================================================
+
+"""Зависимости FastAPI: текущий пользователь и проверка роли."""
+
+import uuid
+
+import jwt
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session as DbSession
+
+from app.core.security import decode_access_token
+from app.db.session import get_db
+from app.models.user import User
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+_UNAUTHORIZED_HEADERS = {"WWW-Authenticate": "Bearer"}
+
+
+def _unauthorized(detail: str = "Требуется авторизация") -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail=detail,
+        headers=_UNAUTHORIZED_HEADERS,
+    )
+
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: DbSession = Depends(get_db),
+) -> User:
+    """Пользователь по заголовку `Authorization: Bearer <jwt>`.
+
+    401 — токена нет, он битый/протух или пользователь не найден: клиент по
+    401 разлогинивает врача (см. `web/src/api/live.ts`).
+    """
+    if credentials is None:
+        raise _unauthorized()
+    try:
+        payload = decode_access_token(credentials.credentials)
+    except jwt.InvalidTokenError:
+        raise _unauthorized("Недействительный токен") from None
+    try:
+        user_id = uuid.UUID(str(payload.get("sub")))
+    except (TypeError, ValueError):
+        raise _unauthorized("Недействительный токен") from None
+    user = db.get(User, user_id)
+    if user is None:
+        raise _unauthorized("Недействительный токен")
+    return user
+
+
+def require_doctor(user: User = Depends(get_current_user)) -> User:
+    """Доступ только для роли `doctor` (иначе 403)."""
+    if user.role != "doctor":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Требуется роль врача",
+        )
+    return user
+
+
+
+# ======================================================================
+# Модуль: main.py
+# ======================================================================
+
+"""Точка входа FastAPI-приложения.
+
+Запуск:
+    uvicorn app.main:app --reload
+"""
+
+import logging
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.v1 import auth, doctor, health, sessions
+from app.core.config import get_settings
+
+settings = get_settings()
+logging.basicConfig(level=settings.log_level.upper())
+
+
+def create_app() -> FastAPI:
+    """Фабрика приложения (используется в тестах и при запуске)."""
+    app = FastAPI(
+        title="Виртуальный инструктор ЛФК — API",
+        version="0.1.0",
+        description=(
+            "Исследовательский MVP. Принимает метрики тренировок "
+            "(повторы, углы, события техники) от Android/веб-клиентов и "
+            "служит кабинетом врача. Исходное видео не передаётся и не "
+            "хранится."
+        ),
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    app.include_router(health.router)
+    app.include_router(auth.router, prefix="/api/v1")
+    app.include_router(doctor.router, prefix="/api/v1")
+    app.include_router(sessions.router, prefix="/api/v1")
+    return app
+
+
+app = create_app()
+
+
+
+# ======================================================================
+# Модуль: api/v1/auth.py
+# ======================================================================
+
+"""Авторизация: вход по e-mail и паролю, выдача JWT."""
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session as DbSession
+
+from app.core.security import create_access_token, dummy_verify, verify_password
+from app.db.session import get_db
+from app.models.user import User
+from app.schemas.auth import LoginRequest, TokenResponse
+
+router = APIRouter(tags=["auth"])
+
+
+def _invalid_credentials() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Неверный e-mail или пароль",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+@router.post("/auth/login", response_model=TokenResponse)
+def login(payload: LoginRequest, db: DbSession = Depends(get_db)) -> TokenResponse:
+    """Вход врача/пациента: 200 с токеном доступа, 401 при неверных данных.
+
+    E-mail сравнивается без учёта регистра (как в демо-режиме кабинета).
+    """
+    email = payload.email.strip().lower()
+    user = db.query(User).filter_by(email=email).one_or_none()
+    if user is None:
+        # «Холостая» проверка bcrypt: время ответа не выдаёт наличие аккаунта.
+        dummy_verify(payload.password)
+        raise _invalid_credentials()
+    if not verify_password(payload.password, user.password_hash):
+        raise _invalid_credentials()
+    return TokenResponse(
+        access_token=create_access_token(subject=str(user.id), role=user.role),
+        role=user.role,
+        full_name=user.full_name,
+    )
+
+
+
+# ======================================================================
+# Модуль: api/v1/doctor.py
+# ======================================================================
+
+"""Кабинет врача: список пациентов и карточка пациента.
+
+Доступ — только роль `doctor` (`app.api.deps.require_doctor`).
+"""
+
+import uuid
+from collections import defaultdict
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlalchemy.orm import Session as DbSession
+
+from app.api.deps import require_doctor
+from app.core.security import hash_password
+from app.db.session import get_db
+from app.models.planning import ProgramAssignment
+from app.models.session import Session as SessionModel
+from app.models.user import User
+from app.schemas.patient import PatientDetailOut, PatientOverviewOut
+from app.schemas.planning import (
+    PatientCreatedOut,
+    PatientCreateIn,
+    ProgramAssignIn,
+    ProgramDetailOut,
+)
+from app.schemas.session import SessionOut
+from app.services import planning as planning_service
+from app.services.cabinet import patient_out, patient_overview
+from app.services.planning import assign_program, generate_password, program_detail
+
+router = APIRouter(prefix="/doctor", tags=["doctor"], dependencies=[Depends(require_doctor)])
+
+
+def _patient_not_found() -> HTTPException:
+    return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Пациент не найден")
+
+
+def _last_session_key(overview: PatientOverviewOut) -> datetime:
+    """Ключ сортировки: пациенты без сессий — в конце списка."""
+    if overview.last_session is None:
+        return datetime.min
+    return overview.last_session.started_at
+
+
+@router.get("/patients", response_model=list[PatientOverviewOut])
+def list_patients(db: DbSession = Depends(get_db)) -> list[PatientOverviewOut]:
+    """Пациенты с агрегатами; порядок — по дате последней сессии (убывание)."""
+    patients = db.query(User).filter(User.role == "patient").order_by(User.full_name).all()
+    if not patients:
+        return []
+
+    sessions_by_patient: dict[uuid.UUID, list[SessionModel]] = defaultdict(list)
+    rows = (
+        db.query(SessionModel)
+        .filter(SessionModel.patient_id.in_([patient.id for patient in patients]))
+        .all()
+    )
+    for row in rows:
+        sessions_by_patient[row.patient_id].append(row)
+
+    assignments = _assignments_by_patient(db, [patient.id for patient in patients])
+    overviews = [
+        patient_overview(
+            patient,
+            sessions_by_patient[patient.id],
+            assignment=assignments.get(patient.id),
+        )
+        for patient in patients
+    ]
+    overviews.sort(key=_last_session_key, reverse=True)
+    return overviews
+
+
+def _assignments_by_patient(
+    db: DbSession, patient_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, ProgramAssignment]:
+    """Активные назначения пациентов одним запросом (без N+1)."""
+    if not patient_ids:
+        return {}
+    rows = (
+        db.query(ProgramAssignment)
+        .filter(
+            ProgramAssignment.patient_id.in_(patient_ids),
+            ProgramAssignment.ended_at.is_(None),
+        )
+        .order_by(ProgramAssignment.starts_on.desc())
+        .all()
+    )
+    result: dict[uuid.UUID, ProgramAssignment] = {}
+    for row in rows:
+        result.setdefault(row.patient_id, row)  # самое свежее — первым
+    return result
+
+
+@router.get("/patients/{patient_id}", response_model=PatientDetailOut)
+def get_patient(patient_id: str, db: DbSession = Depends(get_db)) -> PatientDetailOut:
+    """Карточка пациента: программа и сессии по убыванию даты (404 — не найден)."""
+    try:
+        key = uuid.UUID(patient_id)
+    except ValueError:
+        raise _patient_not_found() from None
+
+    patient = db.get(User, key)
+    if patient is None or patient.role != "patient":
+        raise _patient_not_found()
+
+    sessions = (
+        db.query(SessionModel)
+        .filter(SessionModel.patient_id == patient.id)
+        .order_by(SessionModel.started_at.desc())
+        .all()
+    )
+    assignment = planning_service.active_assignment(db, patient.id)
+    return PatientDetailOut(
+        patient=patient_out(patient, assignment),
+        sessions=[SessionOut.model_validate(session) for session in sessions],
+    )
+
+
+def _patient_or_404(db: DbSession, patient_id: str) -> User:
+    """Пациент по строковому UUID; 404 для не-UUID, не найденного и врача."""
+    try:
+        key = uuid.UUID(patient_id)
+    except ValueError:
+        raise _patient_not_found() from None
+    patient = db.get(User, key)
+    if patient is None or patient.role != "patient":
+        raise _patient_not_found()
+    return patient
+
+
+@router.post(
+    "/patients",
+    response_model=PatientCreatedOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_patient(payload: PatientCreateIn, db: DbSession = Depends(get_db)) -> PatientCreatedOut:
+    """Создаёт пациента; пароль генерируется и возвращается один раз.
+
+    409 — e-mail уже занят (в том числе врачом).
+    """
+    email = payload.email.strip().lower()
+    if db.query(User).filter_by(email=email).one_or_none() is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Пользователь с таким e-mail уже существует",
+        )
+    password = generate_password()
+    patient = User(
+        email=email,
+        password_hash=hash_password(password),
+        full_name=payload.full_name.strip(),
+        role="patient",
+        birth_year=payload.birth_year,
+    )
+    db.add(patient)
+    db.commit()
+    db.refresh(patient)
+    return PatientCreatedOut(
+        id=patient.id,
+        full_name=patient.full_name,
+        email=patient.email,
+        birth_year=patient.birth_year,
+        initial_password=password,
+    )
+
+
+@router.get("/patients/{patient_id}/program", response_model=ProgramDetailOut)
+def get_program(patient_id: str, db: DbSession = Depends(get_db)) -> ProgramDetailOut:
+    """Текущее назначение с шаблонами, планом и историей; 404 — нет назначения."""
+    patient = _patient_or_404(db, patient_id)
+    detail = program_detail(db, patient.id)
+    if detail is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Программа не назначена")
+    return detail
+
+
+@router.put("/patients/{patient_id}/program", response_model=ProgramDetailOut)
+def put_program(
+    patient_id: str,
+    payload: ProgramAssignIn,
+    response: Response,
+    db: DbSession = Depends(get_db),
+    author: User = Depends(require_doctor),
+) -> ProgramDetailOut:
+    """Назначает программу: первое назначение — 201, переназначение — 200."""
+    patient = _patient_or_404(db, patient_id)
+    is_reassign = planning_service.active_assignment(db, patient.id) is not None
+    assign_program(db, patient, payload, author)
+    detail = program_detail(db, patient.id)
+    if detail is None:  # pragma: no cover — назначать только что созданное
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Не удалось прочитать назначение",
+        )
+    response.status_code = status.HTTP_200_OK if is_reassign else status.HTTP_201_CREATED
+    return detail
+
+
+
+# ======================================================================
+# Модуль: api/v1/health.py
+# ======================================================================
+
+"""Healthcheck: статус API и доступность базы данных."""
+
+from fastapi import APIRouter
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+
+from app.db import session as db_session
+
+router = APIRouter(tags=["health"])
+
+
+@router.get("/health")
+def health() -> JSONResponse:
+    """200, если API и БД живы; 503, если БД недоступна."""
+    try:
+        with db_session.engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception:  # noqa: BLE001 — любой сбой соединения = БД недоступна
+        return JSONResponse(
+            status_code=503,
+            content={"status": "degraded", "database": "error"},
+        )
+    return JSONResponse(status_code=200, content={"status": "ok", "database": "ok"})
+
+
+
+# ======================================================================
+# Модуль: api/v1/sessions.py
+# ======================================================================
+
+"""Загрузка сессий клиентами и детальный просмотр (кабинет врача)."""
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session as DbSession
+
+from app.api.deps import require_doctor
+from app.db.session import get_db
+from app.models.session import Session as SessionModel
+from app.models.user import User
+from app.schemas.session import SessionCreate, SessionDetailOut
+
+router = APIRouter()
+
+
+@router.post(
+    "/sessions",
+    response_model=SessionDetailOut,
+    status_code=status.HTTP_201_CREATED,
+    tags=["sessions"],
+)
+def create_session(
+    payload: SessionCreate, db: DbSession = Depends(get_db)
+) -> SessionDetailOut | JSONResponse:
+    """Идемпотентная загрузка сессии: `id` генерирует клиент.
+
+    201 — сессия создана, 200 — обновлена (повтор с тем же id),
+    404 — пациент не найден.
+    """
+    if db.get(User, payload.patient_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Пациент не найден")
+
+    session = db.get(SessionModel, payload.id)
+    is_new = session is None
+    if session is None:
+        session = SessionModel(id=payload.id, patient_id=payload.patient_id)
+        db.add(session)
+
+    session.exercise_id = payload.exercise_id
+    session.started_at = payload.started_at
+    session.device = payload.device
+    session.summary = payload.summary.model_dump()
+    session.reps = [rep.model_dump() for rep in payload.reps]
+    session.technique_events = [event.model_dump() for event in payload.technique_events]
+    db.commit()
+    db.refresh(session)
+
+    detail = SessionDetailOut.model_validate(session)
+    if is_new:
+        return detail
+    return JSONResponse(status_code=status.HTTP_200_OK, content=detail.model_dump(mode="json"))
+
+
+@router.get(
+    "/doctor/sessions/{session_id}",
+    response_model=SessionDetailOut,
+    tags=["doctor"],
+    dependencies=[Depends(require_doctor)],
+)
+def get_session(session_id: str, db: DbSession = Depends(get_db)) -> SessionModel:
+    """Детальная сессия: сводка, повторы и события техники."""
+    session = db.get(SessionModel, session_id)
+    if session is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Сессия не найдена")
+    return session
+
+
+
+# ======================================================================
+# Модуль: core/security.py
+# ======================================================================
+
+"""Пароли (bcrypt) и токены доступа (JWT, HS256).
+
+Зависимости по контракту — `docs/web-api-contract.md`, раздел «Авторизация».
+"""
+
+from datetime import UTC, datetime, timedelta
+
+import bcrypt
+import jwt
+
+from app.core.config import get_settings
+
+settings = get_settings()
+
+# bcrypt работает не более чем с 72 байтами пароля; bcrypt 5.x падает на
+# длинном входе, поэтому обрезаем явно.
+_MAX_PASSWORD_BYTES = 72
+
+# Валидный bcrypt-хеш, который не совпадёт ни с одним реальным паролем.
+# Нужен для «холостой» проверки при несуществующем e-mail: время ответа не
+# должно выдавать наличие аккаунта.
+_DUMMY_PASSWORD_HASH = "$2b$12$bXrO4wAQI/0AL/ILtkBAUeNEHddjHsD8fcQKZNuvLBb7MspMk0PH2"
+
+
+def _password_bytes(password: str) -> bytes:
+    return password.encode("utf-8")[:_MAX_PASSWORD_BYTES]
+
+
+def hash_password(password: str) -> str:
+    """bcrypt-хеш пароля."""
+    return bcrypt.hashpw(_password_bytes(password), bcrypt.gensalt()).decode("utf-8")
+
+
+def verify_password(password: str, password_hash: str) -> bool:
+    """Проверка пароля против bcrypt-хеша; битый хеш — `False`, не исключение."""
+    try:
+        return bcrypt.checkpw(_password_bytes(password), password_hash.encode("utf-8"))
+    except ValueError:
+        return False
+
+
+def dummy_verify(password: str) -> None:
+    """«Холостая» проверка пароля: выравнивает время ответа `login`."""
+    verify_password(password, _DUMMY_PASSWORD_HASH)
+
+
+def create_access_token(subject: str, role: str) -> str:
+    """JWT (HS256): `sub` — id пользователя, `role` — роль, `exp` — из настроек."""
+    now = datetime.now(UTC)
+    payload = {
+        "sub": subject,
+        "role": role,
+        "iat": now,
+        "exp": now + timedelta(minutes=settings.jwt_expires_minutes),
+    }
+    return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
+
+
+def decode_access_token(token: str) -> dict:
+    """Разбор и проверка подписи/срока токена.
+
+    Бросает `jwt.InvalidTokenError` при любой проблеме (битый, протухший,
+    подписанный другим секретом).
+    """
+    return jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+
+
+
+# ======================================================================
+# Модуль: db/base.py
+# ======================================================================
+
+"""Базовый класс ORM-моделей (SQLAlchemy 2.x)."""
+
+from sqlalchemy.orm import DeclarativeBase
+
+
+class Base(DeclarativeBase):
+    """База для всех моделей. Alembic видит метаданные через `Base.metadata`."""
+
+
+
+# ======================================================================
+# Модуль: models/planning.py
+# ======================================================================
+
+"""Планирование реабилитации: назначения, шаблоны сессий и план по датам.
+
+Модель из `current_realization.md` §2.1. Ключевые принципы:
+
+- `ProgramAssignment` — версия назначения. Переназначение создаёт новую
+  запись, старая закрывается `ended_at`; история сохраняется.
+- `SessionTemplate` — шаблон занятия: набор упражнений, дни недели и время.
+- `PlannedSession` — конкретное занятие с датой и временем. Генерируется из
+  шаблона, но правится вручную; поэтому хранит собственные копии полей.
+- `PlannedSessionExercise` — упражнение внутри занятия с подходами.
+
+Факт (`Session`) по-прежнему хранит одно упражнение на запись и сопоставляется
+с планом по `(patient_id, date, exercise_id)` — см. `current_realization.md` §2.4.
+"""
+
+import uuid
+from datetime import date, datetime, time
+from typing import TYPE_CHECKING
+
+from sqlalchemy import (
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    Time,
+    UniqueConstraint,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.user import User
+
+
+class ProgramAssignment(Base):
+    """Версия назначения программы пациенту.
+
+    Активное назначение — то, у которого `ended_at IS NULL`.
+    При переназначении старое закрывается датой `ended_at`, создаётся новое.
+    """
+
+    __tablename__ = "program_assignments"
+    __table_args__ = (Index("ix_program_assignments_patient_starts", "patient_id", "starts_on"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    patient_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    title: Mapped[str] = mapped_column(String(255))
+    period_weeks: Mapped[int] = mapped_column(Integer)
+    starts_on: Mapped[date] = mapped_column(Date)
+    ended_at: Mapped[date | None] = mapped_column(Date)
+    created_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+
+    patient: Mapped["User"] = relationship(foreign_keys=[patient_id])
+    created_by: Mapped["User | None"] = relationship(foreign_keys=[created_by_id])
+    templates: Mapped[list["SessionTemplate"]] = relationship(
+        back_populates="assignment",
+        cascade="all, delete-orphan",
+        order_by="SessionTemplate.seq_no",
+    )
+    planned_sessions: Mapped[list["PlannedSession"]] = relationship(
+        back_populates="assignment",
+        cascade="all, delete-orphan",
+        order_by="PlannedSession.date, PlannedSession.order_in_day",
+    )
+
+
+class SessionTemplate(Base):
+    """Шаблон занятия: набор упражнений, дни недели и время.
+
+    `seq_no` — сквозной номер сессии от старта лечения (не сбрасывается при
+    переназначении). `days_of_week` — массив 1..7 (пн=1).
+    """
+
+    __tablename__ = "session_templates"
+    __table_args__ = (
+        UniqueConstraint("assignment_id", "seq_no", name="uq_session_templates_assignment_seq"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    assignment_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("program_assignments.id", ondelete="CASCADE")
+    )
+    seq_no: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(100))
+    time_of_day: Mapped[time] = mapped_column(Time)
+    days_of_week: Mapped[list[int]] = mapped_column(JSONB, default=list)
+
+    assignment: Mapped[ProgramAssignment] = relationship(back_populates="templates")
+    exercises: Mapped[list["SessionTemplateExercise"]] = relationship(
+        back_populates="template",
+        cascade="all, delete-orphan",
+        order_by="SessionTemplateExercise.order_in_session",
+    )
+
+
+class SessionTemplateExercise(Base):
+    """Упражнение в шаблоне занятия."""
+
+    __tablename__ = "session_template_exercises"
+    __table_args__ = (
+        UniqueConstraint(
+            "template_id",
+            "exercise_id",
+            "order_in_session",
+            name="uq_session_template_exercises_order",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    template_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("session_templates.id", ondelete="CASCADE")
+    )
+    exercise_id: Mapped[str] = mapped_column(String(64))
+    sets: Mapped[int] = mapped_column(Integer)
+    reps_per_set: Mapped[int] = mapped_column(Integer)
+    order_in_session: Mapped[int] = mapped_column(Integer)
+
+    template: Mapped[SessionTemplate] = relationship(back_populates="exercises")
+
+
+class PlannedSession(Base):
+    """Запланированное занятие с конкретной датой.
+
+    Хранит собственные `time_of_day` и `seq_no`, скопированные из шаблона:
+    после генерации врач может править даты и время, и план не «съезжает»
+    при последующей правке шаблона.
+    """
+
+    __tablename__ = "planned_sessions"
+    __table_args__ = (
+        Index("ix_planned_sessions_patient_date", "patient_id", "date"),
+        UniqueConstraint(
+            "patient_id",
+            "date",
+            "order_in_day",
+            name="uq_planned_sessions_patient_date_order",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    assignment_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("program_assignments.id", ondelete="CASCADE")
+    )
+    template_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("session_templates.id", ondelete="SET NULL")
+    )
+    patient_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    date: Mapped[date] = mapped_column(Date)
+    order_in_day: Mapped[int] = mapped_column(Integer, default=1)
+    time_of_day: Mapped[time] = mapped_column(Time)
+    seq_no: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(Text)
+
+    assignment: Mapped[ProgramAssignment] = relationship(back_populates="planned_sessions")
+    template: Mapped[SessionTemplate | None] = relationship()
+    exercises: Mapped[list["PlannedSessionExercise"]] = relationship(
+        back_populates="planned_session",
+        cascade="all, delete-orphan",
+        order_by="PlannedSessionExercise.order_in_session",
+    )
+
+
+class PlannedSessionExercise(Base):
+    """Упражнение внутри запланированного занятия."""
+
+    __tablename__ = "planned_session_exercises"
+    __table_args__ = (
+        UniqueConstraint(
+            "planned_session_id",
+            "exercise_id",
+            "order_in_session",
+            name="uq_planned_session_exercises_order",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    planned_session_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("planned_sessions.id", ondelete="CASCADE")
+    )
+    exercise_id: Mapped[str] = mapped_column(String(64))
+    sets: Mapped[int] = mapped_column(Integer)
+    reps_per_set: Mapped[int] = mapped_column(Integer)
+    order_in_session: Mapped[int] = mapped_column(Integer)
+
+    planned_session: Mapped[PlannedSession] = relationship(back_populates="exercises")
+
+
+
+# ======================================================================
+# Модуль: models/program.py
+# ======================================================================
+
+"""Программы реабилитации: шаблон и упражнения внутри."""
+
+from datetime import datetime
+
+from sqlalchemy import DateTime, ForeignKey, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base
+
+
+class Program(Base):
+    """Программа: период в неделях и состав упражнений."""
+
+    __tablename__ = "programs"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    title: Mapped[str] = mapped_column(String(255))
+    period_weeks: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+
+    exercises: Mapped[list["ProgramExercise"]] = relationship(
+        back_populates="program",
+        cascade="all, delete-orphan",
+        order_by="ProgramExercise.exercise_id",
+    )
+
+
+class ProgramExercise(Base):
+    """Упражнение в программе: частота сессий и целевые повторы."""
+
+    __tablename__ = "program_exercises"
+
+    program_id: Mapped[str] = mapped_column(ForeignKey("programs.id"), primary_key=True)
+    exercise_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    sessions_per_week: Mapped[int] = mapped_column(Integer)
+    target_reps: Mapped[int] = mapped_column(Integer)
+
+    program: Mapped[Program] = relationship(back_populates="exercises")
+
+
+
+# ======================================================================
+# Модуль: models/user.py
+# ======================================================================
+
+"""Аккаунты: врач (кабинет) и пациент (Android-контур)."""
+
+import uuid
+from datetime import date, datetime
+from typing import TYPE_CHECKING
+
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.program import Program
+    from app.models.session import Session
+
+
+class User(Base):
+    """Аккаунт пользователя: роль `doctor` или `patient`."""
+
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    full_name: Mapped[str] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(16))  # "doctor" | "patient"
+    birth_year: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+
+    # Актуальная программа (одна; null — не назначена)
+    program_id: Mapped[str | None] = mapped_column(ForeignKey("programs.id"))
+    program_assigned_at: Mapped[date | None] = mapped_column(Date)
+
+    program: Mapped["Program | None"] = relationship()
+    sessions: Mapped[list["Session"]] = relationship(back_populates="patient")
+
+
+
+# ======================================================================
+# Модуль: schemas/auth.py
+# ======================================================================
+
+"""Схемы авторизации (docs/web-api-contract.md, раздел «Авторизация»)."""
+
+from typing import Literal
+
+from pydantic import BaseModel
+
+
+class LoginRequest(BaseModel):
+    """Учётные данные для входа (врач или пациент)."""
+
+    email: str
+    password: str
+
+
+class TokenResponse(BaseModel):
+    """Ответ на успешный вход: токен доступа и данные пользователя."""
+
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    role: Literal["doctor", "patient"]
+    full_name: str
+
+
+
+# ======================================================================
+# Модуль: schemas/patient.py
+# ======================================================================
+
+"""Схемы кабинета врача: пациент, программа и агрегаты дашборда.
+
+Форма ответов — контракт `docs/web-api-contract.md` (разделы «Список
+пациентов» и «Пациент»); типы фронтенда — `web/src/api/types.ts`.
+"""
+
+import uuid
+from datetime import date
+
+from pydantic import BaseModel
+
+from app.schemas.session import SessionOut
+
+
+class ProgramExerciseOut(BaseModel):
+    """Упражнение программы: частота сессий и целевые повторы."""
+
+    exercise_id: str
+    sessions_per_week: int
+    target_reps: int
+
+
+class TrainingProgramOut(BaseModel):
+    """Назначенная пациенту программа."""
+
+    id: str
+    title: str
+    assigned_at: date
+    period_weeks: int
+    exercises: list[ProgramExerciseOut]
+
+
+class PatientOut(BaseModel):
+    """Пациент в кабинете врача."""
+
+    id: uuid.UUID
+    full_name: str
+    birth_year: int
+    program: TrainingProgramOut | None
+
+
+class PatientTotals(BaseModel):
+    """Итоги по всей истории пациента."""
+
+    sessions: int
+    total_reps: int
+    correct_reps: int
+    correct_ratio: float | None
+    avg_tracked_ratio: float | None
+
+
+class PatientOverviewOut(BaseModel):
+    """Строка списка пациентов: агрегаты + последняя сессия."""
+
+    patient: PatientOut
+    last_session: SessionOut | None
+    totals: PatientTotals
+    program_completion: float | None
+
+
+class PatientDetailOut(BaseModel):
+    """Карточка пациента: программа и вся история сессий."""
+
+    patient: PatientOut
+    sessions: list[SessionOut]
+
+
+
+# ======================================================================
+# Модуль: schemas/planning.py
+# ======================================================================
+
+"""Схемы планирования: назначение программы, шаблоны и план по датам.
+
+Форма ответов — контракт `docs/web-api-contract.md` (разделы «Создание
+пациента», «Назначение программы»). Типы фронтенда — `web/src/api/types.ts`.
+"""
+
+import uuid
+from datetime import date, time
+
+from pydantic import BaseModel, Field
+
+# Допустимые границы: защита от опечаток в UI, не медицинские ограничения.
+MAX_SETS = 10
+MAX_REPS_PER_SET = 50
+MAX_PERIOD_WEEKS = 52
+
+
+class SessionTemplateExerciseIn(BaseModel):
+    """Упражнение в шаблоне занятия (вход)."""
+
+    exercise_id: str = Field(min_length=1, max_length=64)
+    sets: int = Field(ge=1, le=MAX_SETS)
+    reps_per_set: int = Field(ge=1, le=MAX_REPS_PER_SET)
+    order_in_session: int = Field(ge=1)
+
+
+class SessionTemplateIn(BaseModel):
+    """Шаблон занятия (вход): упражнения, дни недели, время, номер."""
+
+    seq_no: int = Field(ge=1)
+    title: str = Field(min_length=1, max_length=100)
+    time_of_day: time
+    days_of_week: list[int] = Field(min_length=1, max_length=7)
+    exercises: list[SessionTemplateExerciseIn] = Field(min_length=1)
+
+
+class PlannedSessionExerciseIn(BaseModel):
+    """Упражнение в запланированном занятии (вход, при ручной правке)."""
+
+    exercise_id: str = Field(min_length=1, max_length=64)
+    sets: int = Field(ge=1, le=MAX_SETS)
+    reps_per_set: int = Field(ge=1, le=MAX_REPS_PER_SET)
+    order_in_session: int = Field(ge=1)
+
+
+class PlannedSessionIn(BaseModel):
+    """Запланированное занятие (вход, при ручной правке сгенерированного плана)."""
+
+    date: date
+    order_in_day: int = Field(ge=1, default=1)
+    time_of_day: time
+    seq_no: int = Field(ge=1)
+    note: str | None = None
+    exercises: list[PlannedSessionExerciseIn] = Field(min_length=1)
+
+
+class ProgramAssignIn(BaseModel):
+    """Назначение программы: заголовок, период, шаблоны и (опционально) план.
+
+    Если `planned_sessions` не задан — сервер генерирует план из шаблонов.
+    Если задан — используется как есть (врач отредактировал вручную).
+    """
+
+    title: str = Field(min_length=1, max_length=255)
+    period_weeks: int = Field(ge=1, le=MAX_PERIOD_WEEKS)
+    starts_on: date
+    templates: list[SessionTemplateIn] = Field(min_length=1)
+    planned_sessions: list[PlannedSessionIn] | None = None
+    future_action: str | None = Field(
+        default="replace",
+        description="При переназначении: replace | keep_until_period_end | cancel",
+    )
+
+
+# ---------------- ответы ----------------
+
+
+class SessionTemplateExerciseOut(BaseModel):
+    """Упражнение в шаблоне (ответ)."""
+
+    exercise_id: str
+    sets: int
+    reps_per_set: int
+    order_in_session: int
+
+
+class SessionTemplateOut(BaseModel):
+    """Шаблон занятия (ответ)."""
+
+    id: uuid.UUID
+    seq_no: int
+    title: str
+    time_of_day: time
+    days_of_week: list[int]
+    exercises: list[SessionTemplateExerciseOut]
+
+
+class PlannedSessionExerciseOut(BaseModel):
+    """Упражнение в запланированном занятии (ответ)."""
+
+    exercise_id: str
+    sets: int
+    reps_per_set: int
+    order_in_session: int
+
+
+class PlannedSessionOut(BaseModel):
+    """Запланированное занятие (ответ)."""
+
+    id: uuid.UUID
+    date: date
+    order_in_day: int
+    time_of_day: time
+    seq_no: int
+    note: str | None
+    exercises: list[PlannedSessionExerciseOut]
+
+
+class ProgramAssignmentOut(BaseModel):
+    """Версия назначения без вложенных шаблонов и сессий."""
+
+    id: uuid.UUID
+    title: str
+    period_weeks: int
+    starts_on: date
+    ended_at: date | None
+    created_at: date | None = None
+
+
+class ProgramDetailOut(BaseModel):
+    """Текущее назначение с шаблонами, планом и историей версий."""
+
+    assignment: ProgramAssignmentOut
+    templates: list[SessionTemplateOut]
+    planned_sessions: list[PlannedSessionOut]
+    history: list[ProgramAssignmentOut]
+
+
+class PatientCreateIn(BaseModel):
+    """Создание пациента врачом."""
+
+    full_name: str = Field(min_length=1, max_length=255)
+    birth_year: int | None = Field(default=None, ge=1900)
+    email: str = Field(min_length=3, max_length=255)
+
+
+class PatientCreatedOut(BaseModel):
+    """Ответ на создание пациента.
+
+    `initial_password` возвращается один раз: система генерирует пароль,
+    врач передаёт его пациенту. Повторно получить нельзя.
+    """
+
+    id: uuid.UUID
+    full_name: str
+    email: str
+    birth_year: int | None
+    initial_password: str
+
+
+
+# ======================================================================
+# Модуль: services/cabinet.py
+# ======================================================================
+
+"""Агрегаты кабинета врача.
+
+Математика повторяет демо-адаптер фронтенда 1:1
+(`web/src/lib/aggregates.ts`): live- и демо-режимы кабинета должны показывать
+одну и ту же динамику, расхождение сразу видно на защите.
+"""
+
+import math
+from collections import defaultdict
+from datetime import date
+
+from app.models.planning import ProgramAssignment
+from app.models.session import Session as SessionModel
+from app.models.user import User
+from app.schemas.patient import (
+    PatientOut,
+    PatientOverviewOut,
+    PatientTotals,
+    ProgramExerciseOut,
+    TrainingProgramOut,
+)
+from app.schemas.session import SessionOut
+
+
+def program_from_assignment(assignment: ProgramAssignment) -> TrainingProgramOut:
+    """Программа из нового назначения: агрегат по уникальным упражнениям.
+
+    В плане одно упражнение может встречаться в нескольких шаблонах с разными
+    подходами. Для списка пациентов достаточно одной строки на упражнение:
+    берём максимальные `sets` и `reps_per_set` (самый требовательный вариант),
+    дни недели — объединение по всем шаблонам.
+    """
+    sets_by_exercise: dict[str, int] = {}
+    reps_by_exercise: dict[str, int] = {}
+    days_by_exercise: dict[str, set[int]] = defaultdict(set)
+    for template in assignment.templates:
+        for item in template.exercises:
+            key = item.exercise_id
+            sets_by_exercise[key] = max(sets_by_exercise.get(key, 0), item.sets)
+            reps_by_exercise[key] = max(reps_by_exercise.get(key, 0), item.reps_per_set)
+            days_by_exercise[key].update(template.days_of_week or [])
+
+    return TrainingProgramOut(
+        id=str(assignment.id),
+        title=assignment.title,
+        assigned_at=assignment.starts_on,
+        period_weeks=assignment.period_weeks,
+        exercises=[
+            ProgramExerciseOut(
+                exercise_id=exercise_id,
+                sessions_per_week=len(days_by_exercise.get(exercise_id, set())),
+                target_reps=sets_by_exercise[exercise_id] * reps_by_exercise[exercise_id],
+            )
+            for exercise_id in sorted(sets_by_exercise)
+        ],
+    )
+
+
+def patient_out(patient: User, assignment: ProgramAssignment | None = None) -> PatientOut:
+    """Пациент с назначенной программой.
+
+    Приоритет — новое назначение (`program_assignments`); если его нет,
+    используется legacy-программа (`users.program_id`) для обратной
+    совместимости с демо-данными и старыми тестами.
+    """
+    if assignment is not None:
+        return PatientOut(
+            id=patient.id,
+            full_name=patient.full_name,
+            birth_year=patient.birth_year,
+            program=program_from_assignment(assignment),
+        )
+
+    program = patient.program
+    assigned_at = patient.program_assigned_at
+    enrolled = program is not None and assigned_at is not None
+    return PatientOut(
+        id=patient.id,
+        full_name=patient.full_name,
+        birth_year=patient.birth_year,
+        program=(
+            TrainingProgramOut(
+                id=program.id,
+                title=program.title,
+                assigned_at=assigned_at,
+                period_weeks=program.period_weeks,
+                exercises=[
+                    ProgramExerciseOut(
+                        exercise_id=item.exercise_id,
+                        sessions_per_week=item.sessions_per_week,
+                        target_reps=item.target_reps,
+                    )
+                    for item in program.exercises
+                ],
+            )
+            if enrolled
+            else None
+        ),
+    )
+
+
+def session_totals(sessions: list[SessionModel]) -> PatientTotals:
+    """Суммы по сводкам сессий (аналог `sessionTotals`)."""
+    total_reps = sum(session.summary.get("total_reps", 0) for session in sessions)
+    correct_reps = sum(session.summary.get("correct_reps", 0) for session in sessions)
+    tracked = [
+        ratio
+        for ratio in (session.summary.get("tracked_ratio") for session in sessions)
+        if ratio is not None
+    ]
+    return PatientTotals(
+        sessions=len(sessions),
+        total_reps=total_reps,
+        correct_reps=correct_reps,
+        correct_ratio=correct_reps / total_reps if total_reps > 0 else None,
+        avg_tracked_ratio=sum(tracked) / len(tracked) if tracked else None,
+    )
+
+
+def program_completion(
+    patient: User,
+    sessions: list[SessionModel],
+    today: date | None = None,
+) -> float | None:
+    """Доля выполнения программы на дату `today` (аналог `programCompletion`).
+
+    План растёт от даты назначения (по прошедшим неделям, не больше полного
+    периода), факт — сессии упражнений программы с даты назначения.
+    `None` — программы нет или план ещё нулевой (назначена сегодня).
+    """
+    program = patient.program
+    assigned_at = patient.program_assigned_at
+    if program is None or assigned_at is None or not program.exercises:
+        return None
+
+    today = today or date.today()
+    elapsed_days = max(0, (today - assigned_at).days)
+    elapsed_weeks = min(math.ceil(elapsed_days / 7), program.period_weeks)
+
+    done = 0
+    planned = 0
+    for exercise in program.exercises:
+        done += sum(
+            1
+            for session in sessions
+            if session.exercise_id == exercise.exercise_id
+            and session.started_at.date() >= assigned_at
+        )
+        planned += exercise.sessions_per_week * elapsed_weeks
+    if planned == 0:
+        return None
+    return min(1.0, done / planned)
+
+
+def planned_completion(
+    assignment: ProgramAssignment,
+    sessions: list[SessionModel],
+    today: date | None = None,
+) -> float | None:
+    """Выполнение плана на дату `today`: доля закрытых плановых упражнений.
+
+    Считается по `planned_sessions`: план закрыт, если на дату занятия
+    (<= today) есть факт-сессия с тем же `exercise_id`. Учитываются только
+    занятия «не в будущем» — иначе процент всегда был бы занижен.
+
+    `None`, если в плане ещё нет прошедших или сегодняшних занятий.
+    """
+    today = today or date.today()
+    done_exercise_ids = {(session.started_at.date(), session.exercise_id) for session in sessions}
+
+    planned = 0
+    done = 0
+    for planned_session in assignment.planned_sessions:
+        if planned_session.date > today:
+            continue
+        for item in planned_session.exercises:
+            planned += 1
+            if (planned_session.date, item.exercise_id) in done_exercise_ids:
+                done += 1
+    if planned == 0:
+        return None
+    return min(1.0, done / planned)
+
+
+def patient_overview(
+    patient: User,
+    sessions: list[SessionModel],
+    today: date | None = None,
+    assignment: ProgramAssignment | None = None,
+) -> PatientOverviewOut:
+    """Строка списка пациентов: агрегаты + последняя сессия (аналог `patientOverview`).
+
+    Если передано новое назначение — процент считается по плану
+    (`planned_completion`); иначе используется legacy-математика.
+    """
+    ordered = sorted(sessions, key=lambda session: session.started_at, reverse=True)
+    if assignment is not None:
+        completion = planned_completion(assignment, ordered, today)
+        if completion is None:
+            # План есть, но прошедших занятий ещё нет (назначен на будущее).
+            completion = 0.0
+    else:
+        completion = program_completion(patient, ordered, today)
+    return PatientOverviewOut(
+        patient=patient_out(patient, assignment),
+        last_session=SessionOut.model_validate(ordered[0]) if ordered else None,
+        totals=session_totals(ordered),
+        program_completion=completion,
+    )
+
+
+
+# ======================================================================
+# Модуль: services/planning.py
+# ======================================================================
+
+"""Планирование: генерация плана из шаблонов, назначение, пароли пациентов.
+
+Генерация: для каждого шаблона берём его `days_of_week` (1..7, пн=1) и
+разворачиваем на `period_weeks` недель от `starts_on`. В один день может
+попасть несколько шаблонов — им присваивается `order_in_day` 1, 2, 3…
+`seq_no` — сквозной номер сессии от старта лечения; при переназначении
+продолжается, не сбрасывается.
+"""
+
+import secrets
+import uuid
+from datetime import date, timedelta
+
+from sqlalchemy.orm import Session as DbSession
+
+from app.models.planning import (
+    PlannedSession,
+    PlannedSessionExercise,
+    ProgramAssignment,
+    SessionTemplate,
+    SessionTemplateExercise,
+)
+from app.models.user import User
+from app.schemas.planning import (
+    PlannedSessionExerciseOut,
+    PlannedSessionOut,
+    ProgramAssignIn,
+    ProgramAssignmentOut,
+    ProgramDetailOut,
+    SessionTemplateExerciseOut,
+    SessionTemplateOut,
+)
+
+# Пароль: 12 символов, латиница + цифры, без похожих друг на друга
+# (0/O, 1/l/I) — чтобы врач мог продиктовать его по телефону.
+_PASSWORD_ALPHABET = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"
+_PASSWORD_LENGTH = 12
+
+
+def generate_password() -> str:
+    """Случайный пароль для нового пациента."""
+    return "".join(secrets.choice(_PASSWORD_ALPHABET) for _ in range(_PASSWORD_LENGTH))
+
+
+def active_assignment(db: DbSession, patient_id: uuid.UUID) -> ProgramAssignment | None:
+    """Текущее (не закрытое) назначение пациента."""
+    return (
+        db.query(ProgramAssignment)
+        .filter(
+            ProgramAssignment.patient_id == patient_id,
+            ProgramAssignment.ended_at.is_(None),
+        )
+        .order_by(ProgramAssignment.starts_on.desc())
+        .first()
+    )
+
+
+def assignment_history(db: DbSession, patient_id: uuid.UUID) -> list[ProgramAssignment]:
+    """Все назначения пациента, новые сверху."""
+    return (
+        db.query(ProgramAssignment)
+        .filter(ProgramAssignment.patient_id == patient_id)
+        .order_by(ProgramAssignment.starts_on.desc(), ProgramAssignment.created_at.desc())
+        .all()
+    )
+
+
+def next_seq_no(db: DbSession, patient_id: uuid.UUID) -> int:
+    """Следующий сквозной номер сессии для пациента (1, если плана не было)."""
+    last = (
+        db.query(PlannedSession.seq_no)
+        .filter(PlannedSession.patient_id == patient_id)
+        .order_by(PlannedSession.seq_no.desc())
+        .first()
+    )
+    return (last[0] + 1) if last else 1
+
+
+def _weeks_dates(starts_on: date, period_weeks: int, days_of_week: list[int]) -> list[date]:
+    """Все даты периода, попадающие на указанные дни недели.
+
+    `starts_on` считается первым днём первой недели: неделя N — это
+    `starts_on + 7*(N-1)` … `+6`. Дни недели — ISO (пн=1).
+    """
+    result: list[date] = []
+    for week in range(period_weeks):
+        week_start = starts_on + timedelta(days=7 * week)
+        for offset in range(7):
+            day = week_start + timedelta(days=offset)
+            if day.isoweekday() in days_of_week:
+                result.append(day)
+    return sorted(set(result))
+
+
+def generate_plan(
+    assignment: ProgramAssignment,
+    templates: list[SessionTemplate],
+    start_seq: int,
+) -> list[PlannedSession]:
+    """Разворачивает шаблоны в план по конкретным датам.
+
+    Порядок нумерации: **хронологический** — сначала по дате, затем по
+    времени занятия, затем по `seq_no` шаблона. Поэтому `seq_no` у плана
+    монотонно растёт с датой, даже если шаблоны заданы не по порядку.
+
+    `order_in_day` — позиция занятия внутри дня (1, 2, 3…).
+    """
+    per_day: dict[date, list[SessionTemplate]] = {}
+    for template in templates:
+        for day in _weeks_dates(
+            assignment.starts_on, assignment.period_weeks, template.days_of_week
+        ):
+            per_day.setdefault(day, []).append(template)
+
+    planned: list[PlannedSession] = []
+    seq = start_seq
+    for day in sorted(per_day):
+        # В пределах дня — по времени занятия, затем по номеру шаблона.
+        entries = sorted(per_day[day], key=lambda row: (row.time_of_day, row.seq_no))
+        for order, template in enumerate(entries, start=1):
+            planned.append(
+                PlannedSession(
+                    assignment_id=assignment.id,
+                    template_id=template.id,
+                    patient_id=assignment.patient_id,
+                    date=day,
+                    order_in_day=order,
+                    time_of_day=template.time_of_day,
+                    seq_no=seq,
+                    exercises=[
+                        PlannedSessionExercise(
+                            exercise_id=item.exercise_id,
+                            sets=item.sets,
+                            reps_per_set=item.reps_per_set,
+                            order_in_session=item.order_in_session,
+                        )
+                        for item in template.exercises
+                    ],
+                )
+            )
+            seq += 1
+    return planned
+
+
+def _check_days(days: list[int]) -> None:
+    """Валидация дней недели: 1..7 без повторов."""
+    if not days or any(day < 1 or day > 7 for day in days):
+        raise ValueError("days_of_week: ожидались числа 1..7")
+    if len(set(days)) != len(days):
+        raise ValueError("days_of_week: дни не должны повторяться")
+
+
+def _templates_from_payload(payload: ProgramAssignIn) -> list[SessionTemplate]:
+    """Несохранённые шаблоны из payload (без привязки к assignment)."""
+    return [
+        SessionTemplate(
+            seq_no=item.seq_no,
+            title=item.title,
+            time_of_day=item.time_of_day,
+            days_of_week=sorted(set(item.days_of_week)),
+            exercises=[
+                SessionTemplateExercise(
+                    exercise_id=exercise.exercise_id,
+                    sets=exercise.sets,
+                    reps_per_set=exercise.reps_per_set,
+                    order_in_session=exercise.order_in_session,
+                )
+                for exercise in item.exercises
+            ],
+        )
+        for item in payload.templates
+    ]
+
+
+def assign_program(
+    db: DbSession,
+    patient: User,
+    payload: ProgramAssignIn,
+    author: User | None,
+) -> ProgramAssignment:
+    """Создаёт новую версию назначения и генерирует (или принимает) план."""
+    for item in payload.templates:
+        _check_days(item.days_of_week)
+
+    previous = active_assignment(db, patient.id)
+    if previous is not None:
+        action = payload.future_action or "replace"
+        if action == "replace":
+            previous.ended_at = payload.starts_on - timedelta(days=1)
+        elif action == "keep_until_period_end":
+            previous.ended_at = previous.starts_on + timedelta(days=7 * previous.period_weeks - 1)
+
+    assignment = ProgramAssignment(
+        patient_id=patient.id,
+        title=payload.title,
+        period_weeks=payload.period_weeks,
+        starts_on=payload.starts_on,
+        created_by_id=author.id if author is not None else None,
+    )
+    db.add(assignment)
+    db.flush()
+
+    templates = _templates_from_payload(payload)
+    for template in templates:
+        template.assignment_id = assignment.id
+        db.add(template)
+    db.flush()
+
+    if payload.planned_sessions:
+        for item in payload.planned_sessions:
+            db.add(
+                PlannedSession(
+                    assignment_id=assignment.id,
+                    patient_id=patient.id,
+                    date=item.date,
+                    order_in_day=item.order_in_day,
+                    time_of_day=item.time_of_day,
+                    seq_no=item.seq_no,
+                    note=item.note,
+                    exercises=[
+                        PlannedSessionExercise(
+                            exercise_id=exercise.exercise_id,
+                            sets=exercise.sets,
+                            reps_per_set=exercise.reps_per_set,
+                            order_in_session=exercise.order_in_session,
+                        )
+                        for exercise in item.exercises
+                    ],
+                )
+            )
+    else:
+        for planned in generate_plan(assignment, templates, next_seq_no(db, patient.id)):
+            db.add(planned)
+
+    patient.program_assigned_at = assignment.starts_on
+    db.commit()
+    db.refresh(assignment)
+    return assignment
+
+
+def program_detail(db: DbSession, patient_id: uuid.UUID) -> ProgramDetailOut | None:
+    """Текущее назначение с шаблонами, планом и историей версий."""
+    assignment = active_assignment(db, patient_id)
+    if assignment is None:
+        return None
+    return ProgramDetailOut(
+        assignment=_assignment_out(assignment),
+        templates=[_template_out(row) for row in assignment.templates],
+        planned_sessions=[
+            _planned_out(row)
+            for row in sorted(
+                assignment.planned_sessions, key=lambda item: (item.date, item.order_in_day)
+            )
+        ],
+        history=[_assignment_out(row) for row in assignment_history(db, patient_id)],
+    )
+
+
+def _assignment_out(row: ProgramAssignment) -> ProgramAssignmentOut:
+    return ProgramAssignmentOut(
+        id=row.id,
+        title=row.title,
+        period_weeks=row.period_weeks,
+        starts_on=row.starts_on,
+        ended_at=row.ended_at,
+        created_at=row.created_at.date() if row.created_at else None,
+    )
+
+
+def _template_out(row: SessionTemplate) -> SessionTemplateOut:
+    return SessionTemplateOut(
+        id=row.id,
+        seq_no=row.seq_no,
+        title=row.title,
+        time_of_day=row.time_of_day,
+        days_of_week=list(row.days_of_week or []),
+        exercises=[
+            SessionTemplateExerciseOut(
+                exercise_id=item.exercise_id,
+                sets=item.sets,
+                reps_per_set=item.reps_per_set,
+                order_in_session=item.order_in_session,
+            )
+            for item in row.exercises
+        ],
+    )
+
+
+def _planned_out(row: PlannedSession) -> PlannedSessionOut:
+    return PlannedSessionOut(
+        id=row.id,
+        date=row.date,
+        order_in_day=row.order_in_day,
+        time_of_day=row.time_of_day,
+        seq_no=row.seq_no,
+        note=row.note,
+        exercises=[
+            PlannedSessionExerciseOut(
+                exercise_id=item.exercise_id,
+                sets=item.sets,
+                reps_per_set=item.reps_per_set,
+                order_in_session=item.order_in_session,
+            )
+            for item in row.exercises
+        ],
+    )
+

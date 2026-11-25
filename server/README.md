@@ -56,8 +56,8 @@ docker compose up -d db
 ./venv/bin/python scripts/seed_demo.py
 ```
 
-Скрипт наполняет БД врачом (`demo@lfk.local` / `demo123`), 5 пациентами с
-программами и 29 сессиями. Данные строит `build_demo()` из
+Скрипт создаёт аккаунты: врач `admin` / `admin` (роль `doctor`) и
+пациент `user` / `user` (роль `patient`). Данные строит `build_demo()` из
 `tools/gen_demo_data.py` — тот же детерминированный набор, что видит фронтенд
 в демо-режиме (`web/src/data/demo.json`), только с «якорем» на сегодня.
 Повторный запуск идемпотентен (upsert по ключам).
@@ -82,9 +82,8 @@ docker compose up -d db
 `patient` (403 для врача). `POST /api/v1/sessions` пока открыт: привязка
 пациента к токену — следующий шаг.
 
-Демо-доступ после `seed_demo.py`: врач `demo@lfk.local` / `demo123`,
-пациенты (`anna@demo.local`, `maria@demo.local` и т.д.) — тот же пароль.
-Login пациента возвращает `patient_id` в ответе.
+Доступ после `seed_demo.py`: `admin` / `admin` (врач), `user` / `user`
+(пациент). Login пациента возвращает `patient_id` в ответе.
 
 ## Тесты
 

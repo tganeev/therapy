@@ -1,20 +1,20 @@
-"""Пациентский контур: вход и чтение своих данных."""
+"""Пациентский контур: вход и чтение своих данных (аккаунт `user`)."""
 
 import pytest
 
-from scripts.seed_demo import DEMO_PASSWORD, seed
+from scripts.seed_demo import ADMIN, USER, seed
 
 
 @pytest.fixture()
 def seeded(db):
-    """Демо-данные: доктор, 5 пациентов, 29 сессий."""
+    """Аккаунты сида."""
     return seed(db)
 
 
-def patient_headers(client, email: str = "anna@demo.local") -> tuple[str, dict[str, str]]:
+def patient_headers(client, email: str = USER["email"]) -> tuple[str, dict[str, str]]:
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": email, "password": DEMO_PASSWORD},
+        json={"email": email, "password": USER["password"]},
     )
     assert response.status_code == 200, response.text
     body = response.json()
@@ -28,7 +28,7 @@ def test_patient_login_returns_patient_id(client, seeded) -> None:
 
     doctor = client.post(
         "/api/v1/auth/login",
-        json={"email": "demo@lfk.local", "password": DEMO_PASSWORD},
+        json={"email": ADMIN["email"], "password": ADMIN["password"]},
     )
     assert doctor.status_code == 200
     assert doctor.json()["role"] == "doctor"
@@ -36,14 +36,12 @@ def test_patient_login_returns_patient_id(client, seeded) -> None:
 
 
 def test_patient_overview_returns_own_data(client, seeded) -> None:
-    patient_id, headers = patient_headers(client, "maria@demo.local")
+    patient_id, headers = patient_headers(client)
     response = client.get("/api/v1/patient/overview", headers=headers)
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["patient"]["id"] == patient_id
-    assert body["patient"]["program"] is not None
-    assert len(body["sessions"]) > 0
-    assert all(row["patient_id"] == patient_id for row in body["sessions"])
+    assert body["patient"]["full_name"] == USER["full_name"]
 
 
 def test_patient_overview_requires_patient_role(client, seeded, doctor_headers) -> None:
