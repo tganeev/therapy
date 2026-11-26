@@ -13,6 +13,7 @@ object ScheduledStatus {
 
 object ComplexType {
     const val MORNING = "MORNING"
+    const val DAY = "DAY"
     const val EVENING = "EVENING"
 }
 

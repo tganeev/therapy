@@ -5,6 +5,12 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
 
+data class ProgramComplex(
+    val key: String,
+    val title: String,
+    val exerciseIds: List<String>,
+)
+
 data class RehabProgramTemplate(
     val id: String,
     val title: String,
@@ -13,6 +19,10 @@ data class RehabProgramTemplate(
     val exerciseIds: List<String>,
     val exerciseNames: List<String> = emptyList(),
     val isAvailable: Boolean = true,
+    val complexes: List<ProgramComplex> = listOf(
+        ProgramComplex(ComplexType.MORNING, "Утренний комплекс", exerciseIds),
+        ProgramComplex(ComplexType.EVENING, "Вечерний комплекс", exerciseIds),
+    ),
 )
 
 object RehabProgramCatalog {
@@ -54,7 +64,7 @@ object ProgramInstaller {
             db.rehabProgramDao().deleteAll()
 
             val program = RehabProgramEntity(
-                id = UUID.randomUUID().toString(),
+                id = template.id,
                 title = template.title,
                 description = template.description,
                 startDate = startUtc,
@@ -79,18 +89,18 @@ object ProgramInstaller {
             db.programExerciseDao().upsertAll(exercises)
 
             val scheduled = ArrayList<ScheduledExerciseEntity>(
-                durationDays * template.exerciseIds.size * 2
+                durationDays * template.exerciseIds.size * template.complexes.size
             )
             for (day in 0 until durationDays) {
                 val dateUtc = startDate.plusDays(day.toLong())
                     .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-                for (complexType in listOf(ComplexType.MORNING, ComplexType.EVENING)) {
-                    for (exerciseId in template.exerciseIds) {
+                for (complex in template.complexes) {
+                    for (exerciseId in complex.exerciseIds) {
                         scheduled += ScheduledExerciseEntity(
                             id = UUID.randomUUID().toString(),
                             exerciseId = exerciseId,
                             scheduledDate = dateUtc,
-                            complexType = complexType,
+                            complexType = complex.key,
                             status = ScheduledStatus.PLANNED,
                         )
                     }

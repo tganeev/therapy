@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.MedicalServices
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.WbSunny
@@ -47,9 +48,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.healassist.app.data.ComplexType
 import com.healassist.app.data.ProgramSettings
 import com.healassist.app.data.ProgramSettingsStore
 import com.healassist.app.data.RehabProgramCatalog
@@ -86,6 +91,10 @@ fun ProgramsScreen(
     val context = LocalContext.current
     val installed by vm.installedProgram.collectAsState()
     val installing by vm.isInstalling.collectAsState()
+    val assigned by vm.assignedProgram.collectAsState()
+    val assignedLoading by vm.isAssignedLoading.collectAsState()
+    val assignedError by vm.assignedError.collectAsState()
+    var selectedTab by remember { mutableStateOf(0) }
     var selectedTemplate by remember { mutableStateOf<RehabProgramTemplate?>(null) }
     var pendingTemplate by remember { mutableStateOf<RehabProgramTemplate?>(null) }
     var configuredTemplate by remember { mutableStateOf<RehabProgramTemplate?>(null) }
@@ -103,6 +112,8 @@ fun ProgramsScreen(
         return
     }
 
+    val visibleSettings = if (selectedTab == 0) settings else assigned?.settings ?: settings
+
     fun pickDate() {
         val current = selectedDate
         DatePickerDialog(
@@ -116,12 +127,12 @@ fun ProgramsScreen(
         ).show()
     }
 
-    fun install(template: RehabProgramTemplate) {
-        vm.install(template, settings, selectedDate) { success ->
+    fun install(template: RehabProgramTemplate, programSettings: ProgramSettings) {
+        vm.install(template, programSettings, selectedDate) { success ->
             Toast.makeText(
                 context,
                 if (success) {
-                    "Программа установлена на ${settings.durationDays} дней"
+                    "Программа установлена на ${programSettings.durationDays} дней"
                 } else {
                     "Не удалось установить программу"
                 },
@@ -140,30 +151,93 @@ fun ProgramsScreen(
             )
         }
     ) { padding ->
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
-                Text(
-                    text = "Выберите программу реабилитации",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            TabRow(selectedTabIndex = selectedTab) {
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = { Text("Стандартные") },
+                )
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = { Text("Назначенные") },
                 )
             }
-            items(RehabProgramCatalog.all, key = { it.id }) { template ->
-                ProgramCard(
-                    template = template,
-                    settings = settings,
-                    installed = installed,
-                    onClick = {
-                        selectedDate = LocalDate.now()
-                        selectedTemplate = template
-                    },
-                )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item {
+                    Text(
+                        text = if (selectedTab == 0) {
+                            "Выберите стандартную программу реабилитации"
+                        } else {
+                            "Программа, назначенная врачом"
+                        },
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (selectedTab == 0) {
+                    items(RehabProgramCatalog.all, key = { it.id }) { template ->
+                        ProgramCard(
+                            template = template,
+                            settings = settings,
+                            installed = installed,
+                            onClick = {
+                                selectedDate = LocalDate.now()
+                                selectedTemplate = template
+                            },
+                        )
+                    }
+                } else {
+                    if (assignedLoading) {
+                        item {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                                Text("Загрузка назначенной программы...")
+                            }
+                        }
+                    }
+                    assignedError?.let { message ->
+                        item {
+                            Column {
+                                Text(
+                                    text = message,
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                TextButton(onClick = { vm.refreshAssigned() }) {
+                                    Icon(Icons.Default.Refresh, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Обновить")
+                                }
+                            }
+                        }
+                    }
+                    assigned?.let { assignedProgram ->
+                        items(listOf(assignedProgram.template), key = { it.id }) { template ->
+                            ProgramCard(
+                                template = template,
+                                settings = assignedProgram.settings,
+                                installed = installed,
+                                onClick = {
+                                    selectedDate = assignedProgram.startDate
+                                    selectedTemplate = template
+                                },
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -171,17 +245,17 @@ fun ProgramsScreen(
     selectedTemplate?.let { template ->
         ProgramDetailSheet(
             template = template,
-            settings = settings,
+            settings = visibleSettings,
             installed = installed,
             installing = installing,
             selectedDate = selectedDate,
             onPickDate = ::pickDate,
-            onConfigure = { configuredTemplate = template },
+            onConfigure = if (selectedTab == 0) { { configuredTemplate = template } } else null,
             onInstall = {
-                if (installed != null) {
+                if (installed?.id == template.id) {
                     pendingTemplate = template
                 } else {
-                    install(template)
+                    install(template, visibleSettings)
                 }
             },
             onDismiss = { selectedTemplate = null },
@@ -195,13 +269,13 @@ fun ProgramsScreen(
             text = {
                 Text(
                     "Текущая программа и её расписание будут заменены " +
-                        "новым периодом на ${settings.durationDays} дней."
+                        "новым периодом на ${visibleSettings.durationDays} дней."
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     pendingTemplate = null
-                    install(template)
+                    install(template, visibleSettings)
                 }) { Text("Переустановить") }
             },
             dismissButton = {
@@ -218,7 +292,7 @@ private fun ProgramCard(
     installed: RehabProgramEntity?,
     onClick: () -> Unit,
 ) {
-    val installedProgram = installed?.takeIf { it.title == template.title }
+    val installedProgram = installed?.takeIf { it.id == template.id }
 
     Card(
         modifier = Modifier
@@ -301,7 +375,7 @@ private fun ProgramCard(
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     InfoChip("${settings.durationDays} дней")
-                    InfoChip("2 комплекса")
+                    InfoChip("${template.complexes.size} комплекса")
                     InfoChip("${template.exerciseIds.size} упражнений")
                 }
             }
@@ -318,12 +392,12 @@ private fun ProgramDetailSheet(
     installing: Boolean,
     selectedDate: LocalDate,
     onPickDate: () -> Unit,
-    onConfigure: () -> Unit,
+    onConfigure: (() -> Unit)?,
     onInstall: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val installedProgram = installed?.takeIf { it.title == template.title }
+    val installedProgram = installed?.takeIf { it.id == template.id }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -355,15 +429,17 @@ private fun ProgramDetailSheet(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Дата начала: ${selectedDate.format(DateFormat)}")
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = onConfigure,
-                    enabled = !installing,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.Default.Settings, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Настроить программу")
+                if (onConfigure != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = onConfigure,
+                        enabled = !installing,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Default.Settings, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Настроить программу")
+                    }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Button(
@@ -384,7 +460,7 @@ private fun ProgramDetailSheet(
                         Text("Установка...")
                     } else {
                         Text(
-                            if (installed != null) "Переустановить программу"
+                            if (installedProgram != null) "Переустановить программу"
                             else "Установить программу"
                         )
                     }
@@ -491,7 +567,7 @@ private fun ProgramDetailBody(
     Spacer(modifier = Modifier.height(20.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         InfoTile("Длительность", "${settings.durationDays} дней", Modifier.weight(1f))
-        InfoTile("Комплексы", "2", Modifier.weight(1f))
+        InfoTile("Комплексы", template.complexes.size.toString(), Modifier.weight(1f))
     }
     Spacer(modifier = Modifier.height(12.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -530,19 +606,22 @@ private fun ProgramDetailBody(
 
     Spacer(modifier = Modifier.height(24.dp))
     SectionHeader("Что входит")
-    Spacer(modifier = Modifier.height(12.dp))
-    ComplexBlock(
-        title = "Утренний комплекс",
-        icon = Icons.Default.WbSunny,
-        exerciseNames = template.exerciseNames,
-    )
-    Spacer(modifier = Modifier.height(12.dp))
-    ComplexBlock(
-        title = "Вечерний комплекс",
-        icon = Icons.Default.NightsStay,
-        exerciseNames = template.exerciseNames,
-    )
+    val namesById = template.exerciseIds.zip(template.exerciseNames).toMap()
+    template.complexes.forEachIndexed { index, complex ->
+        if (index > 0) Spacer(modifier = Modifier.height(12.dp))
+        ComplexBlock(
+            title = complex.title,
+            icon = complexIcon(complex.key),
+            exerciseNames = complex.exerciseIds.map { id -> namesById[id] ?: "Упражнение $id" },
+        )
+    }
     Spacer(modifier = Modifier.height(16.dp))
+}
+
+private fun complexIcon(key: String): ImageVector = when (key) {
+    ComplexType.MORNING -> Icons.Default.WbSunny
+    ComplexType.DAY -> Icons.Default.FitnessCenter
+    else -> Icons.Default.NightsStay
 }
 
 @Composable

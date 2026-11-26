@@ -3,6 +3,10 @@ package com.healassist.app.ui.programs
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.healassist.app.data.ApiClient
+import com.healassist.app.data.AssignedProgram
+import com.healassist.app.data.AssignedProgramMapper
+import com.healassist.app.data.AuthSessionStore
 import com.healassist.app.data.PoseCounterDatabase
 import com.healassist.app.data.ProgramInstaller
 import com.healassist.app.data.ProgramSettings
@@ -18,6 +22,7 @@ import java.time.LocalDate
 
 class ProgramsViewModel(app: Application) : AndroidViewModel(app) {
     private val db = PoseCounterDatabase.get(app)
+    private val sessionStore = AuthSessionStore(app)
 
     private val _installedProgram = MutableStateFlow<RehabProgramEntity?>(null)
     val installedProgram: StateFlow<RehabProgramEntity?> = _installedProgram
@@ -25,14 +30,49 @@ class ProgramsViewModel(app: Application) : AndroidViewModel(app) {
     private val _isInstalling = MutableStateFlow(false)
     val isInstalling: StateFlow<Boolean> = _isInstalling
 
+    private val _assignedProgram = MutableStateFlow<AssignedProgram?>(null)
+    val assignedProgram: StateFlow<AssignedProgram?> = _assignedProgram
+
+    private val _isAssignedLoading = MutableStateFlow(false)
+    val isAssignedLoading: StateFlow<Boolean> = _isAssignedLoading
+
+    private val _assignedError = MutableStateFlow<String?>(null)
+    val assignedError: StateFlow<String?> = _assignedError
+
     init {
         refresh()
+        refreshAssigned()
     }
 
     fun refresh() {
         viewModelScope.launch {
             _installedProgram.value = withContext(Dispatchers.IO) {
                 db.rehabProgramDao().getActive().firstOrNull()
+            }
+        }
+    }
+
+    fun refreshAssigned() {
+        if (_isAssignedLoading.value) return
+        val session = sessionStore.current()
+        if (session == null) {
+            _assignedError.value = "Войдите как пациент, чтобы увидеть назначенную программу"
+            return
+        }
+        _isAssignedLoading.value = true
+        _assignedError.value = null
+        viewModelScope.launch {
+            try {
+                val overview = ApiClient.patientOverview(session.token)
+                _assignedProgram.value = AssignedProgramMapper.map(overview)
+                if (_assignedProgram.value == null) {
+                    _assignedError.value = "Назначенной программы пока нет"
+                }
+            } catch (e: Exception) {
+                AppLogger.log("PROGRAM", "Assigned program load failed: ${e.message}")
+                _assignedError.value = e.message ?: "Не удалось загрузить программу"
+            } finally {
+                _isAssignedLoading.value = false
             }
         }
     }

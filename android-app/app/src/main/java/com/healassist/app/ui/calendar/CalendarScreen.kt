@@ -1,5 +1,6 @@
 package com.healassist.app.ui.calendar
 
+import android.app.Activity
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,10 +28,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.healassist.app.data.AuthSessionStore
 import com.healassist.app.data.ComplexType
 import com.healassist.app.data.ScheduledExerciseEntity
 import com.healassist.app.data.ScheduledStatus
 import com.healassist.app.ui.SessionActivity
+import com.healassist.app.ui.auth.LoginActivity
 import com.healassist.app.ui.logs.LogsScreen
 import com.healassist.app.ui.programs.ProgramsScreen
 import com.healassist.app.utils.AppLogger
@@ -120,6 +123,19 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
                                     showLogs = true
                                 }
                             )
+                            DropdownMenuItem(
+                                text = { Text("Выйти") },
+                                onClick = {
+                                    menuExpanded = false
+                                    AuthSessionStore(context).clear()
+                                    val intent = Intent(context, LoginActivity::class.java).apply {
+                                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                                            Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                    }
+                                    context.startActivity(intent)
+                                    (context as? Activity)?.finish()
+                                }
+                            )
                         }
                     }
                 }
@@ -174,6 +190,7 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
                 ) {
                     listOf(
                         ComplexType.MORNING to "Утренний комплекс",
+                        ComplexType.DAY to "Дневной комплекс",
                         ComplexType.EVENING to "Вечерний комплекс"
                     ).forEach { (complexType, title) ->
                         val exercises = dailyExercises.filter { it.complexType == complexType }

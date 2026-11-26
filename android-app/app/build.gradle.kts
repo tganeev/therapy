@@ -80,4 +80,9 @@ dependencies {
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+
+    // HTTP/JSON (авторизация пациента и загрузка назначенной программы)
+    implementation(libs.gson)
+
+    testImplementation(libs.junit)
 }
