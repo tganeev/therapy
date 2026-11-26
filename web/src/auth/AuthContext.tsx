@@ -30,7 +30,7 @@ interface AuthContextValue {
   role: Role | null;
   /** id пациента (только для роли `patient`). */
   patientId: string | null;
-  login: (email: string, password: string, role?: Role) => Promise<Role>;
+  login: (login: string, password: string, role?: Role) => Promise<Role>;
   logout: () => void;
 }
 
@@ -63,8 +63,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(
-    async (email: string, password: string, role: Role = 'doctor') => {
-      const info = await loginApi.login(email, password, role);
+    async (login: string, password: string, role: Role = 'doctor') => {
+      const info = await loginApi.login(login, password, role);
       const stored: StoredAuth = {
         access_token: info.access_token,
         full_name: info.full_name,

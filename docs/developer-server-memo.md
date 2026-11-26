@@ -43,27 +43,27 @@ curl http://159.194.246.91:8000/health
 - Токен живёт **7 дней** (`JWT_EXPIRES_MINUTES=10080`).
 - Роли: `doctor` и `patient`. Эндпоинты `/doctor/*` доступны **только** роли `doctor` (у пациента — **403**).
 
-### Демо-доступы (создаёт `seed_demo.py`)
+### Доступы в БД (создаёт `seed_demo.py`)
 
 **Врач:**
 ```
-demo@lfk.local / demo123
+admin / admin
 ```
 
-**Пациенты** (все пароль `demo123`):
+**Пациент:**
 ```
-anna@demo.local    (Иванова Анна)
-igor@demo.local
-elena@demo.local
-dmitry@demo.local
-maria@demo.local
+user / user
 ```
+
+Остальные пациенты создаются врачом в интерфейсе: логин — 8 строчных букв,
+пароль задаёт врач. Старые данные удалены миграцией `3f9b21c8a4d7`, перенос
+учёток не выполнялся — после обновления заново выполните `seed_demo.py`.
 
 ### Пример входа (curl)
 ```bash
 curl -X POST http://159.194.246.91:8000/api/v1/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"email":"demo@lfk.local","password":"demo123"}'
+  -d '{"login":"admin","password":"admin"}'
 ```
 Ответ:
 ```json
@@ -71,7 +71,8 @@ curl -X POST http://159.194.246.91:8000/api/v1/auth/login \
   "access_token": "<jwt>",
   "token_type": "bearer",
   "role": "doctor",
-  "full_name": "Смирнова Ольга Ивановна"
+  "full_name": "Администратор",
+  "patient_id": null
 }
 ```
 
@@ -146,7 +147,7 @@ curl http://159.194.246.91:8000/api/v1/doctor/patients \
    VITE_API_BASE=http://159.194.246.91:8000 npm run build
    ```
 3. Live-режим шлёт `Authorization: Bearer <токен>` на каждый запрос.
-   - Логин: `POST /api/v1/auth/login` (демо-врач `demo@lfk.local` / `demo123`).
+   - Логин: `POST /api/v1/auth/login` (`admin` / `admin`).
    - При **401** токен протух — клиент разлогинивает врача (см. `web/src/api/live.ts`).
 4. Типы контракта: `web/src/api/types.ts`; математика агрегатов —
    `web/src/lib/aggregates.ts`.
@@ -156,10 +157,11 @@ curl http://159.194.246.91:8000/api/v1/doctor/patients \
 
 ## 6. Полезное
 
-- **Пересоздать демо-данные** (на сервере): `docker compose exec api python scripts/seed_demo.py`
+- **Пересоздать аккаунты** (на сервере): `docker compose exec api python scripts/seed_demo.py`
   — идемпотентно, безопасно запускать повторно.
 - **Если сервер обновлялся:** `cd /opt/therapy && git pull && docker compose up -d --build`.
-- **При ошибке «Неверный e-mail или пароль»** — демо-данные не засеяны; выполни команду
+  Миграция удалит старые записи; сид нужно выполнить заново.
+- **При ошибке «Неверный логин или пароль»** — аккаунты не засеяны; выполни команду
   сида из предыдущего пункта.
 - **Изменение модели/схем** — контракт правится в `server/` и фиксируется в
   `docs/web-api-contract.md`; обоим клиентам нужно держать типы в синхроне.
@@ -175,7 +177,7 @@ curl -s http://159.194.246.91:8000/health
 # 2. Логин врача
 TOKEN=$(curl -s -X POST http://159.194.246.91:8000/api/v1/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"email":"demo@lfk.local","password":"demo123"}' \
+  -d '{"login":"admin","password":"admin"}' \
   | python3 -c "import sys,json;print(json.load(sys.stdin)['access_token'])")
 
 # 3. Список пациентов (роль doctor)

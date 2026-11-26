@@ -15,7 +15,7 @@ PATIENT_ID = uuid.UUID("4a1b2c3d-0000-4000-8000-000000000001")
 def patient(db) -> User:
     user = User(
         id=PATIENT_ID,
-        email="prog@demo.local",
+        login="progdemo",
         password_hash=hash_password("x"),
         full_name="Иванова Анна Сергеевна",
         role="patient",
@@ -67,30 +67,30 @@ def test_create_patient(client, doctor_headers) -> None:
     response = client.post(
         "/api/v1/doctor/patients",
         headers=doctor_headers,
-        json={"full_name": "Петров Пётр", "birth_year": 1980, "email": "New@Demo.Local"},
+        json={"login": "  NEWDEMOX ", "password": "patient-pass"},
     )
     assert response.status_code == 201
     body = response.json()
-    assert body["email"] == "new@demo.local"
-    assert body["birth_year"] == 1980
-    assert len(body["initial_password"]) == 12
+    assert body["login"] == "newdemox"
+    assert body["role"] == "patient"
+    assert body["initial_password"] == "patient-pass"
 
 
-def test_create_patient_duplicate_email(client, doctor_headers, patient) -> None:
+def test_create_patient_duplicate_login(client, doctor_headers, patient) -> None:
     response = client.post(
         "/api/v1/doctor/patients",
         headers=doctor_headers,
-        json={"full_name": "Дубль", "email": patient.email},
+        json={"login": patient.login, "password": "patient-pass"},
     )
     assert response.status_code == 409
-    assert "уже существует" in response.json()["detail"]
+    assert response.json()["detail"] == "Пользователь с таким логином уже существует"
 
 
 def test_create_patient_requires_doctor(client, patient_headers) -> None:
     response = client.post(
         "/api/v1/doctor/patients",
         headers=patient_headers,
-        json={"full_name": "Кто-то", "email": "x@demo.local"},
+        json={"login": "someonex", "password": "patient-pass"},
     )
     assert response.status_code == 403
 

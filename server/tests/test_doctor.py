@@ -4,6 +4,7 @@
 и пациента `user` (пароль `user`).
 """
 
+import re
 import uuid
 
 import pytest
@@ -23,7 +24,7 @@ def demo_headers(client, db, seeded) -> dict[str, str]:
     """Токен врача `admin` (сид создаёт его с паролём из `ADMIN`)."""
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": ADMIN["email"], "password": ADMIN["password"]},
+        json={"login": ADMIN["login"], "password": ADMIN["password"]},
     )
     assert response.status_code == 200
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
@@ -31,13 +32,13 @@ def demo_headers(client, db, seeded) -> dict[str, str]:
 
 def test_seed_creates_only_admin_and_user(seeded) -> None:
     """Вместо старых демо-аккаунтов — врач `admin` и пациент `user`."""
-    assert {user.email for user in seeded} == {ADMIN["email"], USER["email"]}
+    assert {user.login for user in seeded} == {ADMIN["login"], USER["login"]}
 
 
 def test_doctor_login(client, seeded) -> None:
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": ADMIN["email"], "password": ADMIN["password"]},
+        json={"login": ADMIN["login"], "password": ADMIN["password"]},
     )
     assert response.status_code == 200
     body = response.json()
@@ -66,6 +67,79 @@ def test_patient_invalid_id(client, demo_headers) -> None:
 
 def test_patients_requires_doctor_token(client, seeded) -> None:
     assert client.get("/api/v1/doctor/patients").status_code == 401
+
+
+def test_suggest_login_returns_free_login(client, demo_headers) -> None:
+    response = client.get("/api/v1/doctor/patients/suggest-login", headers=demo_headers)
+    assert response.status_code == 200
+    login = response.json()["login"]
+    assert re.fullmatch(r"[a-z]{8}", login)
+
+
+def test_suggest_login_requires_doctor(client, seeded) -> None:
+    assert client.get("/api/v1/doctor/patients/suggest-login").status_code == 401
+
+
+def test_create_patient(client, demo_headers) -> None:
+    response = client.post(
+        "/api/v1/doctor/patients",
+        headers=demo_headers,
+        json={"login": "kindlyfr", "password": "patient-pass"},
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["login"] == "kindlyfr"
+    assert body["role"] == "patient"
+    assert body["initial_password"] == "patient-pass"
+    assert uuid.UUID(body["id"])
+
+
+def test_create_patient_normalizes_login(client, demo_headers) -> None:
+    response = client.post(
+        "/api/v1/doctor/patients",
+        headers=demo_headers,
+        json={"login": "  KINDlyFR ", "password": "patient-pass"},
+    )
+    assert response.status_code == 201
+    assert response.json()["login"] == "kindlyfr"
+
+
+def test_create_patient_validates_login_format(client, demo_headers) -> None:
+    response = client.post(
+        "/api/v1/doctor/patients",
+        headers=demo_headers,
+        json={"login": "not-a-login", "password": "patient-pass"},
+    )
+    assert response.status_code == 422
+
+
+def test_create_patient_duplicate_login(client, demo_headers) -> None:
+    payload = {"login": "kindlyfr", "password": "patient-pass"}
+    assert client.post(
+        "/api/v1/doctor/patients", headers=demo_headers, json=payload
+    ).status_code == 201
+    duplicate = client.post(
+        "/api/v1/doctor/patients", headers=demo_headers, json=payload
+    )
+    assert duplicate.status_code == 409
+    assert duplicate.json()["detail"] == "Пользователь с таким логином уже существует"
+
+
+def test_created_patient_can_login(client, demo_headers) -> None:
+    created = client.post(
+        "/api/v1/doctor/patients",
+        headers=demo_headers,
+        json={"login": "kindlyfr", "password": "patient-pass"},
+    )
+    assert created.status_code == 201
+    response = client.post(
+        "/api/v1/auth/login",
+        json={"login": "kindlyfr", "password": "patient-pass"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["role"] == "patient"
+    assert body["patient_id"] == created.json()["id"]
 
 
 def test_demo_dataset_is_not_empty() -> None:

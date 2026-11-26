@@ -7,9 +7,9 @@ from pydantic import BaseModel
 
 
 class LoginRequest(BaseModel):
-    """Учётные данные для входа (врач или пациент)."""
+    """Учётные данные для входа (логин и пароль)."""
 
-    email: str
+    login: str
     password: str
 
 

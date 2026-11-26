@@ -35,7 +35,8 @@ class PatientOut(BaseModel):
 
     id: uuid.UUID
     full_name: str
-    birth_year: int
+    # Новые пациенты создаются только по логину/паролю — год неизвестен.
+    birth_year: int | None
     program: TrainingProgramOut | None
 
 

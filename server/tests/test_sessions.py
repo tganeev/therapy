@@ -63,7 +63,7 @@ def patient(db) -> User:
     """Пациент, к которому привязываются сессии."""
     user = User(
         id=PATIENT_ID,
-        email="anna@demo.local",
+        login="annademo",
         password_hash="not-a-real-hash",
         full_name="Иванова Анна Сергеевна",
         role="patient",

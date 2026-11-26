@@ -49,6 +49,7 @@ IGNORE_FILES=(
     "conftest.py"
     "setup.py"
     "collect_project.py"
+    "collected_project.py"
     "collect_project.sh"
 )
 

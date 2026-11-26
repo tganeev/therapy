@@ -1,4 +1,4 @@
-// Создание пациента: форма + показ сгенерированного пароля один раз.
+// Создание пациента: логин + пароль, показ учётных данных один раз.
 
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -7,29 +7,18 @@ import type { PatientCreated } from '../api/types';
 import { ErrorBox } from '../components/ui';
 
 interface FormState {
-  full_name: string;
-  email: string;
-  birth_year: string;
+  login: string;
+  password: string;
 }
 
-const EMPTY: FormState = { full_name: '', email: '', birth_year: '' };
+const EMPTY: FormState = { login: '', password: '' };
 
 /** Проверка формы: возвращает текст ошибки или null. */
 function validate(form: FormState): string | null {
-  if (!form.full_name.trim()) return 'Укажите ФИО пациента';
-  if (form.full_name.trim().split(/\s+/).length < 2) {
-    return 'Укажите фамилию и имя (можно с отчеством)';
+  if (!/^[a-z]{8}$/.test(form.login.trim())) {
+    return 'Логин — 8 строчных латинских букв (например, kindlyfr)';
   }
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) {
-    return 'Укажите корректный e-mail';
-  }
-  if (form.birth_year.trim()) {
-    const year = Number(form.birth_year);
-    const current = new Date().getFullYear();
-    if (!Number.isInteger(year) || year < 1900 || year > current) {
-      return `Год рождения — от 1900 до ${current}`;
-    }
-  }
+  if (!form.password) return 'Укажите пароль пациента';
   return null;
 }
 
@@ -46,6 +35,16 @@ export function PatientNewPage() {
     setError(null);
   }
 
+  async function generateLogin() {
+    setError(null);
+    try {
+      const suggestion = await api.suggestLogin();
+      set('login', suggestion.login);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не удалось сгенерировать логин');
+    }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const problem = validate(form);
@@ -57,9 +56,8 @@ export function PatientNewPage() {
     setError(null);
     try {
       const result = await api.createPatient({
-        full_name: form.full_name.trim(),
-        email: form.email.trim().toLowerCase(),
-        birth_year: form.birth_year.trim() ? Number(form.birth_year) : null,
+        login: form.login.trim().toLowerCase(),
+        password: form.password,
       });
       setCreated(result);
     } catch (err) {
@@ -77,21 +75,19 @@ export function PatientNewPage() {
         </Link>
         <div className="page-head">
           <h1>Пациент создан</h1>
-          <p className="page-sub">
-            {created.full_name} · {created.email}
-          </p>
+          <p className="page-sub">{created.login}</p>
         </div>
 
         <div className="card">
           <h2>Данные для входа</h2>
           <p className="card-note">
-            Передайте пациенту e-mail и пароль. Пароль показывается один раз —
+            Передайте пациенту логин и пароль. Пароль показывается один раз —
             сохраните его сейчас.
           </p>
           <div className="credentials">
             <div className="credentials-row">
-              <span className="cell-secondary">E-mail</span>
-              <code className="credentials-value">{created.email}</code>
+              <span className="cell-secondary">Логин</span>
+              <code className="credentials-value">{created.login}</code>
             </div>
             <div className="credentials-row">
               <span className="cell-secondary">Пароль</span>
@@ -134,8 +130,8 @@ export function PatientNewPage() {
       <div className="page-head">
         <h1>Новый пациент</h1>
         <p className="page-sub">
-          После создания можно сразу назначить программу. Пароль сгенерируется
-          автоматически и будет показан один раз.
+          Логин — 8 строчных латинских букв. Пароль введите сами и передайте
+          пациенту: после создания он будет показан один раз.
         </p>
       </div>
 
@@ -143,38 +139,32 @@ export function PatientNewPage() {
 
       <form className="card form-card" onSubmit={submit}>
         <label className="field">
-          <span>ФИО *</span>
+          <span>Логин *</span>
+          <div className="actions-row">
+            <input
+              type="text"
+              value={form.login}
+              onChange={(e) => set('login', e.target.value)}
+              pattern="[a-z]{8}"
+              placeholder="kindlyfr"
+              autoComplete="off"
+              required
+            />
+            <button type="button" className="btn btn-ghost" onClick={generateLogin}>
+              Сгенерировать
+            </button>
+          </div>
+        </label>
+
+        <label className="field">
+          <span>Пароль *</span>
           <input
             type="text"
-            value={form.full_name}
-            onChange={(e) => set('full_name', e.target.value)}
-            placeholder="Иванова Анна Сергеевна"
-            autoFocus
+            value={form.password}
+            onChange={(e) => set('password', e.target.value)}
+            placeholder="Введите пароль пациента"
+            autoComplete="new-password"
             required
-          />
-        </label>
-
-        <label className="field">
-          <span>E-mail *</span>
-          <input
-            type="email"
-            value={form.email}
-            onChange={(e) => set('email', e.target.value)}
-            placeholder="anna@example.com"
-            autoComplete="off"
-            required
-          />
-        </label>
-
-        <label className="field">
-          <span>Год рождения</span>
-          <input
-            type="number"
-            value={form.birth_year}
-            onChange={(e) => set('birth_year', e.target.value)}
-            placeholder="1992"
-            min={1900}
-            max={new Date().getFullYear()}
           />
         </label>
 

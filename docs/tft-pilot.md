@@ -5,7 +5,7 @@
 ## Вход
 
 - `/` → `/patients`; без токена → `/login`.
-- Демо-врач: `demo@lfk.local / demo123`.
+- Врач: `admin / admin`.
 - После входа: `/patients`.
 
 ## Экраны

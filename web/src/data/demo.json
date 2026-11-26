@@ -2,11 +2,11 @@
  "format_version": 1,
  "generated_by": "tools/gen_demo_data.py",
  "anchor_date": "2026-09-24",
- "doctor": {
-  "email": "demo@lfk.local",
-  "password": "demo123",
-  "full_name": "Смирнова Ольга Ивановна"
- },
+  "doctor": {
+   "login": "admin",
+   "password": "admin",
+   "full_name": "Администратор"
+  },
  "patients": [
   {
    "id": "p-anna",

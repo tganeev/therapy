@@ -1,4 +1,4 @@
-"""Авторизация: вход по e-mail и паролю, выдача JWT."""
+"""Авторизация: вход по логину и паролю, выдача JWT."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session as DbSession
@@ -14,7 +14,7 @@ router = APIRouter(tags=["auth"])
 def _invalid_credentials() -> HTTPException:
     return HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Неверный e-mail или пароль",
+        detail="Неверный логин или пароль",
         headers={"WWW-Authenticate": "Bearer"},
     )
 
@@ -23,10 +23,10 @@ def _invalid_credentials() -> HTTPException:
 def login(payload: LoginRequest, db: DbSession = Depends(get_db)) -> TokenResponse:
     """Вход врача/пациента: 200 с токеном доступа, 401 при неверных данных.
 
-    E-mail сравнивается без учёта регистра (как в демо-режиме кабинета).
+    Логин сравнивается без учёта регистра (как в демо-режиме кабинета).
     """
-    email = payload.email.strip().lower()
-    user = db.query(User).filter_by(email=email).one_or_none()
+    login_value = payload.login.strip().lower()
+    user = db.query(User).filter_by(login=login_value).one_or_none()
     if user is None:
         # «Холостая» проверка bcrypt: время ответа не выдаёт наличие аккаунта.
         dummy_verify(payload.password)

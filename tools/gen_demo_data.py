@@ -29,9 +29,9 @@ REPO = Path(__file__).resolve().parent.parent
 SESSION_ID_NS = uuid.UUID("6f1d8a90-7cde-4b0e-9a1b-3d2f5c7e9a01")
 
 DOCTOR = {
-    "email": "demo@lfk.local",
-    "password": "demo123",
-    "full_name": "Смирнова Ольга Ивановна",
+    "login": "admin",
+    "password": "admin",
+    "full_name": "Администратор",
 }
 
 # Сценарии пациентов: программа + расписание сессий.

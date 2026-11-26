@@ -14,7 +14,7 @@
 
 
 # ======================================================================
-# Модуль: core/config.py
+# Модуль: app/core/config.py
 # ======================================================================
 
 """Конфигурация приложения из переменных окружения (и файла .env)."""
@@ -60,7 +60,7 @@ def get_settings() -> Settings:
 
 
 # ======================================================================
-# Модуль: db/session.py
+# Модуль: app/db/session.py
 # ======================================================================
 
 """Engine и сессии базы данных."""
@@ -89,7 +89,7 @@ def get_db() -> Generator[Session, None, None]:
 
 
 # ======================================================================
-# Модуль: models/session.py
+# Модуль: app/models/session.py
 # ======================================================================
 
 """Сессии тренировок: агрегаты движка (видео не передаётся и не хранится)."""
@@ -133,7 +133,7 @@ class Session(Base):
 
 
 # ======================================================================
-# Модуль: schemas/session.py
+# Модуль: app/schemas/session.py
 # ======================================================================
 
 """Схемы сессий.
@@ -223,7 +223,7 @@ class SessionDetailOut(SessionOut):
 
 
 # ======================================================================
-# Модуль: api/deps.py
+# Модуль: app/api/deps.py
 # ======================================================================
 
 """Зависимости FastAPI: текущий пользователь и проверка роли."""
@@ -287,9 +287,19 @@ def require_doctor(user: User = Depends(get_current_user)) -> User:
     return user
 
 
+def require_patient(user: User = Depends(get_current_user)) -> User:
+    """Доступ только для роли `patient` (иначе 403)."""
+    if user.role != "patient":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Требуется роль пациента",
+        )
+    return user
+
+
 
 # ======================================================================
-# Модуль: main.py
+# Модуль: app/main.py
 # ======================================================================
 
 """Точка входа FastAPI-приложения.
@@ -303,7 +313,7 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import auth, doctor, health, sessions
+from app.api.v1 import auth, doctor, health, patient, sessions
 from app.core.config import get_settings
 
 settings = get_settings()
@@ -332,6 +342,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router, prefix="/api/v1")
     app.include_router(doctor.router, prefix="/api/v1")
+    app.include_router(patient.router, prefix="/api/v1")
     app.include_router(sessions.router, prefix="/api/v1")
     return app
 
@@ -341,10 +352,10 @@ app = create_app()
 
 
 # ======================================================================
-# Модуль: api/v1/auth.py
+# Модуль: app/api/v1/auth.py
 # ======================================================================
 
-"""Авторизация: вход по e-mail и паролю, выдача JWT."""
+"""Авторизация: вход по логину и паролю, выдача JWT."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session as DbSession
@@ -360,7 +371,7 @@ router = APIRouter(tags=["auth"])
 def _invalid_credentials() -> HTTPException:
     return HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Неверный e-mail или пароль",
+        detail="Неверный логин или пароль",
         headers={"WWW-Authenticate": "Bearer"},
     )
 
@@ -369,10 +380,10 @@ def _invalid_credentials() -> HTTPException:
 def login(payload: LoginRequest, db: DbSession = Depends(get_db)) -> TokenResponse:
     """Вход врача/пациента: 200 с токеном доступа, 401 при неверных данных.
 
-    E-mail сравнивается без учёта регистра (как в демо-режиме кабинета).
+    Логин сравнивается без учёта регистра (как в демо-режиме кабинета).
     """
-    email = payload.email.strip().lower()
-    user = db.query(User).filter_by(email=email).one_or_none()
+    login_value = payload.login.strip().lower()
+    user = db.query(User).filter_by(login=login_value).one_or_none()
     if user is None:
         # «Холостая» проверка bcrypt: время ответа не выдаёт наличие аккаунта.
         dummy_verify(payload.password)
@@ -383,12 +394,13 @@ def login(payload: LoginRequest, db: DbSession = Depends(get_db)) -> TokenRespon
         access_token=create_access_token(subject=str(user.id), role=user.role),
         role=user.role,
         full_name=user.full_name,
+        patient_id=user.id if user.role == "patient" else None,
     )
 
 
 
 # ======================================================================
-# Модуль: api/v1/doctor.py
+# Модуль: app/api/v1/doctor.py
 # ======================================================================
 
 """Кабинет врача: список пациентов и карточка пациента.
@@ -411,6 +423,7 @@ from app.models.session import Session as SessionModel
 from app.models.user import User
 from app.schemas.patient import PatientDetailOut, PatientOverviewOut
 from app.schemas.planning import (
+    LoginSuggestionOut,
     PatientCreatedOut,
     PatientCreateIn,
     ProgramAssignIn,
@@ -419,7 +432,7 @@ from app.schemas.planning import (
 from app.schemas.session import SessionOut
 from app.services import planning as planning_service
 from app.services.cabinet import patient_out, patient_overview
-from app.services.planning import assign_program, generate_password, program_detail
+from app.services.planning import assign_program, program_detail
 
 router = APIRouter(prefix="/doctor", tags=["doctor"], dependencies=[Depends(require_doctor)])
 
@@ -485,6 +498,19 @@ def _assignments_by_patient(
     return result
 
 
+@router.get("/patients/suggest-login", response_model=LoginSuggestionOut)
+def suggest_login(db: DbSession = Depends(get_db)) -> LoginSuggestionOut:
+    """Свободный логин формата [a-z]{8} для формы создания пациента."""
+    try:
+        login = planning_service.generate_unique_login(db)
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
+    return LoginSuggestionOut(login=login)
+
+
 @router.get("/patients/{patient_id}", response_model=PatientDetailOut)
 def get_patient(patient_id: str, db: DbSession = Depends(get_db)) -> PatientDetailOut:
     """Карточка пациента: программа и сессии по убыванию даты (404 — не найден)."""
@@ -528,33 +554,29 @@ def _patient_or_404(db: DbSession, patient_id: str) -> User:
     status_code=status.HTTP_201_CREATED,
 )
 def create_patient(payload: PatientCreateIn, db: DbSession = Depends(get_db)) -> PatientCreatedOut:
-    """Создаёт пациента; пароль генерируется и возвращается один раз.
+    """Создаёт пациента с ролью `patient` по логину и паролю.
 
-    409 — e-mail уже занят (в том числе врачом).
+    409 — логин уже занят (в том числе врачом).
     """
-    email = payload.email.strip().lower()
-    if db.query(User).filter_by(email=email).one_or_none() is not None:
+    login = payload.login.strip().lower()
+    if db.query(User).filter_by(login=login).one_or_none() is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Пользователь с таким e-mail уже существует",
+            detail="Пользователь с таким логином уже существует",
         )
-    password = generate_password()
     patient = User(
-        email=email,
-        password_hash=hash_password(password),
-        full_name=payload.full_name.strip(),
+        login=login,
+        password_hash=hash_password(payload.password),
+        full_name=login,
         role="patient",
-        birth_year=payload.birth_year,
     )
     db.add(patient)
     db.commit()
     db.refresh(patient)
     return PatientCreatedOut(
         id=patient.id,
-        full_name=patient.full_name,
-        email=patient.email,
-        birth_year=patient.birth_year,
-        initial_password=password,
+        login=patient.login,
+        initial_password=payload.password,
     )
 
 
@@ -592,7 +614,7 @@ def put_program(
 
 
 # ======================================================================
-# Модуль: api/v1/health.py
+# Модуль: app/api/v1/health.py
 # ======================================================================
 
 """Healthcheck: статус API и доступность базы данных."""
@@ -622,7 +644,57 @@ def health() -> JSONResponse:
 
 
 # ======================================================================
-# Модуль: api/v1/sessions.py
+# Модуль: app/api/v1/patient.py
+# ======================================================================
+
+"""Пациентский контур: свои данные, программа и история сессий.
+
+Пока только чтение: сохранение сессий и привязка к токену — следующий шаг.
+"""
+
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session as DbSession
+
+from app.api.deps import require_patient
+from app.db.session import get_db
+from app.models.session import Session as SessionModel
+from app.models.user import User
+from app.schemas.patient_app import PatientCabinetOverview
+from app.schemas.session import SessionOut
+from app.services import planning as planning_service
+from app.services.cabinet import patient_out
+
+router = APIRouter(prefix="/patient", tags=["patient"])
+
+
+@router.get("/overview", response_model=PatientCabinetOverview)
+def overview(
+    patient: User = Depends(require_patient),
+    db: DbSession = Depends(get_db),
+) -> PatientCabinetOverview:
+    """Данные пациента для экрана тренировок.
+
+    `program` — текущее назначение с плановыми занятиями; `sessions` — факт
+    по убыванию даты. Клиент собирает `WorkoutView` существующей функцией
+    `buildWorkouts`, чтобы не дублировать математику плана/факта.
+    """
+    assignment = planning_service.active_assignment(db, patient.id)
+    sessions = (
+        db.query(SessionModel)
+        .filter_by(patient_id=patient.id)
+        .order_by(SessionModel.started_at.desc())
+        .all()
+    )
+    return PatientCabinetOverview(
+        patient=patient_out(patient, assignment),
+        program=planning_service.program_detail(db, patient.id),
+        sessions=[SessionOut.model_validate(row) for row in sessions],
+    )
+
+
+
+# ======================================================================
+# Модуль: app/api/v1/sessions.py
 # ======================================================================
 
 """Загрузка сессий клиентами и детальный просмотр (кабинет врача)."""
@@ -694,7 +766,7 @@ def get_session(session_id: str, db: DbSession = Depends(get_db)) -> SessionMode
 
 
 # ======================================================================
-# Модуль: core/security.py
+# Модуль: app/core/security.py
 # ======================================================================
 
 """Пароли (bcrypt) и токены доступа (JWT, HS256).
@@ -716,7 +788,7 @@ settings = get_settings()
 _MAX_PASSWORD_BYTES = 72
 
 # Валидный bcrypt-хеш, который не совпадёт ни с одним реальным паролем.
-# Нужен для «холостой» проверки при несуществующем e-mail: время ответа не
+# Нужен для «холостой» проверки при неизвестном логине: время ответа не
 # должно выдавать наличие аккаунта.
 _DUMMY_PASSWORD_HASH = "$2b$12$bXrO4wAQI/0AL/ILtkBAUeNEHddjHsD8fcQKZNuvLBb7MspMk0PH2"
 
@@ -766,7 +838,7 @@ def decode_access_token(token: str) -> dict:
 
 
 # ======================================================================
-# Модуль: db/base.py
+# Модуль: app/db/base.py
 # ======================================================================
 
 """Базовый класс ORM-моделей (SQLAlchemy 2.x)."""
@@ -780,7 +852,7 @@ class Base(DeclarativeBase):
 
 
 # ======================================================================
-# Модуль: models/planning.py
+# Модуль: app/models/planning.py
 # ======================================================================
 
 """Планирование реабилитации: назначения, шаблоны сессий и план по датам.
@@ -978,7 +1050,7 @@ class PlannedSessionExercise(Base):
 
 
 # ======================================================================
-# Модуль: models/program.py
+# Модуль: app/models/program.py
 # ======================================================================
 
 """Программы реабилитации: шаблон и упражнения внутри."""
@@ -1023,7 +1095,7 @@ class ProgramExercise(Base):
 
 
 # ======================================================================
-# Модуль: models/user.py
+# Модуль: app/models/user.py
 # ======================================================================
 
 """Аккаунты: врач (кабинет) и пациент (Android-контур)."""
@@ -1048,7 +1120,7 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    login: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     full_name: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(16))  # "doctor" | "patient"
@@ -1065,20 +1137,21 @@ class User(Base):
 
 
 # ======================================================================
-# Модуль: schemas/auth.py
+# Модуль: app/schemas/auth.py
 # ======================================================================
 
 """Схемы авторизации (docs/web-api-contract.md, раздел «Авторизация»)."""
 
+import uuid
 from typing import Literal
 
 from pydantic import BaseModel
 
 
 class LoginRequest(BaseModel):
-    """Учётные данные для входа (врач или пациент)."""
+    """Учётные данные для входа (логин и пароль)."""
 
-    email: str
+    login: str
     password: str
 
 
@@ -1089,11 +1162,13 @@ class TokenResponse(BaseModel):
     token_type: Literal["bearer"] = "bearer"
     role: Literal["doctor", "patient"]
     full_name: str
+    # Для роли `patient` — id пациента; у врача null.
+    patient_id: uuid.UUID | None = None
 
 
 
 # ======================================================================
-# Модуль: schemas/patient.py
+# Модуль: app/schemas/patient.py
 # ======================================================================
 
 """Схемы кабинета врача: пациент, программа и агрегаты дашборда.
@@ -1133,7 +1208,8 @@ class PatientOut(BaseModel):
 
     id: uuid.UUID
     full_name: str
-    birth_year: int
+    # Новые пациенты создаются только по логину/паролю — год неизвестен.
+    birth_year: int | None
     program: TrainingProgramOut | None
 
 
@@ -1165,7 +1241,33 @@ class PatientDetailOut(BaseModel):
 
 
 # ======================================================================
-# Модуль: schemas/planning.py
+# Модуль: app/schemas/patient_app.py
+# ======================================================================
+
+"""Ответы пациентского контура: свои данные, программа и сессии.
+
+Отдельный модуль, чтобы не смешивать врачебные схемы (`PatientOverviewOut` —
+строка списка пациентов) с пациентским bootstrap-ответом.
+"""
+
+from pydantic import BaseModel
+
+from app.schemas.patient import PatientOut
+from app.schemas.planning import ProgramDetailOut
+from app.schemas.session import SessionOut
+
+
+class PatientCabinetOverview(BaseModel):
+    """Всё, что нужно пациенту для экрана тренировок."""
+
+    patient: PatientOut
+    program: ProgramDetailOut | None
+    sessions: list[SessionOut]
+
+
+
+# ======================================================================
+# Модуль: app/schemas/planning.py
 # ======================================================================
 
 """Схемы планирования: назначение программы, шаблоны и план по датам.
@@ -1176,6 +1278,7 @@ class PatientDetailOut(BaseModel):
 
 import uuid
 from datetime import date, time
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -1307,30 +1410,34 @@ class ProgramDetailOut(BaseModel):
 
 
 class PatientCreateIn(BaseModel):
-    """Создание пациента врачом."""
+    """Создание пациента врачом: логин в формате Школы 21 и пароль."""
 
-    full_name: str = Field(min_length=1, max_length=255)
-    birth_year: int | None = Field(default=None, ge=1900)
-    email: str = Field(min_length=3, max_length=255)
+    login: str = Field(pattern=r"^[a-z]{8}$")
+    password: str = Field(min_length=1, max_length=255)
+
+
+class LoginSuggestionOut(BaseModel):
+    """Свободный логин, сгенерированный в формате Школы 21."""
+
+    login: str
 
 
 class PatientCreatedOut(BaseModel):
     """Ответ на создание пациента.
 
-    `initial_password` возвращается один раз: система генерирует пароль,
-    врач передаёт его пациенту. Повторно получить нельзя.
+    `initial_password` — введённый врачом пароль, возвращается один раз
+    для передачи пациенту; повторно получить его нельзя.
     """
 
     id: uuid.UUID
-    full_name: str
-    email: str
-    birth_year: int | None
+    login: str
+    role: Literal["patient"] = "patient"
     initial_password: str
 
 
 
 # ======================================================================
-# Модуль: services/cabinet.py
+# Модуль: app/services/cabinet.py
 # ======================================================================
 
 """Агрегаты кабинета врача.
@@ -1546,7 +1653,7 @@ def patient_overview(
 
 
 # ======================================================================
-# Модуль: services/planning.py
+# Модуль: app/services/planning.py
 # ======================================================================
 
 """Планирование: генерация плана из шаблонов, назначение, пароли пациентов.
@@ -1559,6 +1666,7 @@ def patient_overview(
 """
 
 import secrets
+import string
 import uuid
 from datetime import date, timedelta
 
@@ -1591,6 +1699,26 @@ _PASSWORD_LENGTH = 12
 def generate_password() -> str:
     """Случайный пароль для нового пациента."""
     return "".join(secrets.choice(_PASSWORD_ALPHABET) for _ in range(_PASSWORD_LENGTH))
+
+
+# Логин в стиле Школы 21: 8 строчных латинских букв (например, kindlyfr).
+_LOGIN_ALPHABET = string.ascii_lowercase
+_LOGIN_LENGTH = 8
+_LOGIN_ATTEMPTS = 10
+
+
+def generate_login() -> str:
+    """Случайный логин формата [a-z]{8}."""
+    return "".join(secrets.choice(_LOGIN_ALPHABET) for _ in range(_LOGIN_LENGTH))
+
+
+def generate_unique_login(db: DbSession) -> str:
+    """Свободный логин; после 10 неудачных попыток — RuntimeError."""
+    for _ in range(_LOGIN_ATTEMPTS):
+        login = generate_login()
+        if db.query(User.id).filter(User.login == login).first() is None:
+            return login
+    raise RuntimeError("Не удалось сгенерировать свободный логин")
 
 
 def active_assignment(db: DbSession, patient_id: uuid.UUID) -> ProgramAssignment | None:
@@ -1855,4 +1983,83 @@ def _planned_out(row: PlannedSession) -> PlannedSessionOut:
             for item in row.exercises
         ],
     )
+
+
+
+# ======================================================================
+# Модуль: scripts/seed_demo.py
+# ======================================================================
+
+#!/usr/bin/env python3
+"""Аккаунты в БД: врач `admin` и пациент `user`.
+
+Запуск (из server/, БД с применёнными миграциями):
+    ./venv/bin/python scripts/seed_demo.py
+Повторный запуск идемпотентен (upsert по логину). Функция `seed(db)` работает
+с любой сессией SQLAlchemy (её используют тесты).
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+from sqlalchemy.exc import ProgrammingError
+from sqlalchemy.orm import Session as DbSession
+
+REPO = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(REPO / "server"))
+
+from app.core.security import hash_password  # noqa: E402
+from app.db.session import SessionLocal  # noqa: E402
+from app.models.user import User  # noqa: E402
+
+ADMIN = {
+    "login": "admin",
+    "password": "admin",
+    "role": "doctor",
+    "full_name": "Администратор",
+}
+USER = {
+    "login": "user",
+    "password": "user",
+    "role": "patient",
+    "full_name": "Пользователь",
+}
+
+
+def upsert_account(db: DbSession, account: dict) -> User:
+    """Создаёт или обновляет аккаунт по логину."""
+    user = db.query(User).filter_by(login=account["login"]).one_or_none()
+    if user is None:
+        user = User(login=account["login"], role=account["role"])
+        db.add(user)
+    user.full_name = account["full_name"]
+    user.password_hash = hash_password(account["password"])
+    return user
+
+
+def seed(db: DbSession) -> list[User]:
+    """Создаёт/обновляет аккаунты `ADMIN` и `USER` (upsert по логину)."""
+    users = [upsert_account(db, account) for account in (ADMIN, USER)]
+    db.commit()
+    return users
+
+
+def main() -> int:
+    try:
+        with SessionLocal() as db:
+            seed(db)
+    except ProgrammingError:
+        print("В БД нет таблиц — сначала примените миграции:")
+        print("  ./venv/bin/alembic upgrade head")
+        return 1
+
+    for account in (ADMIN, USER):
+        print(f"Аккаунт: {account['login']} / {account['password']} ({account['role']})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
 

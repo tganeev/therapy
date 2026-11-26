@@ -37,7 +37,8 @@ export interface TrainingProgram {
 export interface Patient {
   id: string;
   full_name: string;
-  birth_year: number;
+  /** Новые пациенты создаются только по логину/паролю — год неизвестен. */
+  birth_year: number | null;
   program: TrainingProgram | null;
 }
 
@@ -189,20 +190,23 @@ export interface ProgramAssignInput {
   future_action?: 'replace' | 'keep_until_period_end' | 'cancel';
 }
 
-/** Ответ на создание пациента: пароль показывается один раз. */
+/** Ответ на создание пациента: введённый пароль показывается один раз. */
 export interface PatientCreated {
   id: string;
-  full_name: string;
-  email: string;
-  birth_year: number | null;
+  login: string;
+  role: 'patient';
   initial_password: string;
 }
 
 /** Данные для создания пациента. */
 export interface PatientCreateInput {
-  full_name: string;
-  email: string;
-  birth_year: number | null;
+  login: string;
+  password: string;
+}
+
+/** Свободный логин, сгенерированный бэкендом. */
+export interface LoginSuggestion {
+  login: string;
 }
 
 /** Цель реабилитации в медкарте (форма 8). */
@@ -275,7 +279,9 @@ export interface SaveSessionInput {
 
 /** Единый интерфейс доступа к данным: live-бэкенд или демо-режим. */
 export interface CabinetApi {
-  login(email: string, password: string, role?: Role): Promise<AuthInfo>;
+  login(login: string, password: string, role?: Role): Promise<AuthInfo>;
+  /** Свободный логин формата [a-z]{8} (только врач). */
+  suggestLogin(): Promise<LoginSuggestion>;
   patients(): Promise<PatientOverview[]>;
   patient(id: string): Promise<PatientDetail>;
   session(id: string): Promise<SessionDetail>;

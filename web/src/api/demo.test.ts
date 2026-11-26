@@ -6,16 +6,18 @@ import demoData from '../data/demo.json';
 import { EXERCISE_IDS } from '../lib/exercises';
 import { localIsoDateTime } from '../lib/format';
 import {
+  DEMO_LOGIN_ALPHABET,
   DEMO_PASSWORD_ALPHABET,
   demoApi,
   demoCredentials,
+  generateDemoLogin,
   generateDemoPassword,
 } from './demo';
 import type { ExerciseId, Patient, PlannedSession } from './types';
 
 const data = demoData as unknown as {
   anchor_date: string;
-  doctor: { email: string; password: string; full_name: string };
+  doctor: { login: string; password: string; full_name: string };
   patients: Patient[];
   sessions: {
     id: string;
@@ -45,7 +47,7 @@ describe('demo.json', () => {
     expect(data.anchor_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(data.patients.length).toBeGreaterThanOrEqual(4);
     expect(data.sessions.length).toBeGreaterThanOrEqual(20);
-    expect(data.doctor.email).toContain('@');
+    expect(data.doctor.login).toBe('admin');
   });
 
   it('ссылочная целостность сессий', () => {
@@ -92,12 +94,24 @@ describe('generateDemoPassword', () => {
   });
 });
 
+describe('generateDemoLogin', () => {
+  it('всегда 8 строчных латинских букв', () => {
+    for (let i = 0; i < 200; i += 1) {
+      const login = generateDemoLogin();
+      expect(login).toMatch(/^[a-z]{8}$/);
+      for (const char of login) {
+        expect(DEMO_LOGIN_ALPHABET).toContain(char);
+      }
+    }
+  });
+});
+
 describe('demoApi', () => {
   it('впускает демо-врача и отклоняет неверный пароль', async () => {
-    const info = await demoApi.login(demoCredentials.email, demoCredentials.password);
+    const info = await demoApi.login(demoCredentials.login, demoCredentials.password);
     expect(info.role).toBe('doctor');
-    expect(info.full_name.length).toBeGreaterThan(3);
-    await expect(demoApi.login(demoCredentials.email, 'wrong')).rejects.toThrow();
+    expect(info.full_name).toBe('Администратор');
+    await expect(demoApi.login(demoCredentials.login, 'wrong')).rejects.toThrow();
   });
 
   it('отдаёт список пациентов и детали', async () => {
@@ -119,23 +133,22 @@ describe('demoApi', () => {
     expect(detail.sessions).toHaveLength(0);
   });
 
-  it('создаёт пациента с паролем из 12 символов', async () => {
+  it('создаёт пациента с указанным паролем', async () => {
     const before = (await demoApi.patients()).length;
     const created = await demoApi.createPatient({
-      full_name: 'Тестов Тест Тестович',
-      email: 'Test.New@Example.COM',
-      birth_year: 1985,
+      login: '  NEWLOGIX ',
+      password: 'patient-pass',
     });
     expect(created.id).toMatch(/^p-demo-/);
-    expect(created.email).toBe('test.new@example.com'); // нормализован
-    expect(created.initial_password).toHaveLength(12);
-    expect(created.birth_year).toBe(1985);
+    expect(created.login).toBe('newlogix'); // нормализован
+    expect(created.role).toBe('patient');
+    expect(created.initial_password).toBe('patient-pass');
 
     const after = await demoApi.patients();
     expect(after.length).toBe(before + 1);
     const found = after.find((row) => row.patient.id === created.id);
     expect(found).toBeDefined();
-    expect(found!.patient.full_name).toBe('Тестов Тест Тестович');
+    expect(found!.patient.full_name).toBe('newlogix');
     expect(found!.patient.program).toBeNull();
     expect(found!.last_session).toBeNull();
 
@@ -145,27 +158,28 @@ describe('demoApi', () => {
 
     // И может войти с выданным паролем (раньше учётка не регистрировалась)
     const auth = await demoApi.login(
-      created.email,
+      created.login,
       created.initial_password,
       'patient',
     );
     expect(auth.role).toBe('patient');
     expect(auth.patient_id).toBe(created.id);
-    expect(auth.full_name).toBe('Тестов Тест Тестович');
+    expect(auth.full_name).toBe('newlogix');
   });
 
-  it('не даёт создать пациента с e-mail существующей учётки', async () => {
+  it('не даёт создать пациента с логином существующей учётки', async () => {
     await expect(
-      demoApi.createPatient({
-        full_name: 'Двойник Анны',
-        email: 'Anna@lfk.local',
-        birth_year: 1990,
-      }),
+      demoApi.createPatient({ login: 'ANNADEMO', password: 'patient-pass' }),
     ).rejects.toThrow('уже существует');
 
     // Учётка демо-пациента не «перевесилась» на нового пациента.
-    const auth = await demoApi.login('anna@lfk.local', 'patient123', 'patient');
+    const auth = await demoApi.login('annademo', 'patient123', 'patient');
     expect(auth.patient_id).toBe('p-anna');
+  });
+
+  it('suggestLogin отдаёт свободный логин [a-z]{8}', async () => {
+    const suggestion = await demoApi.suggestLogin();
+    expect(suggestion.login).toMatch(/^[a-z]{8}$/);
   });
 
   it('saveSession сохраняет тренировку пациента и меняет статус занятия', async () => {
@@ -237,9 +251,8 @@ describe('demoApi', () => {
 
   it('assignProgram сохраняет в карточке все упражнения плана', async () => {
     const created = await demoApi.createPatient({
-      full_name: 'Программов Пётр Иванович',
-      email: 'program.test@example.com',
-      birth_year: 1990,
+      login: 'progrlog',
+      password: 'patient-pass',
     });
     const planned: PlannedSession[] = [
       {

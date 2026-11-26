@@ -18,6 +18,7 @@ from app.models.session import Session as SessionModel
 from app.models.user import User
 from app.schemas.patient import PatientDetailOut, PatientOverviewOut
 from app.schemas.planning import (
+    LoginSuggestionOut,
     PatientCreatedOut,
     PatientCreateIn,
     ProgramAssignIn,
@@ -26,7 +27,7 @@ from app.schemas.planning import (
 from app.schemas.session import SessionOut
 from app.services import planning as planning_service
 from app.services.cabinet import patient_out, patient_overview
-from app.services.planning import assign_program, generate_password, program_detail
+from app.services.planning import assign_program, program_detail
 
 router = APIRouter(prefix="/doctor", tags=["doctor"], dependencies=[Depends(require_doctor)])
 
@@ -92,6 +93,19 @@ def _assignments_by_patient(
     return result
 
 
+@router.get("/patients/suggest-login", response_model=LoginSuggestionOut)
+def suggest_login(db: DbSession = Depends(get_db)) -> LoginSuggestionOut:
+    """Свободный логин формата [a-z]{8} для формы создания пациента."""
+    try:
+        login = planning_service.generate_unique_login(db)
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
+    return LoginSuggestionOut(login=login)
+
+
 @router.get("/patients/{patient_id}", response_model=PatientDetailOut)
 def get_patient(patient_id: str, db: DbSession = Depends(get_db)) -> PatientDetailOut:
     """Карточка пациента: программа и сессии по убыванию даты (404 — не найден)."""
@@ -135,33 +149,29 @@ def _patient_or_404(db: DbSession, patient_id: str) -> User:
     status_code=status.HTTP_201_CREATED,
 )
 def create_patient(payload: PatientCreateIn, db: DbSession = Depends(get_db)) -> PatientCreatedOut:
-    """Создаёт пациента; пароль генерируется и возвращается один раз.
+    """Создаёт пациента с ролью `patient` по логину и паролю.
 
-    409 — e-mail уже занят (в том числе врачом).
+    409 — логин уже занят (в том числе врачом).
     """
-    email = payload.email.strip().lower()
-    if db.query(User).filter_by(email=email).one_or_none() is not None:
+    login = payload.login.strip().lower()
+    if db.query(User).filter_by(login=login).one_or_none() is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Пользователь с таким e-mail уже существует",
+            detail="Пользователь с таким логином уже существует",
         )
-    password = generate_password()
     patient = User(
-        email=email,
-        password_hash=hash_password(password),
-        full_name=payload.full_name.strip(),
+        login=login,
+        password_hash=hash_password(payload.password),
+        full_name=login,
         role="patient",
-        birth_year=payload.birth_year,
     )
     db.add(patient)
     db.commit()
     db.refresh(patient)
     return PatientCreatedOut(
         id=patient.id,
-        full_name=patient.full_name,
-        email=patient.email,
-        birth_year=patient.birth_year,
-        initial_password=password,
+        login=patient.login,
+        initial_password=payload.password,
     )
 
 

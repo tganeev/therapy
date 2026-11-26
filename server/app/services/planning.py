@@ -8,6 +8,7 @@
 """
 
 import secrets
+import string
 import uuid
 from datetime import date, timedelta
 
@@ -40,6 +41,26 @@ _PASSWORD_LENGTH = 12
 def generate_password() -> str:
     """Случайный пароль для нового пациента."""
     return "".join(secrets.choice(_PASSWORD_ALPHABET) for _ in range(_PASSWORD_LENGTH))
+
+
+# Логин в стиле Школы 21: 8 строчных латинских букв (например, kindlyfr).
+_LOGIN_ALPHABET = string.ascii_lowercase
+_LOGIN_LENGTH = 8
+_LOGIN_ATTEMPTS = 10
+
+
+def generate_login() -> str:
+    """Случайный логин формата [a-z]{8}."""
+    return "".join(secrets.choice(_LOGIN_ALPHABET) for _ in range(_LOGIN_LENGTH))
+
+
+def generate_unique_login(db: DbSession) -> str:
+    """Свободный логин; после 10 неудачных попыток — RuntimeError."""
+    for _ in range(_LOGIN_ATTEMPTS):
+        login = generate_login()
+        if db.query(User.id).filter(User.login == login).first() is None:
+            return login
+    raise RuntimeError("Не удалось сгенерировать свободный логин")
 
 
 def active_assignment(db: DbSession, patient_id: uuid.UUID) -> ProgramAssignment | None:

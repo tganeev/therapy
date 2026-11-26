@@ -185,7 +185,7 @@ docker compose restart nginx
 5. `/login` — старый вход.
 6. `/prototype` — новые формы.
 7. В шапке `/prototype` — переключатель «Демо / Live API».
-8. «Live API» → вход `demo@lfk.local / demo123`.
+8. «Live API» → вход `admin / admin`.
 9. Пациенты, обзор, программа, расписание.
 
 Проверка через curl:

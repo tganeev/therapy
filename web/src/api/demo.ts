@@ -30,13 +30,13 @@ import {
 import { mergeMedicalCard, normalizeMedicalCard } from '../lib/medical';
 import {
   findPatientAccount,
-  isPatientEmailTaken,
+  isPatientLoginTaken,
   registerPatientAccount,
 } from '../data/patient-accounts';
 
 interface DemoData {
   anchor_date: string;
-  doctor: { email: string; password: string; full_name: string };
+  doctor: { login: string; password: string; full_name: string };
   patients: Patient[];
   sessions: SessionDetail[];
 }
@@ -95,6 +95,17 @@ export function generateDemoPassword(length = 12): string {
     password += DEMO_PASSWORD_ALPHABET[index];
   }
   return password;
+}
+
+/** Логин как в Школе 21: 8 строчных латинских букв (например, kindlyfr). */
+export const DEMO_LOGIN_ALPHABET = 'abcdefghijklmnopqrstuvwxyz';
+
+export function generateDemoLogin(): string {
+  let login = '';
+  for (let i = 0; i < 8; i += 1) {
+    login += DEMO_LOGIN_ALPHABET[Math.floor(Math.random() * DEMO_LOGIN_ALPHABET.length)];
+  }
+  return login;
 }
 
 /**
@@ -182,11 +193,11 @@ function plannedFor(patientId: string): ProgramDetail['planned_sessions'] {
 }
 
 export const demoApi: CabinetApi = {
-  async login(email, password, role = 'doctor'): Promise<AuthInfo> {
+  async login(login, password, role = 'doctor'): Promise<AuthInfo> {
     await delay(350);
     if (role === 'patient') {
-      const account = findPatientAccount(email, password);
-      if (!account) throw new ApiError(401, 'Неверный e-mail или пароль');
+      const account = findPatientAccount(login, password);
+      if (!account) throw new ApiError(401, 'Неверный логин или пароль');
       const patient = patients.find((p) => p.id === account.patient_id);
       if (!patient) throw new ApiError(401, 'Пациент не найден');
       return {
@@ -197,16 +208,27 @@ export const demoApi: CabinetApi = {
       };
     }
     const ok =
-      email.trim().toLowerCase() === data.doctor.email &&
+      login.trim().toLowerCase() === data.doctor.login &&
       password === data.doctor.password;
     if (!ok) {
-      throw new ApiError(401, 'Неверный e-mail или пароль');
+      throw new ApiError(401, 'Неверный логин или пароль');
     }
     return {
       access_token: 'demo-token',
       role: 'doctor',
       full_name: data.doctor.full_name,
     };
+  },
+
+  async suggestLogin() {
+    await delay(100);
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const login = generateDemoLogin();
+      if (!isPatientLoginTaken(login) && login !== data.doctor.login) {
+        return { login };
+      }
+    }
+    throw new ApiError(409, 'Не удалось сгенерировать свободный логин');
   },
 
   async patients(): Promise<PatientOverview[]> {
@@ -245,30 +267,28 @@ export const demoApi: CabinetApi = {
    */
   async createPatient(input): Promise<PatientCreated> {
     await delay(300);
-    const email = input.email.trim().toLowerCase();
+    const login = input.login.trim().toLowerCase();
     // Проверяем и созданных в сессии, и демо-пациентов: иначе регистрация
-    // «перевесит» существующую учётку (например, anna@lfk.local) на нового
-    // пациента, и демо-вход перестанет работать.
-    if (isPatientEmailTaken(email)) {
-      throw new ApiError(409, 'Пациент с таким e-mail уже существует');
+    // «перевесит» существующую учётку на нового пациента, и демо-вход
+    // перестанет работать.
+    if (isPatientLoginTaken(login) || login === data.doctor.login) {
+      throw new ApiError(409, 'Пациент с таким логином уже существует');
     }
     const id = `p-demo-${Date.now()}`;
-    const password = generateDemoPassword();
     const created: Patient = {
       id,
-      full_name: input.full_name.trim(),
-      birth_year: input.birth_year ?? 0,
+      full_name: login,
+      birth_year: 0,
       program: null,
     };
     patients.push(created);
     // Пациент должен сразу уметь войти с выданным паролем.
-    registerPatientAccount(id, email, password);
+    registerPatientAccount(id, login, input.password);
     return {
       id,
-      full_name: created.full_name,
-      email,
-      birth_year: input.birth_year,
-      initial_password: password,
+      login,
+      role: 'patient',
+      initial_password: input.password,
     };
   },
 
@@ -401,7 +421,7 @@ export const demoApi: CabinetApi = {
 
 /** Демо-учётка врача для подсказки на экране входа. */
 export const demoCredentials = {
-  email: data.doctor.email,
+  login: data.doctor.login,
   password: data.doctor.password,
 };
 

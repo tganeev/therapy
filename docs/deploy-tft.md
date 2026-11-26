@@ -32,7 +32,7 @@ sudo chown -R www-data:www-data "$WEB_ROOT"
 ## Проверка
 
 - `/` → `/patients`; без токена → `/login`;
-- вход `demo@lfk.local / demo123`;
+- вход `admin / admin`;
 - `/patients` — список и «Прогресс сегодня N/2»;
 - `/patients/new` — создание;
 - `/patients/:id` — календарь и история;

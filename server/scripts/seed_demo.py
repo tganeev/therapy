@@ -3,7 +3,7 @@
 
 Запуск (из server/, БД с применёнными миграциями):
     ./venv/bin/python scripts/seed_demo.py
-Повторный запуск идемпотентен (upsert по e-mail). Функция `seed(db)` работает
+Повторный запуск идемпотентен (upsert по логину). Функция `seed(db)` работает
 с любой сессией SQLAlchemy (её используют тесты).
 """
 
@@ -23,13 +23,13 @@ from app.db.session import SessionLocal  # noqa: E402
 from app.models.user import User  # noqa: E402
 
 ADMIN = {
-    "email": "admin",
+    "login": "admin",
     "password": "admin",
     "role": "doctor",
-    "full_name": "Смирнова Ольга Ивановна",
+    "full_name": "Администратор",
 }
 USER = {
-    "email": "user",
+    "login": "user",
     "password": "user",
     "role": "patient",
     "full_name": "Пользователь",
@@ -37,10 +37,10 @@ USER = {
 
 
 def upsert_account(db: DbSession, account: dict) -> User:
-    """Создаёт или обновляет аккаунт по e-mail."""
-    user = db.query(User).filter_by(email=account["email"]).one_or_none()
+    """Создаёт или обновляет аккаунт по логину."""
+    user = db.query(User).filter_by(login=account["login"]).one_or_none()
     if user is None:
-        user = User(email=account["email"], role=account["role"])
+        user = User(login=account["login"], role=account["role"])
         db.add(user)
     user.full_name = account["full_name"]
     user.password_hash = hash_password(account["password"])
@@ -48,7 +48,7 @@ def upsert_account(db: DbSession, account: dict) -> User:
 
 
 def seed(db: DbSession) -> list[User]:
-    """Создаёт/обновляет аккаунты `ADMIN` и `USER` (upsert по e-mail)."""
+    """Создаёт/обновляет аккаунты `ADMIN` и `USER` (upsert по логину)."""
     users = [upsert_account(db, account) for account in (ADMIN, USER)]
     db.commit()
     return users
@@ -64,7 +64,7 @@ def main() -> int:
         return 1
 
     for account in (ADMIN, USER):
-        print(f"Аккаунт: {account['email']} / {account['password']} ({account['role']})")
+        print(f"Аккаунт: {account['login']} / {account['password']} ({account['role']})")
     return 0
 
 

@@ -9,6 +9,7 @@
 import type {
   AuthInfo,
   CabinetApi,
+  LoginSuggestion,
   MedicalCard,
   PatientCabinetOverview,
   PatientCreated,
@@ -84,15 +85,17 @@ function notInDemo(): Promise<never> {
 export function liveApi(token: string): CabinetApi {
   return {
     async login(
-      email: string,
+      login: string,
       password: string,
       _role = 'doctor',
     ): Promise<AuthInfo> {
       return request<AuthInfo>('/api/v1/auth/login', '', {
         method: 'POST',
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ login, password }),
       });
     },
+    suggestLogin: () =>
+      request<LoginSuggestion>('/api/v1/doctor/patients/suggest-login', token),
     patients: () => request<PatientOverview[]>('/api/v1/doctor/patients', token),
     patient: (id) =>
       request<PatientDetail>(`/api/v1/doctor/patients/${id}`, token),

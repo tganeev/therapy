@@ -30,8 +30,8 @@ def test_login_patient_role(client, patient_credentials) -> None:
     assert response.json()["role"] == "patient"
 
 
-def test_login_email_ignores_case_and_spaces(client, doctor_credentials) -> None:
-    payload = doctor_credentials | {"email": f"  {doctor_credentials['email'].upper()}  "}
+def test_login_login_ignores_case_and_spaces(client, doctor_credentials) -> None:
+    payload = doctor_credentials | {"login": f"  {doctor_credentials['login'].upper()}  "}
     assert client.post("/api/v1/auth/login", json=payload).status_code == 200
 
 
@@ -39,16 +39,16 @@ def test_login_wrong_password(client, doctor_credentials) -> None:
     payload = doctor_credentials | {"password": "definitely-wrong"}
     response = client.post("/api/v1/auth/login", json=payload)
     assert response.status_code == 401
-    assert response.json()["detail"] == "Неверный e-mail или пароль"
+    assert response.json()["detail"] == "Неверный логин или пароль"
 
 
-def test_login_unknown_email(client) -> None:
+def test_login_unknown_login(client) -> None:
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": "nobody@test.local", "password": "whatever"},
+        json={"login": "nobodyxx", "password": "whatever"},
     )
     assert response.status_code == 401
-    assert response.json()["detail"] == "Неверный e-mail или пароль"
+    assert response.json()["detail"] == "Неверный логин или пароль"
 
 
 def test_doctor_endpoint_without_token(client, doctor) -> None:

@@ -93,7 +93,7 @@ def _bearer(user: User) -> dict[str, str]:
 def doctor(db: DbSession) -> User:
     """Врач кабинета с bcrypt-паролем `DOCTOR_PASSWORD`."""
     user = User(
-        email="doctor@test.local",
+        login="doctorxx",
         password_hash=hash_password(DOCTOR_PASSWORD),
         full_name="Смирнова Ольга Ивановна",
         role="doctor",
@@ -105,7 +105,7 @@ def doctor(db: DbSession) -> User:
 
 @pytest.fixture()
 def doctor_credentials(doctor: User) -> dict[str, str]:
-    return {"email": doctor.email, "password": DOCTOR_PASSWORD}
+    return {"login": doctor.login, "password": DOCTOR_PASSWORD}
 
 
 @pytest.fixture()
@@ -117,7 +117,7 @@ def doctor_headers(doctor: User) -> dict[str, str]:
 def patient_user(db: DbSession) -> User:
     """Пациент Android-контура (для проверок ролей)."""
     user = User(
-        email="patient@test.local",
+        login="patientx",
         password_hash=hash_password(PATIENT_PASSWORD),
         full_name="Иванова Анна Сергеевна",
         role="patient",
@@ -130,7 +130,7 @@ def patient_user(db: DbSession) -> User:
 
 @pytest.fixture()
 def patient_credentials(patient_user: User) -> dict[str, str]:
-    return {"email": patient_user.email, "password": PATIENT_PASSWORD}
+    return {"login": patient_user.login, "password": PATIENT_PASSWORD}
 
 
 @pytest.fixture()

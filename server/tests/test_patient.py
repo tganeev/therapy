@@ -11,10 +11,12 @@ def seeded(db):
     return seed(db)
 
 
-def patient_headers(client, email: str = USER["email"]) -> tuple[str, dict[str, str]]:
+def patient_headers(
+    client, login: str = USER["login"]
+) -> tuple[str, dict[str, str]]:
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": email, "password": USER["password"]},
+        json={"login": login, "password": USER["password"]},
     )
     assert response.status_code == 200, response.text
     body = response.json()
@@ -28,7 +30,7 @@ def test_patient_login_returns_patient_id(client, seeded) -> None:
 
     doctor = client.post(
         "/api/v1/auth/login",
-        json={"email": ADMIN["email"], "password": ADMIN["password"]},
+        json={"login": ADMIN["login"], "password": ADMIN["password"]},
     )
     assert doctor.status_code == 200
     assert doctor.json()["role"] == "doctor"

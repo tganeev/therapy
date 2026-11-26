@@ -17,7 +17,7 @@ settings = get_settings()
 _MAX_PASSWORD_BYTES = 72
 
 # Валидный bcrypt-хеш, который не совпадёт ни с одним реальным паролем.
-# Нужен для «холостой» проверки при несуществующем e-mail: время ответа не
+# Нужен для «холостой» проверки при неизвестном логине: время ответа не
 # должно выдавать наличие аккаунта.
 _DUMMY_PASSWORD_HASH = "$2b$12$bXrO4wAQI/0AL/ILtkBAUeNEHddjHsD8fcQKZNuvLBb7MspMk0PH2"
 

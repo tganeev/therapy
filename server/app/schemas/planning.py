@@ -6,6 +6,7 @@
 
 import uuid
 from datetime import date, time
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -137,22 +138,26 @@ class ProgramDetailOut(BaseModel):
 
 
 class PatientCreateIn(BaseModel):
-    """Создание пациента врачом."""
+    """Создание пациента врачом: логин в формате Школы 21 и пароль."""
 
-    full_name: str = Field(min_length=1, max_length=255)
-    birth_year: int | None = Field(default=None, ge=1900)
-    email: str = Field(min_length=3, max_length=255)
+    login: str = Field(pattern=r"^[a-z]{8}$")
+    password: str = Field(min_length=1, max_length=255)
+
+
+class LoginSuggestionOut(BaseModel):
+    """Свободный логин, сгенерированный в формате Школы 21."""
+
+    login: str
 
 
 class PatientCreatedOut(BaseModel):
     """Ответ на создание пациента.
 
-    `initial_password` возвращается один раз: система генерирует пароль,
-    врач передаёт его пациенту. Повторно получить нельзя.
+    `initial_password` — введённый врачом пароль, возвращается один раз
+    для передачи пациенту; повторно получить его нельзя.
     """
 
     id: uuid.UUID
-    full_name: str
-    email: str
-    birth_year: int | None
+    login: str
+    role: Literal["patient"] = "patient"
     initial_password: str
