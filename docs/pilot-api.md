@@ -13,8 +13,8 @@ Frontend: `web/src/pilot/live.ts`. Демо: `web/src/pilot/demo.ts`.
 [
   {
     "id": "a0e96711-...",
-    "full_name": "Иванова Анна Сергеевна",
-    "email": "anna@example.ru",
+    "full_name": "kindanna",
+    "login": "kindanna",
     "today_completed": 1,
     "program": {
       "title": "Мелкая моторика",
@@ -32,25 +32,33 @@ Frontend: `web/src/pilot/live.ts`. Демо: `web/src/pilot/demo.ts`.
 Отдельный `GET /doctor/patients/{patient_id}` не обязателен: фронт берёт
 пациента из списка `GET /doctor/patients` и запрашивает только сессии.
 
+## GET `/doctor/patients/suggest-login`
+
+Осмысленный логин из двух слов для кнопки «Сгенерировать»:
+
+```json
+{ "login": "kindstep" }
+```
+
 ## POST `/doctor/patients`
 
 ```json
 {
-  "full_name": "Иванова Анна Сергеевна",
-  "email": "anna@example.ru",
+  "login": "kindstep",
   "password": "необязательно"
 }
 ```
 
-Если `password` пустой/не передан — backend генерирует пароль.
+Если `password` пустой/не передан — backend генерирует пароль (12 символов).
+`full_name` пациента совпадает с логином.
 
 Ответ:
 
 ```json
 {
   "id": "a0e96711-...",
-  "full_name": "Иванова Анна Сергеевна",
-  "email": "anna@example.ru",
+  "login": "kindstep",
+  "role": "patient",
   "initial_password": "A8x2mPq7"
 }
 ```
@@ -116,7 +124,7 @@ Backend разворачивает программу на 7 дней: на ка
 - `401` — нет/просрочен JWT;
 - `403` — роль не `doctor`;
 - `404` — пациент не найден;
-- `409` — e-mail уже занят;
+- `409` — логин уже занят;
 - `422` — невалидное тело.
 
 ## CORS

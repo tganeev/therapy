@@ -500,7 +500,7 @@ def _assignments_by_patient(
 
 @router.get("/patients/suggest-login", response_model=LoginSuggestionOut)
 def suggest_login(db: DbSession = Depends(get_db)) -> LoginSuggestionOut:
-    """Свободный логин формата [a-z]{8} для формы создания пациента."""
+    """Свободный осмысленный логин для формы создания пациента."""
     try:
         login = planning_service.generate_unique_login(db)
     except RuntimeError as exc:
@@ -556,7 +556,7 @@ def _patient_or_404(db: DbSession, patient_id: str) -> User:
 def create_patient(payload: PatientCreateIn, db: DbSession = Depends(get_db)) -> PatientCreatedOut:
     """Создаёт пациента с ролью `patient` по логину и паролю.
 
-    409 — логин уже занят (в том числе врачом).
+    Без пароля сервер генерирует его сам. 409 — логин уже занят.
     """
     login = payload.login.strip().lower()
     if db.query(User).filter_by(login=login).one_or_none() is not None:
@@ -564,9 +564,10 @@ def create_patient(payload: PatientCreateIn, db: DbSession = Depends(get_db)) ->
             status_code=status.HTTP_409_CONFLICT,
             detail="Пользователь с таким логином уже существует",
         )
+    password = payload.password or planning_service.generate_password()
     patient = User(
         login=login,
-        password_hash=hash_password(payload.password),
+        password_hash=hash_password(password),
         full_name=login,
         role="patient",
     )
@@ -576,7 +577,7 @@ def create_patient(payload: PatientCreateIn, db: DbSession = Depends(get_db)) ->
     return PatientCreatedOut(
         id=patient.id,
         login=patient.login,
-        initial_password=payload.password,
+        initial_password=password,
     )
 
 
@@ -1418,14 +1419,17 @@ class ProgramDetailOut(BaseModel):
 
 
 class PatientCreateIn(BaseModel):
-    """Создание пациента врачом: логин в формате Школы 21 и пароль."""
+    """Создание пациента врачом: осмысленный логин; пароль может быть пустым.
 
-    login: str = Field(pattern=r"^[a-z]{8}$")
-    password: str = Field(min_length=1, max_length=255)
+    Если пароль не передан, сервер сгенерирует его (как в пилотной форме).
+    """
+
+    login: str = Field(min_length=6, max_length=24, pattern=r"^[a-z][a-z]+$")
+    password: str | None = Field(default=None, min_length=1, max_length=255)
 
 
 class LoginSuggestionOut(BaseModel):
-    """Свободный логин, сгенерированный в формате Школы 21."""
+    """Свободный осмысленный логин (например, `kindstep`)."""
 
     login: str
 
@@ -1433,8 +1437,8 @@ class LoginSuggestionOut(BaseModel):
 class PatientCreatedOut(BaseModel):
     """Ответ на создание пациента.
 
-    `initial_password` — введённый врачом пароль, возвращается один раз
-    для передачи пациенту; повторно получить его нельзя.
+    `initial_password` — введённый врачом или сгенерированный пароль,
+    возвращается один раз для передачи пациенту; повторно получить нельзя.
     """
 
     id: uuid.UUID
@@ -1674,7 +1678,6 @@ def patient_overview(
 """
 
 import secrets
-import string
 import uuid
 from datetime import date, timedelta
 
@@ -1709,15 +1712,22 @@ def generate_password() -> str:
     return "".join(secrets.choice(_PASSWORD_ALPHABET) for _ in range(_PASSWORD_LENGTH))
 
 
-# Логин в стиле Школы 21: 8 строчных латинских букв (например, kindlyfr).
-_LOGIN_ALPHABET = string.ascii_lowercase
-_LOGIN_LENGTH = 8
-_LOGIN_ATTEMPTS = 10
+# Осмысленные логины из пары слов: kindstep, bravemove, gentlecare...
+_LOGIN_PREFIXES = (
+    "kind", "brave", "gentle", "smart", "bright", "calm", "strong",
+    "happy", "steady", "active", "care", "move", "vital", "fresh",
+    "light", "warm",
+)
+_LOGIN_SUFFIXES = (
+    "step", "move", "care", "life", "flow", "body", "mind", "fit",
+    "health", "balance", "friend", "path", "start", "helper", "progress",
+)
+_LOGIN_ATTEMPTS = 20
 
 
 def generate_login() -> str:
-    """Случайный логин формата [a-z]{8}."""
-    return "".join(secrets.choice(_LOGIN_ALPHABET) for _ in range(_LOGIN_LENGTH))
+    """Читаемый логин вида «прилагательное + существительное»."""
+    return f"{secrets.choice(_LOGIN_PREFIXES)}{secrets.choice(_LOGIN_SUFFIXES)}"
 
 
 def generate_unique_login(db: DbSession) -> str:

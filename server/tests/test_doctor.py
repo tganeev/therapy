@@ -73,7 +73,7 @@ def test_suggest_login_returns_free_login(client, demo_headers) -> None:
     response = client.get("/api/v1/doctor/patients/suggest-login", headers=demo_headers)
     assert response.status_code == 200
     login = response.json()["login"]
-    assert re.fullmatch(r"[a-z]{8}", login)
+    assert re.fullmatch(r"[a-z]{6,24}", login)
 
 
 def test_suggest_login_requires_doctor(client, seeded) -> None:
@@ -92,6 +92,16 @@ def test_create_patient(client, demo_headers) -> None:
     assert body["role"] == "patient"
     assert body["initial_password"] == "patient-pass"
     assert uuid.UUID(body["id"])
+
+
+def test_create_patient_generates_password_when_omitted(client, demo_headers) -> None:
+    response = client.post(
+        "/api/v1/doctor/patients",
+        headers=demo_headers,
+        json={"login": "gentlestep"},
+    )
+    assert response.status_code == 201, response.text
+    assert len(response.json()["initial_password"]) == 12
 
 
 def test_create_patient_normalizes_login(client, demo_headers) -> None:

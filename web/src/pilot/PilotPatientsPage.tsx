@@ -33,7 +33,7 @@ export function PilotPatientsPage() {
             <thead>
               <tr>
                 <th>Пациент</th>
-                <th>E-mail</th>
+                <th>Логин</th>
                 <th>Прогресс сегодня</th>
               </tr>
             </thead>
@@ -53,7 +53,7 @@ export function PilotPatientsPage() {
                   <td>
                     <span className="cell-primary">{patient.full_name}</span>
                   </td>
-                  <td className="cell-secondary">{patient.email}</td>
+                  <td className="cell-secondary">{patient.login}</td>
                   <td>
                     <span
                       className={`pilot-progress${patient.today_completed === 2 ? ' pilot-progress--done' : ''}`}

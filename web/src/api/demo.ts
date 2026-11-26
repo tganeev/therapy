@@ -23,6 +23,7 @@ import { patientOverview } from '../lib/aggregates';
 import { isoDay, localIsoDateTime, parseDate } from '../lib/format';
 import { makeProgramDetail } from '../lib/schedule';
 import { planFromProgram, buildWorkouts } from '../lib/workouts';
+import { generateMeaningfulLogin } from '../lib/logins';
 import {
   emptyMedicalCard,
   seedMedicalCard,
@@ -97,15 +98,8 @@ export function generateDemoPassword(length = 12): string {
   return password;
 }
 
-/** Логин как в Школе 21: 8 строчных латинских букв (например, kindlyfr). */
-export const DEMO_LOGIN_ALPHABET = 'abcdefghijklmnopqrstuvwxyz';
-
 export function generateDemoLogin(): string {
-  let login = '';
-  for (let i = 0; i < 8; i += 1) {
-    login += DEMO_LOGIN_ALPHABET[Math.floor(Math.random() * DEMO_LOGIN_ALPHABET.length)];
-  }
-  return login;
+  return generateMeaningfulLogin();
 }
 
 /**

@@ -8,7 +8,6 @@
 """
 
 import secrets
-import string
 import uuid
 from datetime import date, timedelta
 
@@ -43,15 +42,22 @@ def generate_password() -> str:
     return "".join(secrets.choice(_PASSWORD_ALPHABET) for _ in range(_PASSWORD_LENGTH))
 
 
-# Логин в стиле Школы 21: 8 строчных латинских букв (например, kindlyfr).
-_LOGIN_ALPHABET = string.ascii_lowercase
-_LOGIN_LENGTH = 8
-_LOGIN_ATTEMPTS = 10
+# Осмысленные логины из пары слов: kindstep, bravemove, gentlecare...
+_LOGIN_PREFIXES = (
+    "kind", "brave", "gentle", "smart", "bright", "calm", "strong",
+    "happy", "steady", "active", "care", "move", "vital", "fresh",
+    "light", "warm",
+)
+_LOGIN_SUFFIXES = (
+    "step", "move", "care", "life", "flow", "body", "mind", "fit",
+    "health", "balance", "friend", "path", "start", "helper", "progress",
+)
+_LOGIN_ATTEMPTS = 20
 
 
 def generate_login() -> str:
-    """Случайный логин формата [a-z]{8}."""
-    return "".join(secrets.choice(_LOGIN_ALPHABET) for _ in range(_LOGIN_LENGTH))
+    """Читаемый логин вида «прилагательное + существительное»."""
+    return f"{secrets.choice(_LOGIN_PREFIXES)}{secrets.choice(_LOGIN_SUFFIXES)}"
 
 
 def generate_unique_login(db: DbSession) -> str:

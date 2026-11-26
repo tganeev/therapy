@@ -280,7 +280,7 @@ export interface SaveSessionInput {
 /** Единый интерфейс доступа к данным: live-бэкенд или демо-режим. */
 export interface CabinetApi {
   login(login: string, password: string, role?: Role): Promise<AuthInfo>;
-  /** Свободный логин формата [a-z]{8} (только врач). */
+  /** Свободный осмысленный логин (только врач). */
   suggestLogin(): Promise<LoginSuggestion>;
   patients(): Promise<PatientOverview[]>;
   patient(id: string): Promise<PatientDetail>;

@@ -5,12 +5,11 @@ import type { PilotCreatedPatient } from './types';
 import { usePilotApi } from './usePilotApi';
 
 interface FormState {
-  full_name: string;
-  email: string;
+  login: string;
   password: string;
 }
 
-const EMPTY: FormState = { full_name: '', email: '', password: '' };
+const EMPTY: FormState = { login: '', password: '' };
 
 function generatePassword(): string {
   const alphabet = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -32,22 +31,27 @@ export function PilotPatientNewPage() {
     setError(null);
   }
 
+  async function generateLogin() {
+    setError(null);
+    try {
+      const suggestion = await api.suggestLogin();
+      set('login', suggestion.login);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не удалось сгенерировать логин');
+    }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.full_name.trim()) {
-      setError('Укажите ФИО пациента');
-      return;
-    }
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) {
-      setError('Укажите корректный e-mail');
+    if (!/^[a-z]{6,24}$/.test(form.login.trim())) {
+      setError('Логин — от 6 до 24 строчных латинских букв (например, kindstep)');
       return;
     }
     setBusy(true);
     setError(null);
     try {
       const result = await api.createPatient({
-        full_name: form.full_name.trim(),
-        email: form.email.trim().toLowerCase(),
+        login: form.login.trim().toLowerCase(),
         password: form.password.trim() || undefined,
       });
       setCreated(result);
@@ -64,15 +68,15 @@ export function PilotPatientNewPage() {
         <Link className="back-link" to="/patients">← Пациенты</Link>
         <div className="page-head">
           <h1>Пациент создан</h1>
-          <p className="page-sub">{created.full_name} · {created.email}</p>
+          <p className="page-sub">{created.login}</p>
         </div>
         <div className="card">
           <h2>Данные для входа</h2>
           <p className="card-note">Пароль показывается один раз — сохраните его сейчас.</p>
           <div className="credentials">
             <div className="credentials-row">
-              <span className="cell-secondary">E-mail</span>
-              <code className="credentials-value">{created.email}</code>
+              <span className="cell-secondary">Логин</span>
+              <code className="credentials-value">{created.login}</code>
             </div>
             <div className="credentials-row">
               <span className="cell-secondary">Пароль</span>
@@ -97,24 +101,36 @@ export function PilotPatientNewPage() {
       <Link className="back-link" to="/patients">← Пациенты</Link>
       <div className="page-head">
         <h1>Новый пациент</h1>
-        <p className="page-sub">ФИО, e-mail и пароль для входа в приложение.</p>
+        <p className="page-sub">Логин и пароль для входа в приложение.</p>
       </div>
 
       {error && <ErrorBox message={error} />}
 
       <form className="card form-card" onSubmit={submit}>
         <label className="field">
-          <span>ФИО *</span>
-          <input value={form.full_name} onChange={(e) => set('full_name', e.target.value)} placeholder="Иванова Анна Сергеевна" autoFocus required />
-        </label>
-        <label className="field">
-          <span>E-mail *</span>
-          <input type="email" value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="patient@example.ru" required />
+          <span>Логин *</span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input
+              value={form.login}
+              onChange={(e) => set('login', e.target.value)}
+              placeholder="kindstep"
+              autoFocus
+              required
+            />
+            <button type="button" className="btn btn-ghost" onClick={generateLogin}>
+              Сгенерировать
+            </button>
+          </div>
         </label>
         <label className="field">
           <span>Пароль</span>
           <div style={{ display: 'flex', gap: 8 }}>
-            <input type="text" value={form.password} onChange={(e) => set('password', e.target.value)} placeholder="Оставьте пустым — сгенерируем" />
+            <input
+              type="text"
+              value={form.password}
+              onChange={(e) => set('password', e.target.value)}
+              placeholder="Оставьте пустым — сгенерируем"
+            />
             <button type="button" className="btn btn-ghost" onClick={() => set('password', generatePassword())}>
               Сгенерировать
             </button>

@@ -2,10 +2,12 @@
 // Данные хранятся в localStorage, чтобы создание/назначение были заметны.
 
 import { ApiError } from '../api/types';
+import { generateMeaningfulLogin } from '../lib/logins';
 import type {
   PilotApi,
   PilotCreateInput,
   PilotCreatedPatient,
+  PilotLoginSuggestion,
   PilotPatient,
   PilotSession,
   Slot,
@@ -72,21 +74,21 @@ function seed(): DemoState {
     {
       id: 'anna',
       full_name: 'Иванова Анна Сергеевна',
-      email: 'anna@demo.local',
+      login: 'kindanna',
       today_completed: 1,
       program: { title: PROGRAM_TITLE, assigned_at: addDays(anchor, -6) },
     },
     {
       id: 'petrov',
       full_name: 'Петров Дмитрий Александрович',
-      email: 'petrov@demo.local',
+      login: 'bravepetr',
       today_completed: 0,
       program: { title: PROGRAM_TITLE, assigned_at: addDays(anchor, -2) },
     },
     {
       id: 'kozlov',
       full_name: 'Козлов Игорь Валерьевич',
-      email: 'kozlov@demo.local',
+      login: 'gentleigor',
       today_completed: 2,
       program: { title: PROGRAM_TITLE, assigned_at: addDays(anchor, -6) },
     },
@@ -103,9 +105,18 @@ function load(): DemoState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.anchor === isoDay(new Date()) && Array.isArray(parsed.patients)) {
-        return parsed;
-      }
+        if (parsed.anchor === isoDay(new Date()) && Array.isArray(parsed.patients)) {
+          return {
+            ...parsed,
+            patients: parsed.patients.map((patient) => ({
+              ...patient,
+              login:
+                patient.login ??
+                (patient as unknown as { email?: string }).email ??
+                '',
+            })),
+          };
+        }
     }
   } catch {
     // повреждённое хранилище — пересоздаём
@@ -157,22 +168,32 @@ export function createDemoPilotApi(): PilotApi {
       return withProgress(state, patient);
     },
 
+    async suggestLogin(): Promise<PilotLoginSuggestion> {
+      const taken = new Set(state.patients.map((p) => p.login.toLowerCase()));
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        const login = generateMeaningfulLogin();
+        if (!taken.has(login)) return { login };
+      }
+      throw new ApiError(409, 'Не удалось сгенерировать свободный логин');
+    },
+
     async createPatient(input: PilotCreateInput): Promise<PilotCreatedPatient> {
-      if (state.patients.some((p) => p.email.toLowerCase() === input.email.toLowerCase())) {
-        throw new ApiError(409, 'Пользователь с таким e-mail уже существует');
+      const login = input.login.trim().toLowerCase();
+      if (state.patients.some((p) => p.login.toLowerCase() === login)) {
+        throw new ApiError(409, 'Пользователь с таким логином уже существует');
       }
       const id = `p-${Date.now().toString(36)}`;
       const password = input.password?.trim() || randomPassword();
       const patient: PilotPatient = {
         id,
-        full_name: input.full_name.trim(),
-        email: input.email.trim().toLowerCase(),
+        full_name: login,
+        login,
         today_completed: 0,
         program: null,
       };
       state.patients.push(patient);
       save(state);
-      return { id, full_name: patient.full_name, email: patient.email, initial_password: password };
+      return { id, login: patient.login, initial_password: password };
     },
 
     async assignProgram(patientId, input) {

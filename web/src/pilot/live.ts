@@ -7,6 +7,7 @@ import type {
   PilotApi,
   PilotCreateInput,
   PilotCreatedPatient,
+  PilotLoginSuggestion,
   PilotPatient,
   PilotSession,
   SessionStatus,
@@ -80,7 +81,7 @@ function normalizePatient(raw: Json): PilotPatient {
   return {
     id: asString(source.id),
     full_name: asString(source.full_name),
-    email: asString(source.email),
+    login: asString(source.login ?? source.email),
     today_completed: asNumber(
       raw.today_completed
         ?? (source as Json).today_completed
@@ -117,6 +118,11 @@ async function listPatients(token: string): Promise<PilotPatient[]> {
 
 export function createLivePilotApi(token: string): PilotApi {
   return {
+    async suggestLogin(): Promise<PilotLoginSuggestion> {
+      const data = await request<Json>('/doctor/patients/suggest-login', token);
+      return { login: asString(data.login) };
+    },
+
     patients: () => listPatients(token),
 
     async patient(id) {
@@ -134,8 +140,7 @@ export function createLivePilotApi(token: string): PilotApi {
       });
       return {
         id: asString(data.id),
-        full_name: asString(data.full_name),
-        email: asString(data.email),
+        login: asString(data.login ?? data.email),
         initial_password: asString(data.initial_password ?? data.password),
       };
     },

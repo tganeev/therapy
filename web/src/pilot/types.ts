@@ -28,7 +28,7 @@ export interface PilotProgram {
 export interface PilotPatient {
   id: string;
   full_name: string;
-  email: string;
+  login: string;
   /** Сколько комплексов выполнено сегодня: 0..2. */
   today_completed: number;
   program: PilotProgram | null;
@@ -36,17 +36,19 @@ export interface PilotPatient {
 
 export interface PilotCreatedPatient {
   id: string;
-  full_name: string;
-  email: string;
+  login: string;
   /** Пароль показывается один раз. */
   initial_password: string;
 }
 
 export interface PilotCreateInput {
-  full_name: string;
-  email: string;
+  login: string;
   /** Если пусто — backend генерирует пароль. */
   password?: string;
+}
+
+export interface PilotLoginSuggestion {
+  login: string;
 }
 
 export interface PilotAssignInput {
@@ -54,6 +56,7 @@ export interface PilotAssignInput {
 }
 
 export interface PilotApi {
+  suggestLogin(): Promise<PilotLoginSuggestion>;
   patients(): Promise<PilotPatient[]>;
   patient(id: string): Promise<PilotPatient>;
   createPatient(input: PilotCreateInput): Promise<PilotCreatedPatient>;

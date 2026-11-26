@@ -21,7 +21,7 @@ describe('live pilot api', () => {
         {
           id: 'p1',
           full_name: 'Иванова Анна',
-          email: 'anna@example.ru',
+          login: 'kindanna',
           today_completed: 1,
           program: { title: 'Мелкая моторика', assigned_at: '2026-11-12' },
         },
@@ -38,7 +38,7 @@ describe('live pilot api', () => {
     vi.stubGlobal('fetch', async (url: string) => {
       calls.push(String(url));
       return json([
-        { id: 'p1', full_name: 'Иванова Анна', email: 'a@b.ru', today_completed: 0 },
+        { id: 'p1', full_name: 'Иванова Анна', login: 'kindanna', today_completed: 0 },
       ]);
     });
     const api = createLivePilotApi('token');
@@ -84,5 +84,30 @@ describe('live pilot api', () => {
     const assign = requests.find((r) => r.url.includes('/assign-program'));
     expect(assign?.init?.method).toBe('POST');
     expect(assign?.init?.body).toBe(JSON.stringify({ start_date: '2026-11-20' }));
+  });
+
+  it('генерирует логин и создаёт пациента по логину и паролю', async () => {
+    const requests: Array<{ url: string; init?: RequestInit }> = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      requests.push({ url: String(url), init });
+      if (String(url).includes('/suggest-login')) return json({ login: 'kindstep' });
+      if (init?.method === 'POST') {
+        return json(
+          { id: 'p2', login: 'kindstep', role: 'patient', initial_password: 'secret' },
+          201,
+        );
+      }
+      return json([]);
+    });
+
+    const api = createLivePilotApi('token');
+    expect(await api.suggestLogin()).toEqual({ login: 'kindstep' });
+    expect(await api.createPatient({ login: 'kindstep', password: 'secret' })).toEqual({
+      id: 'p2',
+      login: 'kindstep',
+      initial_password: 'secret',
+    });
+    const post = requests.find((r) => r.init?.method === 'POST');
+    expect(post?.init?.body).toBe(JSON.stringify({ login: 'kindstep', password: 'secret' }));
   });
 });

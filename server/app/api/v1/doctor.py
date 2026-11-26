@@ -95,7 +95,7 @@ def _assignments_by_patient(
 
 @router.get("/patients/suggest-login", response_model=LoginSuggestionOut)
 def suggest_login(db: DbSession = Depends(get_db)) -> LoginSuggestionOut:
-    """Свободный логин формата [a-z]{8} для формы создания пациента."""
+    """Свободный осмысленный логин для формы создания пациента."""
     try:
         login = planning_service.generate_unique_login(db)
     except RuntimeError as exc:
@@ -151,7 +151,7 @@ def _patient_or_404(db: DbSession, patient_id: str) -> User:
 def create_patient(payload: PatientCreateIn, db: DbSession = Depends(get_db)) -> PatientCreatedOut:
     """Создаёт пациента с ролью `patient` по логину и паролю.
 
-    409 — логин уже занят (в том числе врачом).
+    Без пароля сервер генерирует его сам. 409 — логин уже занят.
     """
     login = payload.login.strip().lower()
     if db.query(User).filter_by(login=login).one_or_none() is not None:
@@ -159,9 +159,10 @@ def create_patient(payload: PatientCreateIn, db: DbSession = Depends(get_db)) ->
             status_code=status.HTTP_409_CONFLICT,
             detail="Пользователь с таким логином уже существует",
         )
+    password = payload.password or planning_service.generate_password()
     patient = User(
         login=login,
-        password_hash=hash_password(payload.password),
+        password_hash=hash_password(password),
         full_name=login,
         role="patient",
     )
@@ -171,7 +172,7 @@ def create_patient(payload: PatientCreateIn, db: DbSession = Depends(get_db)) ->
     return PatientCreatedOut(
         id=patient.id,
         login=patient.login,
-        initial_password=payload.password,
+        initial_password=password,
     )
 
 

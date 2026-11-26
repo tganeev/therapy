@@ -138,14 +138,17 @@ class ProgramDetailOut(BaseModel):
 
 
 class PatientCreateIn(BaseModel):
-    """Создание пациента врачом: логин в формате Школы 21 и пароль."""
+    """Создание пациента врачом: осмысленный логин; пароль может быть пустым.
 
-    login: str = Field(pattern=r"^[a-z]{8}$")
-    password: str = Field(min_length=1, max_length=255)
+    Если пароль не передан, сервер сгенерирует его (как в пилотной форме).
+    """
+
+    login: str = Field(min_length=6, max_length=24, pattern=r"^[a-z][a-z]+$")
+    password: str | None = Field(default=None, min_length=1, max_length=255)
 
 
 class LoginSuggestionOut(BaseModel):
-    """Свободный логин, сгенерированный в формате Школы 21."""
+    """Свободный осмысленный логин (например, `kindstep`)."""
 
     login: str
 
@@ -153,8 +156,8 @@ class LoginSuggestionOut(BaseModel):
 class PatientCreatedOut(BaseModel):
     """Ответ на создание пациента.
 
-    `initial_password` — введённый врачом пароль, возвращается один раз
-    для передачи пациенту; повторно получить его нельзя.
+    `initial_password` — введённый врачом или сгенерированный пароль,
+    возвращается один раз для передачи пациенту; повторно получить нельзя.
     """
 
     id: uuid.UUID

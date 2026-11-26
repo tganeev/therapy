@@ -6,13 +6,13 @@ import demoData from '../data/demo.json';
 import { EXERCISE_IDS } from '../lib/exercises';
 import { localIsoDateTime } from '../lib/format';
 import {
-  DEMO_LOGIN_ALPHABET,
   DEMO_PASSWORD_ALPHABET,
   demoApi,
   demoCredentials,
   generateDemoLogin,
   generateDemoPassword,
 } from './demo';
+import { LOGIN_PREFIXES, LOGIN_SUFFIXES } from '../lib/logins';
 import type { ExerciseId, Patient, PlannedSession } from './types';
 
 const data = demoData as unknown as {
@@ -95,13 +95,16 @@ describe('generateDemoPassword', () => {
 });
 
 describe('generateDemoLogin', () => {
-  it('всегда 8 строчных латинских букв', () => {
+  it('составляет осмысленный логин из двух слов', () => {
     for (let i = 0; i < 200; i += 1) {
       const login = generateDemoLogin();
-      expect(login).toMatch(/^[a-z]{8}$/);
-      for (const char of login) {
-        expect(DEMO_LOGIN_ALPHABET).toContain(char);
-      }
+      expect(login).toMatch(/^[a-z]{6,24}$/);
+      expect(
+        LOGIN_PREFIXES.some((prefix) => login.startsWith(prefix)),
+      ).toBe(true);
+      expect(
+        LOGIN_SUFFIXES.some((suffix) => login.endsWith(suffix)),
+      ).toBe(true);
     }
   });
 });
@@ -177,9 +180,9 @@ describe('demoApi', () => {
     expect(auth.patient_id).toBe('p-anna');
   });
 
-  it('suggestLogin отдаёт свободный логин [a-z]{8}', async () => {
+  it('suggestLogin отдаёт свободный осмысленный логин', async () => {
     const suggestion = await demoApi.suggestLogin();
-    expect(suggestion.login).toMatch(/^[a-z]{8}$/);
+    expect(suggestion.login).toMatch(/^[a-z]{6,24}$/);
   });
 
   it('saveSession сохраняет тренировку пациента и меняет статус занятия', async () => {
