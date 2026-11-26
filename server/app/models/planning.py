@@ -55,6 +55,7 @@ class ProgramAssignment(Base):
     ended_at: Mapped[date | None] = mapped_column(Date)
     created_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    settings: Mapped[dict | None] = mapped_column(JSONB, nullable=True, default=None)
 
     patient: Mapped["User"] = relationship(foreign_keys=[patient_id])
     created_by: Mapped["User | None"] = relationship(foreign_keys=[created_by_id])

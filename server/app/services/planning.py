@@ -44,13 +44,39 @@ def generate_password() -> str:
 
 # Осмысленные логины из пары слов: kindstep, bravemove, gentlecare...
 _LOGIN_PREFIXES = (
-    "kind", "brave", "gentle", "smart", "bright", "calm", "strong",
-    "happy", "steady", "active", "care", "move", "vital", "fresh",
-    "light", "warm",
+    "kind",
+    "brave",
+    "gentle",
+    "smart",
+    "bright",
+    "calm",
+    "strong",
+    "happy",
+    "steady",
+    "active",
+    "care",
+    "move",
+    "vital",
+    "fresh",
+    "light",
+    "warm",
 )
 _LOGIN_SUFFIXES = (
-    "step", "move", "care", "life", "flow", "body", "mind", "fit",
-    "health", "balance", "friend", "path", "start", "helper", "progress",
+    "step",
+    "move",
+    "care",
+    "life",
+    "flow",
+    "body",
+    "mind",
+    "fit",
+    "health",
+    "balance",
+    "friend",
+    "path",
+    "start",
+    "helper",
+    "progress",
 )
 _LOGIN_ATTEMPTS = 20
 
@@ -223,6 +249,7 @@ def assign_program(
         period_weeks=payload.period_weeks,
         starts_on=payload.starts_on,
         created_by_id=author.id if author is not None else None,
+        settings=payload.settings.model_dump(mode="json") if payload.settings else None,
     )
     db.add(assignment)
     db.flush()
@@ -291,6 +318,7 @@ def _assignment_out(row: ProgramAssignment) -> ProgramAssignmentOut:
         starts_on=row.starts_on,
         ended_at=row.ended_at,
         created_at=row.created_at.date() if row.created_at else None,
+        settings=row.settings,
     )
 
 

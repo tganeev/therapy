@@ -1,4 +1,4 @@
-# Выкладка ветки `tft` (пилот мелкой моторики)
+# Выкладка ветки `tft` (пилот реабилитации после инсульта)
 
 Короткая инструкция для человека с SSH.
 
@@ -36,7 +36,7 @@ sudo chown -R www-data:www-data "$WEB_ROOT"
 - `/patients` — список и «Прогресс сегодня N/2»;
 - `/patients/new` — создание;
 - `/patients/:id` — календарь и история;
-- `/patients/:id/program` — назначение на 7 дней;
+- `/patients/:id/program` — дата старта, длительность и настройки 6 упражнений;
 - `/patients/:id/history`, `/patients/:id/progress`, `/patients/:id/workouts/*`, `/messages` — должны быть недоступны;
 - `/patient/run/*` в live — редирект (камера только в демо).
 

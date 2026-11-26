@@ -20,6 +20,7 @@ from app.schemas.patient import (
     TrainingProgramOut,
 )
 from app.schemas.session import SessionOut
+from app.services import rehab_program as rehab_service
 
 
 def program_from_assignment(assignment: ProgramAssignment) -> TrainingProgramOut:
@@ -67,6 +68,7 @@ def patient_out(patient: User, assignment: ProgramAssignment | None = None) -> P
         return PatientOut(
             id=patient.id,
             full_name=patient.full_name,
+            login=patient.login,
             birth_year=patient.birth_year,
             program=program_from_assignment(assignment),
         )
@@ -78,6 +80,7 @@ def patient_out(patient: User, assignment: ProgramAssignment | None = None) -> P
         id=patient.id,
         full_name=patient.full_name,
         birth_year=patient.birth_year,
+        login=patient.login,
         program=(
             TrainingProgramOut(
                 id=program.id,
@@ -206,4 +209,9 @@ def patient_overview(
         last_session=SessionOut.model_validate(ordered[0]) if ordered else None,
         totals=session_totals(ordered),
         program_completion=completion,
+        today_completed=(
+            rehab_service.completed_complexes_today(assignment, ordered, today)
+            if assignment is not None
+            else 0
+        ),
     )

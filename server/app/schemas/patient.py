@@ -35,6 +35,7 @@ class PatientOut(BaseModel):
 
     id: uuid.UUID
     full_name: str
+    login: str
     # Новые пациенты создаются только по логину/паролю — год неизвестен.
     birth_year: int | None
     program: TrainingProgramOut | None
@@ -57,6 +58,7 @@ class PatientOverviewOut(BaseModel):
     last_session: SessionOut | None
     totals: PatientTotals
     program_completion: float | None
+    today_completed: int = 0
 
 
 class PatientDetailOut(BaseModel):

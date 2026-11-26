@@ -93,7 +93,8 @@
       "period_weeks": 4,
       "starts_on": "2026-09-06",
       "ended_at": null,
-      "created_at": "2026-09-06"
+      "created_at": "2026-09-06",
+      "settings": null
     },
     "templates": [],
     "planned_sessions": [],
@@ -142,6 +143,7 @@
     "patient": {
       "id": "uuid",
       "full_name": "Иванова Анна Сергеевна",
+      "login": "kindanna",
       "birth_year": 1992,
       "program": {
         "id": "uuid",
@@ -161,7 +163,8 @@
       "correct_ratio": 0.735,
       "avg_tracked_ratio": 0.995
     },
-    "program_completion": 0.8
+    "program_completion": 0.8,
+    "today_completed": 1
   }
 ]
 ```
@@ -174,7 +177,8 @@
 сессий (`last_session: null`) — в конце. Математика 1:1 с
 `web/src/lib/aggregates.ts` (демо-режим фронтенда считает теми же функциями).
 `patient.birth_year` может быть `null` — новые пациенты создаются только по
-логину и паролю.
+логину и паролю. `today_completed` — сколько комплексов реабилитации после
+инсульта выполнено сегодня (0..2); для пилотного кабинета см. `docs/pilot-api.md`.
 
 ### `GET /api/v1/doctor/patients/suggest-login`
 

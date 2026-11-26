@@ -15,7 +15,7 @@ export function PilotPatientsPage() {
           <div>
             <h1>Пациенты</h1>
             <p className="page-sub">
-              Программа мелкой моторики: утренний и вечерний комплексы.
+              Реабилитация после инсульта: утренний и вечерний комплексы по 6 упражнений.
             </p>
           </div>
           <Link className="btn btn-primary" to="/patients/new">

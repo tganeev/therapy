@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ErrorBox, Loading } from '../components/ui';
 import { useAsync } from '../lib/useAsync';
 import { formatDuration, formatRuDate } from './duration';
+import { DEFAULT_REPS_PER_COMPLEX } from './programSettings';
 import { MonthCalendar } from './MonthCalendar';
 import { usePilotApi } from './usePilotApi';
 import type { PilotSession } from './types';
@@ -140,7 +141,7 @@ export function PilotPatientPage() {
                       <td>{completed && session.pulse ? session.pulse : '—'}</td>
                       <td>
                         {completed && session.reps_done !== null
-                          ? `${session.reps_done} / ${session.reps_plan ?? 74}`
+                          ? `${session.reps_done} / ${session.reps_plan ?? DEFAULT_REPS_PER_COMPLEX}`
                           : '—'}
                       </td>
                     </tr>

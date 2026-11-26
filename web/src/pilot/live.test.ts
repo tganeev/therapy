@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createLivePilotApi } from './live';
+import { defaultSettings, PROGRAM_TITLE } from './programSettings';
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -23,7 +24,7 @@ describe('live pilot api', () => {
           full_name: 'Иванова Анна',
           login: 'kindanna',
           today_completed: 1,
-          program: { title: 'Мелкая моторика', assigned_at: '2026-11-12' },
+          program: { title: PROGRAM_TITLE, assigned_at: '2026-11-12' },
         },
       ]);
     });
@@ -80,10 +81,14 @@ describe('live pilot api', () => {
       pulse: 75,
     });
 
-    await api.assignProgram('p1', { start_date: '2026-11-20' });
+    const settings = defaultSettings();
+    await api.assignProgram('p1', { start_date: '2026-11-20', settings });
     const assign = requests.find((r) => r.url.includes('/assign-program'));
     expect(assign?.init?.method).toBe('POST');
-    expect(assign?.init?.body).toBe(JSON.stringify({ start_date: '2026-11-20' }));
+    expect(JSON.parse(String(assign?.init?.body))).toEqual({
+      start_date: '2026-11-20',
+      settings,
+    });
   });
 
   it('генерирует логин и создаёт пациента по логину и паролю', async () => {
@@ -109,5 +114,29 @@ describe('live pilot api', () => {
     });
     const post = requests.find((r) => r.init?.method === 'POST');
     expect(post?.init?.body).toBe(JSON.stringify({ login: 'kindstep', password: 'secret' }));
+  });
+
+  it('читает настройки назначенной программы', async () => {
+    const settings = defaultSettings();
+    settings.duration_days = 14;
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (String(url).includes('/program')) {
+        return json({
+          assignment: {
+            title: PROGRAM_TITLE,
+            starts_on: '2026-11-20',
+            settings,
+          },
+        });
+      }
+      return json([]);
+    });
+    const api = createLivePilotApi('token');
+    const program = await api.program('p1');
+    expect(program).toMatchObject({
+      title: PROGRAM_TITLE,
+      assigned_at: '2026-11-20',
+    });
+    expect(program?.settings?.duration_days).toBe(14);
   });
 });

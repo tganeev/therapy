@@ -410,9 +410,9 @@ def login(payload: LoginRequest, db: DbSession = Depends(get_db)) -> TokenRespon
 
 import uuid
 from collections import defaultdict
-from datetime import datetime
+from datetime import date, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session as DbSession
 
 from app.api.deps import require_doctor
@@ -426,11 +426,14 @@ from app.schemas.planning import (
     LoginSuggestionOut,
     PatientCreatedOut,
     PatientCreateIn,
+    PilotAssignProgramIn,
+    PilotSessionOut,
     ProgramAssignIn,
     ProgramDetailOut,
 )
 from app.schemas.session import SessionOut
 from app.services import planning as planning_service
+from app.services import rehab_program as rehab_service
 from app.services.cabinet import patient_out, patient_overview
 from app.services.planning import assign_program, program_detail
 
@@ -611,6 +614,42 @@ def put_program(
         )
     response.status_code = status.HTTP_200_OK if is_reassign else status.HTTP_201_CREATED
     return detail
+
+
+@router.post(
+    "/patients/{patient_id}/assign-program",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def assign_pilot_program(
+    patient_id: str,
+    payload: PilotAssignProgramIn,
+    db: DbSession = Depends(get_db),
+    author: User = Depends(require_doctor),
+) -> None:
+    """Назначает пилотную программу на 120 дней по настройкам врача."""
+    patient = _patient_or_404(db, patient_id)
+    rehab_service.assign_stroke_program(db, patient, payload, author)
+    return None
+
+
+@router.get(
+    "/patients/{patient_id}/sessions",
+    response_model=list[PilotSessionOut],
+)
+def pilot_sessions(
+    patient_id: str,
+    from_date: date = Query(alias="from"),
+    to_date: date = Query(alias="to"),
+    db: DbSession = Depends(get_db),
+) -> list[PilotSessionOut]:
+    """Комплексы пациента за период: утро/вечер, план и факт."""
+    patient = _patient_or_404(db, patient_id)
+    if to_date < from_date:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="to должен быть не раньше from",
+        )
+    return rehab_service.pilot_sessions(db, patient.id, from_date, to_date)
 
 
 
@@ -913,6 +952,7 @@ class ProgramAssignment(Base):
     ended_at: Mapped[date | None] = mapped_column(Date)
     created_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    settings: Mapped[dict | None] = mapped_column(JSONB, nullable=True, default=None)
 
     patient: Mapped["User"] = relationship(foreign_keys=[patient_id])
     created_by: Mapped["User | None"] = relationship(foreign_keys=[created_by_id])
@@ -1138,6 +1178,129 @@ class User(Base):
 
 
 # ======================================================================
+# Модуль: app/rehab_program.py
+# ======================================================================
+
+"""Константы программы реабилитации после инсульта."""
+
+STROKE_PROGRAM_ID = "stroke-rehabilitation-120"
+STROKE_PROGRAM_TITLE = "Реабилитация после инсульта"
+STROKE_PROGRAM_DESCRIPTION = (
+    "120-дневная программа восстановления мелкой моторики рук. "
+    "Каждый день включает утренний и вечерний комплексы из 6 упражнений."
+)
+
+EXERCISES = (
+    ("ex1", "Сжатие кулака"),
+    ("ex2", "Веер"),
+    ("ex3", "Когти"),
+    ("ex4", "Подушечки"),
+    ("ex5", "Стена"),
+    ("ex6", "Пианино"),
+)
+
+DIFFICULTIES = ("EASY", "MEDIUM", "HARD")
+
+THRESHOLD_FIELDS = (
+    "gesture_stable_ms",
+    "extension_ratio",
+    "fan_open_ratio",
+    "fan_close_ratio",
+    "claw_fist_ratio",
+    "claw_straight_ratio",
+    "thumb_touch_distance",
+    "piano_touch_distance",
+    "wall_stable_frames",
+    "wall_lift_delta",
+    "wall_thumb_delta",
+    "wall_release_delta",
+    "wall_thumb_release_delta",
+    "wall_down_delta",
+)
+
+DEFAULT_THRESHOLDS = {
+    "gesture_stable_ms": 300,
+    "extension_ratio": 1.20,
+    "fan_open_ratio": 1.70,
+    "fan_close_ratio": 1.52,
+    "claw_fist_ratio": 0.90,
+    "claw_straight_ratio": 1.80,
+    "thumb_touch_distance": 0.05,
+    "piano_touch_distance": 0.025,
+    "wall_stable_frames": 6,
+    "wall_lift_delta": 0.04,
+    "wall_thumb_delta": 0.10,
+    "wall_release_delta": 0.02,
+    "wall_thumb_release_delta": 0.05,
+    "wall_down_delta": 0.05,
+}
+
+EASY_THRESHOLDS = {
+    "gesture_stable_ms": 180,
+    "extension_ratio": 1.10,
+    "fan_open_ratio": 1.55,
+    "fan_close_ratio": 1.62,
+    "claw_fist_ratio": 1.00,
+    "claw_straight_ratio": 1.60,
+    "thumb_touch_distance": 0.07,
+    "piano_touch_distance": 0.035,
+    "wall_stable_frames": 4,
+    "wall_lift_delta": 0.03,
+    "wall_thumb_delta": 0.075,
+    "wall_release_delta": 0.015,
+    "wall_thumb_release_delta": 0.035,
+    "wall_down_delta": 0.07,
+}
+
+HARD_THRESHOLDS = {
+    "gesture_stable_ms": 450,
+    "extension_ratio": 1.35,
+    "fan_open_ratio": 1.85,
+    "fan_close_ratio": 1.42,
+    "claw_fist_ratio": 0.80,
+    "claw_straight_ratio": 2.00,
+    "thumb_touch_distance": 0.035,
+    "piano_touch_distance": 0.018,
+    "wall_stable_frames": 9,
+    "wall_lift_delta": 0.055,
+    "wall_thumb_delta": 0.13,
+    "wall_release_delta": 0.03,
+    "wall_thumb_release_delta": 0.065,
+    "wall_down_delta": 0.035,
+}
+
+THRESHOLDS_BY_DIFFICULTY = {
+    "EASY": EASY_THRESHOLDS,
+    "MEDIUM": DEFAULT_THRESHOLDS,
+    "HARD": HARD_THRESHOLDS,
+}
+
+
+def thresholds_for(difficulty: str) -> dict[str, int | float]:
+    return dict(THRESHOLDS_BY_DIFFICULTY.get(difficulty, DEFAULT_THRESHOLDS))
+
+
+def default_settings() -> dict:
+    return {
+        "duration_days": 120,
+        "exercises": [
+            {
+                "exercise_id": exercise_id,
+                "name": name,
+                "sets": 2,
+                "reps": 5,
+                "rest_seconds": 10,
+                "difficulty": "MEDIUM",
+                "use_custom_thresholds": False,
+                "custom_thresholds": thresholds_for("MEDIUM"),
+            }
+            for exercise_id, name in EXERCISES
+        ],
+    }
+
+
+
+# ======================================================================
 # Модуль: app/schemas/auth.py
 # ======================================================================
 
@@ -1217,6 +1380,7 @@ class PatientOut(BaseModel):
 
     id: uuid.UUID
     full_name: str
+    login: str
     # Новые пациенты создаются только по логину/паролю — год неизвестен.
     birth_year: int | None
     program: TrainingProgramOut | None
@@ -1239,6 +1403,7 @@ class PatientOverviewOut(BaseModel):
     last_session: SessionOut | None
     totals: PatientTotals
     program_completion: float | None
+    today_completed: int = 0
 
 
 class PatientDetailOut(BaseModel):
@@ -1289,10 +1454,12 @@ import uuid
 from datetime import date, time
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.rehab_program import default_settings, thresholds_for
 
 # Допустимые границы: защита от опечаток в UI, не медицинские ограничения.
-MAX_SETS = 10
+MAX_SETS = 20
 MAX_REPS_PER_SET = 50
 MAX_PERIOD_WEEKS = 52
 
@@ -1336,6 +1503,60 @@ class PlannedSessionIn(BaseModel):
     exercises: list[PlannedSessionExerciseIn] = Field(min_length=1)
 
 
+class ExerciseThresholdsIn(BaseModel):
+    gesture_stable_ms: int = Field(ge=50, le=2000)
+    extension_ratio: float = Field(ge=0.1, le=10)
+    fan_open_ratio: float = Field(ge=0.1, le=10)
+    fan_close_ratio: float = Field(ge=0.1, le=10)
+    claw_fist_ratio: float = Field(ge=0.1, le=10)
+    claw_straight_ratio: float = Field(ge=0.1, le=10)
+    thumb_touch_distance: float = Field(ge=0, le=1)
+    piano_touch_distance: float = Field(ge=0, le=1)
+    wall_stable_frames: int = Field(ge=1, le=30)
+    wall_lift_delta: float = Field(ge=0, le=1)
+    wall_thumb_delta: float = Field(ge=0, le=1)
+    wall_release_delta: float = Field(ge=0, le=1)
+    wall_thumb_release_delta: float = Field(ge=0, le=1)
+    wall_down_delta: float = Field(ge=0, le=1)
+
+
+class RehabExerciseSettingsIn(BaseModel):
+    exercise_id: str = Field(pattern=r"^ex[1-6]$")
+    name: str = Field(min_length=1, max_length=100)
+    sets: int = Field(ge=1, le=20)
+    reps: int = Field(ge=1, le=50)
+    rest_seconds: int = Field(ge=0, le=300)
+    difficulty: Literal["EASY", "MEDIUM", "HARD"]
+    use_custom_thresholds: bool = False
+    custom_thresholds: ExerciseThresholdsIn = Field(
+        default_factory=lambda: ExerciseThresholdsIn.model_validate(thresholds_for("MEDIUM"))
+    )
+
+
+class RehabProgramSettingsIn(BaseModel):
+    duration_days: int = Field(default=120, ge=1, le=365)
+    exercises: list[RehabExerciseSettingsIn] = Field(
+        default_factory=lambda: [
+            RehabExerciseSettingsIn.model_validate(item) for item in default_settings()["exercises"]
+        ]
+    )
+
+    @field_validator("exercises")
+    @classmethod
+    def check_exercises(cls, value: list[RehabExerciseSettingsIn]) -> list[RehabExerciseSettingsIn]:
+        expected = [f"ex{index}" for index in range(1, 7)]
+        if sorted(item.exercise_id for item in value) != expected:
+            raise ValueError("exercises: ожидались ex1..ex6 без повторов")
+        return value
+
+
+class PilotAssignProgramIn(BaseModel):
+    start_date: date
+    settings: RehabProgramSettingsIn = Field(
+        default_factory=lambda: RehabProgramSettingsIn.model_validate(default_settings())
+    )
+
+
 class ProgramAssignIn(BaseModel):
     """Назначение программы: заголовок, период, шаблоны и (опционально) план.
 
@@ -1348,6 +1569,7 @@ class ProgramAssignIn(BaseModel):
     starts_on: date
     templates: list[SessionTemplateIn] = Field(min_length=1)
     planned_sessions: list[PlannedSessionIn] | None = None
+    settings: RehabProgramSettingsIn | None = None
     future_action: str | None = Field(
         default="replace",
         description="При переназначении: replace | keep_until_period_end | cancel",
@@ -1407,6 +1629,7 @@ class ProgramAssignmentOut(BaseModel):
     starts_on: date
     ended_at: date | None
     created_at: date | None = None
+    settings: RehabProgramSettingsIn | None = None
 
 
 class ProgramDetailOut(BaseModel):
@@ -1416,6 +1639,19 @@ class ProgramDetailOut(BaseModel):
     templates: list[SessionTemplateOut]
     planned_sessions: list[PlannedSessionOut]
     history: list[ProgramAssignmentOut]
+
+
+class PilotSessionOut(BaseModel):
+    id: str
+    date: date
+    slot: Literal["morning", "evening"]
+    status: Literal["COMPLETED", "PENDING"]
+    duration_seconds: int | None = None
+    systolic: int | None = None
+    diastolic: int | None = None
+    pulse: int | None = None
+    reps_done: int | None = None
+    reps_plan: int | None = None
 
 
 class PatientCreateIn(BaseModel):
@@ -1474,6 +1710,7 @@ from app.schemas.patient import (
     TrainingProgramOut,
 )
 from app.schemas.session import SessionOut
+from app.services import rehab_program as rehab_service
 
 
 def program_from_assignment(assignment: ProgramAssignment) -> TrainingProgramOut:
@@ -1521,6 +1758,7 @@ def patient_out(patient: User, assignment: ProgramAssignment | None = None) -> P
         return PatientOut(
             id=patient.id,
             full_name=patient.full_name,
+            login=patient.login,
             birth_year=patient.birth_year,
             program=program_from_assignment(assignment),
         )
@@ -1532,6 +1770,7 @@ def patient_out(patient: User, assignment: ProgramAssignment | None = None) -> P
         id=patient.id,
         full_name=patient.full_name,
         birth_year=patient.birth_year,
+        login=patient.login,
         program=(
             TrainingProgramOut(
                 id=program.id,
@@ -1660,6 +1899,11 @@ def patient_overview(
         last_session=SessionOut.model_validate(ordered[0]) if ordered else None,
         totals=session_totals(ordered),
         program_completion=completion,
+        today_completed=(
+            rehab_service.completed_complexes_today(assignment, ordered, today)
+            if assignment is not None
+            else 0
+        ),
     )
 
 
@@ -1714,13 +1958,39 @@ def generate_password() -> str:
 
 # Осмысленные логины из пары слов: kindstep, bravemove, gentlecare...
 _LOGIN_PREFIXES = (
-    "kind", "brave", "gentle", "smart", "bright", "calm", "strong",
-    "happy", "steady", "active", "care", "move", "vital", "fresh",
-    "light", "warm",
+    "kind",
+    "brave",
+    "gentle",
+    "smart",
+    "bright",
+    "calm",
+    "strong",
+    "happy",
+    "steady",
+    "active",
+    "care",
+    "move",
+    "vital",
+    "fresh",
+    "light",
+    "warm",
 )
 _LOGIN_SUFFIXES = (
-    "step", "move", "care", "life", "flow", "body", "mind", "fit",
-    "health", "balance", "friend", "path", "start", "helper", "progress",
+    "step",
+    "move",
+    "care",
+    "life",
+    "flow",
+    "body",
+    "mind",
+    "fit",
+    "health",
+    "balance",
+    "friend",
+    "path",
+    "start",
+    "helper",
+    "progress",
 )
 _LOGIN_ATTEMPTS = 20
 
@@ -1893,6 +2163,7 @@ def assign_program(
         period_weeks=payload.period_weeks,
         starts_on=payload.starts_on,
         created_by_id=author.id if author is not None else None,
+        settings=payload.settings.model_dump(mode="json") if payload.settings else None,
     )
     db.add(assignment)
     db.flush()
@@ -1961,6 +2232,7 @@ def _assignment_out(row: ProgramAssignment) -> ProgramAssignmentOut:
         starts_on=row.starts_on,
         ended_at=row.ended_at,
         created_at=row.created_at.date() if row.created_at else None,
+        settings=row.settings,
     )
 
 
@@ -2005,6 +2277,186 @@ def _planned_out(row: PlannedSession) -> PlannedSessionOut:
 
 
 # ======================================================================
+# Модуль: app/services/rehab_program.py
+# ======================================================================
+
+"""Пилотная программа реабилитации после инсульта."""
+
+from collections import defaultdict
+from datetime import date, datetime, time, timedelta
+from math import ceil
+from uuid import UUID
+
+from sqlalchemy.orm import Session as DbSession
+
+from app.models.planning import PlannedSession
+from app.models.session import Session as SessionModel
+from app.models.user import User
+from app.rehab_program import STROKE_PROGRAM_TITLE, default_settings
+from app.schemas.planning import (
+    PilotAssignProgramIn,
+    PilotSessionOut,
+    PlannedSessionExerciseIn,
+    PlannedSessionIn,
+    ProgramAssignIn,
+    RehabProgramSettingsIn,
+    SessionTemplateExerciseIn,
+    SessionTemplateIn,
+)
+from app.services.planning import active_assignment, assign_program, next_seq_no
+
+_SLOTS = ((1, "08:00:00", "Утренний"), (2, "19:00:00", "Вечерний"))
+
+
+def _default_settings() -> RehabProgramSettingsIn:
+    return RehabProgramSettingsIn.model_validate(default_settings())
+
+
+def build_assign_payload(
+    payload: PilotAssignProgramIn,
+    start_seq: int,
+) -> ProgramAssignIn:
+    settings = payload.settings or _default_settings()
+    exercises = [
+        SessionTemplateExerciseIn(
+            exercise_id=item.exercise_id,
+            sets=item.sets,
+            reps_per_set=item.reps,
+            order_in_session=index,
+        )
+        for index, item in enumerate(settings.exercises, start=1)
+    ]
+    templates = [
+        SessionTemplateIn(
+            seq_no=seq_no,
+            title=title,
+            time_of_day=time.fromisoformat(time_of_day),
+            days_of_week=[1, 2, 3, 4, 5, 6, 7],
+            exercises=exercises,
+        )
+        for seq_no, time_of_day, title in _SLOTS
+    ]
+    planned_exercises = [
+        PlannedSessionExerciseIn.model_validate(item.model_dump()) for item in exercises
+    ]
+    planned: list[PlannedSessionIn] = []
+    for offset in range(settings.duration_days):
+        planned_date = payload.start_date + timedelta(days=offset)
+        for order_in_day, time_of_day, _ in _SLOTS:
+            planned.append(
+                PlannedSessionIn(
+                    date=planned_date,
+                    order_in_day=order_in_day,
+                    time_of_day=time.fromisoformat(time_of_day),
+                    seq_no=start_seq + offset * len(_SLOTS) + order_in_day - 1,
+                    exercises=planned_exercises,
+                )
+            )
+    return ProgramAssignIn(
+        title=STROKE_PROGRAM_TITLE,
+        period_weeks=max(1, ceil(settings.duration_days / 7)),
+        starts_on=payload.start_date,
+        templates=templates,
+        planned_sessions=planned,
+        settings=settings,
+        future_action="replace",
+    )
+
+
+def assign_stroke_program(
+    db: DbSession,
+    patient: User,
+    payload: PilotAssignProgramIn,
+    author: User | None,
+):
+    db.query(PlannedSession).filter(PlannedSession.patient_id == patient.id).delete(
+        synchronize_session=False
+    )
+    db.flush()
+    assign_payload = build_assign_payload(payload, next_seq_no(db, patient.id))
+    return assign_program(db, patient, assign_payload, author)
+
+
+def _slot(row: PlannedSession) -> str:
+    if row.order_in_day == 1:
+        return "morning"
+    if row.order_in_day == 2:
+        return "evening"
+    return "morning" if row.time_of_day.hour < 12 else "evening"
+
+
+def _facts_by_day_exercise(
+    sessions: list[SessionModel],
+) -> dict[tuple[date, str], list[SessionModel]]:
+    result: dict[tuple[date, str], list[SessionModel]] = defaultdict(list)
+    for session in sessions:
+        result[(session.started_at.date(), session.exercise_id)].append(session)
+    return result
+
+
+def _session_out(
+    row: PlannedSession,
+    facts: dict[tuple[date, str], list[SessionModel]],
+) -> PilotSessionOut:
+    matched = [facts.get((row.date, item.exercise_id), []) for item in row.exercises]
+    completed = all(matched)
+    sessions = [session for group in matched for session in group]
+    duration_ms = sum(session.summary.get("duration_ms", 0) for session in sessions)
+    return PilotSessionOut(
+        id=str(row.id),
+        date=row.date,
+        slot=_slot(row),
+        status="COMPLETED" if completed else "PENDING",
+        duration_seconds=int(duration_ms / 1000) if completed else None,
+        reps_done=(
+            sum(session.summary.get("total_reps", 0) for session in sessions) if completed else None
+        ),
+        reps_plan=sum(item.sets * item.reps_per_set for item in row.exercises),
+    )
+
+
+def pilot_sessions(
+    db: DbSession,
+    patient_id: UUID,
+    from_date: date,
+    to_date: date,
+) -> list[PilotSessionOut]:
+    assignment = active_assignment(db, patient_id)
+    if assignment is None:
+        return []
+    facts_rows = (
+        db.query(SessionModel)
+        .filter(
+            SessionModel.patient_id == patient_id,
+            SessionModel.started_at >= datetime.combine(from_date, time.min),
+            SessionModel.started_at <= datetime.combine(to_date, time.max),
+        )
+        .all()
+    )
+    facts = _facts_by_day_exercise(facts_rows)
+    planned = [row for row in assignment.planned_sessions if from_date <= row.date <= to_date]
+    planned.sort(key=lambda row: (row.date, row.order_in_day))
+    return [_session_out(row, facts) for row in planned]
+
+
+def completed_complexes_today(
+    assignment,
+    sessions: list[SessionModel],
+    today: date | None = None,
+) -> int:
+    today = today or date.today()
+    facts = _facts_by_day_exercise(sessions)
+    done_slots = set()
+    for row in assignment.planned_sessions:
+        if row.date != today:
+            continue
+        if all(facts.get((row.date, item.exercise_id)) for item in row.exercises):
+            done_slots.add(_slot(row))
+    return min(len(done_slots), 2)
+
+
+
+# ======================================================================
 # Модуль: scripts/seed_demo.py
 # ======================================================================
 
@@ -2016,8 +2468,6 @@ def _planned_out(row: PlannedSession) -> PlannedSessionOut:
 Повторный запуск идемпотентен (upsert по логину). Функция `seed(db)` работает
 с любой сессией SQLAlchemy (её используют тесты).
 """
-
-from __future__ import annotations
 
 import sys
 from pathlib import Path

@@ -5,9 +5,9 @@
 
 import uuid
 from collections import defaultdict
-from datetime import datetime
+from datetime import date, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session as DbSession
 
 from app.api.deps import require_doctor
@@ -21,11 +21,14 @@ from app.schemas.planning import (
     LoginSuggestionOut,
     PatientCreatedOut,
     PatientCreateIn,
+    PilotAssignProgramIn,
+    PilotSessionOut,
     ProgramAssignIn,
     ProgramDetailOut,
 )
 from app.schemas.session import SessionOut
 from app.services import planning as planning_service
+from app.services import rehab_program as rehab_service
 from app.services.cabinet import patient_out, patient_overview
 from app.services.planning import assign_program, program_detail
 
@@ -206,3 +209,39 @@ def put_program(
         )
     response.status_code = status.HTTP_200_OK if is_reassign else status.HTTP_201_CREATED
     return detail
+
+
+@router.post(
+    "/patients/{patient_id}/assign-program",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def assign_pilot_program(
+    patient_id: str,
+    payload: PilotAssignProgramIn,
+    db: DbSession = Depends(get_db),
+    author: User = Depends(require_doctor),
+) -> None:
+    """Назначает пилотную программу на 120 дней по настройкам врача."""
+    patient = _patient_or_404(db, patient_id)
+    rehab_service.assign_stroke_program(db, patient, payload, author)
+    return None
+
+
+@router.get(
+    "/patients/{patient_id}/sessions",
+    response_model=list[PilotSessionOut],
+)
+def pilot_sessions(
+    patient_id: str,
+    from_date: date = Query(alias="from"),
+    to_date: date = Query(alias="to"),
+    db: DbSession = Depends(get_db),
+) -> list[PilotSessionOut]:
+    """Комплексы пациента за период: утро/вечер, план и факт."""
+    patient = _patient_or_404(db, patient_id)
+    if to_date < from_date:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="to должен быть не раньше from",
+        )
+    return rehab_service.pilot_sessions(db, patient.id, from_date, to_date)

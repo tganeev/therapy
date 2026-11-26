@@ -3,6 +3,12 @@
 
 import { ApiError } from '../api/types';
 import { generateMeaningfulLogin } from '../lib/logins';
+import {
+  defaultSettings,
+  normalizeSettings,
+  PROGRAM_TITLE,
+  repsPerComplex,
+} from './programSettings';
 import type {
   PilotApi,
   PilotCreateInput,
@@ -14,7 +20,7 @@ import type {
 } from './types';
 
 const STORAGE_KEY = 'lfk-pilot-demo-v1';
-const PROGRAM_TITLE = 'Мелкая моторика';
+const DEFAULT_REPS = repsPerComplex(defaultSettings());
 
 interface DemoState {
   anchor: string;
@@ -61,8 +67,8 @@ function makeSessions(patientId: string, anchor: string, variant: number): Pilot
         systolic: done ? 118 + (Math.abs(offset) % 4) * 3 + variant : null,
         diastolic: done ? 74 + (Math.abs(offset) % 3) * 2 : null,
         pulse: done ? 72 + ((offset + 10 + variant) % 8) : null,
-        reps_done: done ? 74 : null,
-        reps_plan: 74,
+        reps_done: done ? DEFAULT_REPS : null,
+        reps_plan: DEFAULT_REPS,
       });
     }
   }
@@ -76,21 +82,33 @@ function seed(): DemoState {
       full_name: 'Иванова Анна Сергеевна',
       login: 'kindanna',
       today_completed: 1,
-      program: { title: PROGRAM_TITLE, assigned_at: addDays(anchor, -6) },
+      program: {
+        title: PROGRAM_TITLE,
+        assigned_at: addDays(anchor, -6),
+        settings: defaultSettings(),
+      },
     },
     {
       id: 'petrov',
       full_name: 'Петров Дмитрий Александрович',
       login: 'bravepetr',
       today_completed: 0,
-      program: { title: PROGRAM_TITLE, assigned_at: addDays(anchor, -2) },
+      program: {
+        title: PROGRAM_TITLE,
+        assigned_at: addDays(anchor, -2),
+        settings: defaultSettings(),
+      },
     },
     {
       id: 'kozlov',
       full_name: 'Козлов Игорь Валерьевич',
       login: 'gentleigor',
       today_completed: 2,
-      program: { title: PROGRAM_TITLE, assigned_at: addDays(anchor, -6) },
+      program: {
+        title: PROGRAM_TITLE,
+        assigned_at: addDays(anchor, -6),
+        settings: defaultSettings(),
+      },
     },
   ];
   return {
@@ -114,6 +132,13 @@ function load(): DemoState {
                 patient.login ??
                 (patient as unknown as { email?: string }).email ??
                 '',
+              program: patient.program
+                ? {
+                    ...patient.program,
+                    title: patient.program.title || PROGRAM_TITLE,
+                    settings: normalizeSettings(patient.program.settings),
+                  }
+                : null,
             })),
           };
         }
@@ -168,6 +193,16 @@ export function createDemoPilotApi(): PilotApi {
       return withProgress(state, patient);
     },
 
+    async program(patientId) {
+      const patient = state.patients.find((item) => item.id === patientId);
+      if (!patient) throw new ApiError(404, 'Пациент не найден');
+      if (!patient.program) return null;
+      return {
+        ...patient.program,
+        settings: normalizeSettings(patient.program.settings),
+      };
+    },
+
     async suggestLogin(): Promise<PilotLoginSuggestion> {
       const taken = new Set(state.patients.map((p) => p.login.toLowerCase()));
       for (let attempt = 0; attempt < 20; attempt += 1) {
@@ -199,10 +234,15 @@ export function createDemoPilotApi(): PilotApi {
     async assignProgram(patientId, input) {
       const patient = state.patients.find((item) => item.id === patientId);
       if (!patient) throw new ApiError(404, 'Пациент не найден');
-      const anchor = state.anchor;
-      patient.program = { title: PROGRAM_TITLE, assigned_at: input.start_date };
+      const settings = normalizeSettings(input.settings);
+      const repsPlan = repsPerComplex(settings);
+      patient.program = {
+        title: PROGRAM_TITLE,
+        assigned_at: input.start_date,
+        settings,
+      };
       state.sessions = state.sessions.filter((s) => !s.id.startsWith(`${patientId}-`));
-      for (let offset = 0; offset < 7; offset += 1) {
+      for (let offset = 0; offset < settings.duration_days; offset += 1) {
         const date = addDays(input.start_date, offset);
         for (const slot of ['morning', 'evening'] as Slot[]) {
           state.sessions.push({
@@ -215,20 +255,21 @@ export function createDemoPilotApi(): PilotApi {
             diastolic: null,
             pulse: null,
             reps_done: null,
-            reps_plan: 74,
+            reps_plan: repsPlan,
           });
         }
       }
-      // Если старт в прошлом, отмечаем выполненные дни за прошлое как completed
-      // только для наглядности демо: не трогаем сегодня и будущее.
       for (const session of state.sessions) {
-        if (session.id.startsWith(`${patientId}-`) && session.date < anchor) {
+        if (
+          session.id.startsWith(`${patientId}-`) &&
+          session.date < state.anchor
+        ) {
           session.status = 'COMPLETED';
           session.duration_seconds = 720;
           session.systolic = 120;
           session.diastolic = 80;
           session.pulse = 75;
-          session.reps_done = 74;
+          session.reps_done = repsPlan;
         }
       }
       save(state);

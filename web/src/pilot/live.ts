@@ -3,7 +3,9 @@
 
 import { API_BASE } from '../api/live';
 import { ApiError } from '../api/types';
+import { normalizeSettings, PROGRAM_TITLE } from './programSettings';
 import type {
+  PilotProgram,
   PilotApi,
   PilotCreateInput,
   PilotCreatedPatient,
@@ -72,10 +74,11 @@ function normalizePatient(raw: Json): PilotPatient {
     ? (raw.patient as Json)
     : raw;
   const programRaw = source.program ?? raw.program;
-  const program = programRaw && typeof programRaw === 'object'
+  const program: PilotProgram | null = programRaw && typeof programRaw === 'object'
     ? {
-        title: asString((programRaw as Json).title, 'Мелкая моторика'),
+        title: asString((programRaw as Json).title, PROGRAM_TITLE),
         assigned_at: asString((programRaw as Json).assigned_at ?? (programRaw as Json).starts_on, ''),
+        settings: normalizeSettings((programRaw as Json).settings),
       }
     : null;
   return {
@@ -131,6 +134,21 @@ export function createLivePilotApi(token: string): PilotApi {
       const found = rows.find((row) => row.id === id);
       if (!found) throw new ApiError(404, 'Пациент не найден');
       return found;
+    },
+
+    async program(patientId) {
+      try {
+        const data = await request<Json>(`/doctor/patients/${patientId}/program`, token);
+        const assignment = (data.assignment ?? {}) as Json;
+        return {
+          title: asString(assignment.title, PROGRAM_TITLE),
+          assigned_at: asString(assignment.starts_on, ''),
+          settings: normalizeSettings(assignment.settings),
+        };
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) return null;
+        throw err;
+      }
     },
 
     async createPatient(input: PilotCreateInput): Promise<PilotCreatedPatient> {

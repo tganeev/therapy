@@ -1,4 +1,4 @@
-# Pilot API: мелкая моторика
+# Pilot API: реабилитация после инсульта
 
 Контракт для ветки `tft`. Базовый путь — `/api/v1`, авторизация та же:
 `Authorization: Bearer <JWT>`.
@@ -17,7 +17,7 @@ Frontend: `web/src/pilot/live.ts`. Демо: `web/src/pilot/demo.ts`.
     "login": "kindanna",
     "today_completed": 1,
     "program": {
-      "title": "Мелкая моторика",
+      "title": "Реабилитация после инсульта",
       "assigned_at": "2026-11-12"
     }
   }
@@ -69,12 +69,52 @@ Frontend: `web/src/pilot/live.ts`. Демо: `web/src/pilot/demo.ts`.
 
 ```json
 {
-  "start_date": "2026-11-12"
+  "start_date": "2026-11-12",
+  "settings": {
+    "duration_days": 120,
+    "exercises": [
+      {
+        "exercise_id": "ex1",
+        "name": "Сжатие кулака",
+        "sets": 2,
+        "reps": 5,
+        "rest_seconds": 10,
+        "difficulty": "MEDIUM",
+        "use_custom_thresholds": false,
+        "custom_thresholds": {
+          "gesture_stable_ms": 300,
+          "extension_ratio": 1.2,
+          "fan_open_ratio": 1.7,
+          "fan_close_ratio": 1.52,
+          "claw_fist_ratio": 0.9,
+          "claw_straight_ratio": 1.8,
+          "thumb_touch_distance": 0.05,
+          "piano_touch_distance": 0.025,
+          "wall_stable_frames": 6,
+          "wall_lift_delta": 0.04,
+          "wall_thumb_delta": 0.1,
+          "wall_release_delta": 0.02,
+          "wall_thumb_release_delta": 0.05,
+          "wall_down_delta": 0.05
+        }
+      }
+    ]
+  }
 }
 ```
 
-Backend разворачивает программу на 7 дней: на каждый день утренний и вечерний
-комплексы по 6 упражнений. Ответ — `201`/`200` или `204`.
+В `exercises` должны быть все `ex1`…`ex6`; порядок фиксируется входом.
+Диапазоны: `duration_days` 1..365, `sets` 1..20, `reps` 1..50,
+`rest_seconds` 0..300, `difficulty` — `EASY` | `MEDIUM` | `HARD`.
+При `use_custom_thresholds: false` пороги берутся из пресета сложности, как в
+мобильном приложении.
+
+Backend разворачивает ровно `duration_days` дней: каждый день — утренний и
+вечерний комплексы по 6 упражнений (`duration_days × 2 × 6` записей плана).
+Ответ — `204`.
+
+Настройки сохраняются в `program_assignments.settings` и возвращаются в
+`GET /doctor/patients/{patient_id}/program` внутри `assignment.settings`.
 
 ## GET `/doctor/patients/{patient_id}/sessions?from=YYYY-MM-DD&to=YYYY-MM-DD`
 
@@ -91,8 +131,8 @@ Backend разворачивает программу на 7 дней: на ка
     "systolic": 120,
     "diastolic": 80,
     "pulse": 75,
-    "reps_done": 74,
-    "reps_plan": 74
+    "reps_done": 60,
+    "reps_plan": 60
   },
   {
     "id": "planned-uuid",
@@ -104,7 +144,7 @@ Backend разворачивает программу на 7 дней: на ка
     "diastolic": null,
     "pulse": null,
     "reps_done": null,
-    "reps_plan": 74
+    "reps_plan": 60
   }
 ]
 ```
@@ -113,6 +153,7 @@ Backend разворачивает программу на 7 дней: на ка
 - `status`: `COMPLETED` | `PENDING`.
 - `date`: `YYYY-MM-DD`.
 - `duration_seconds`: целое число секунд; для `PENDING` — `null`.
+- `reps_plan`: сумма `sets × reps` по 6 упражнениям комплекса; по умолчанию 60.
 - `from`/`to` включительно.
 
 ## Ошибки
@@ -134,5 +175,7 @@ Backend разворачивает программу на 7 дней: на ка
 
 ## Что остаётся вне пилота
 
-Старые эндпоинты `GET /doctor/patients` с агрегатами, `program`, `workouts`,
-медкарта, отзывы и загрузка сессий в этом контракте не участвуют.
+Старые эндпоинты `GET /doctor/patients` с агрегатами, `workouts`, медкарта,
+отзывы и загрузка сессий в этом контракте не участвуют.
+`GET /doctor/patients/{patient_id}/program` используется только для чтения
+сохранённых настроек программы.

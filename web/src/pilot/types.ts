@@ -1,7 +1,41 @@
-// Пилот: мелкая моторика. Упрощённый контракт врачебного кабинета.
+// Пилот: реабилитация после инсульта. Упрощённый контракт врачебного кабинета.
 
 export type Slot = 'morning' | 'evening';
 export type SessionStatus = 'COMPLETED' | 'PENDING';
+export type RehabDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
+
+export interface RehabThresholds {
+  gesture_stable_ms: number;
+  extension_ratio: number;
+  fan_open_ratio: number;
+  fan_close_ratio: number;
+  claw_fist_ratio: number;
+  claw_straight_ratio: number;
+  thumb_touch_distance: number;
+  piano_touch_distance: number;
+  wall_stable_frames: number;
+  wall_lift_delta: number;
+  wall_thumb_delta: number;
+  wall_release_delta: number;
+  wall_thumb_release_delta: number;
+  wall_down_delta: number;
+}
+
+export interface RehabExerciseSettings {
+  exercise_id: string;
+  name: string;
+  sets: number;
+  reps: number;
+  rest_seconds: number;
+  difficulty: RehabDifficulty;
+  use_custom_thresholds: boolean;
+  custom_thresholds: RehabThresholds;
+}
+
+export interface RehabProgramSettings {
+  duration_days: number;
+  exercises: RehabExerciseSettings[];
+}
 
 /** Один комплекс: утренний или вечерний. */
 export interface PilotSession {
@@ -23,6 +57,7 @@ export interface PilotProgram {
   title: string;
   /** ISO-дата назначения. */
   assigned_at: string;
+  settings?: RehabProgramSettings | null;
 }
 
 export interface PilotPatient {
@@ -53,12 +88,14 @@ export interface PilotLoginSuggestion {
 
 export interface PilotAssignInput {
   start_date: string;
+  settings: RehabProgramSettings;
 }
 
 export interface PilotApi {
   suggestLogin(): Promise<PilotLoginSuggestion>;
   patients(): Promise<PilotPatient[]>;
   patient(id: string): Promise<PilotPatient>;
+  program(patientId: string): Promise<PilotProgram | null>;
   createPatient(input: PilotCreateInput): Promise<PilotCreatedPatient>;
   assignProgram(patientId: string, input: PilotAssignInput): Promise<void>;
   sessions(patientId: string, from: string, to: string): Promise<PilotSession[]>;

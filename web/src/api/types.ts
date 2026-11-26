@@ -37,6 +37,7 @@ export interface TrainingProgram {
 export interface Patient {
   id: string;
   full_name: string;
+  login?: string;
   /** Новые пациенты создаются только по логину/паролю — год неизвестен. */
   birth_year: number | null;
   program: TrainingProgram | null;
@@ -122,6 +123,7 @@ export interface PatientOverview {
   };
   /** Доля выполнения программы на сегодня, [0..1], null — программы нет. */
   program_completion: number | null;
+  today_completed?: number;
 }
 
 export interface PatientDetail {

@@ -8,10 +8,12 @@ import uuid
 from datetime import date, time
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.rehab_program import default_settings, thresholds_for
 
 # Допустимые границы: защита от опечаток в UI, не медицинские ограничения.
-MAX_SETS = 10
+MAX_SETS = 20
 MAX_REPS_PER_SET = 50
 MAX_PERIOD_WEEKS = 52
 
@@ -55,6 +57,60 @@ class PlannedSessionIn(BaseModel):
     exercises: list[PlannedSessionExerciseIn] = Field(min_length=1)
 
 
+class ExerciseThresholdsIn(BaseModel):
+    gesture_stable_ms: int = Field(ge=50, le=2000)
+    extension_ratio: float = Field(ge=0.1, le=10)
+    fan_open_ratio: float = Field(ge=0.1, le=10)
+    fan_close_ratio: float = Field(ge=0.1, le=10)
+    claw_fist_ratio: float = Field(ge=0.1, le=10)
+    claw_straight_ratio: float = Field(ge=0.1, le=10)
+    thumb_touch_distance: float = Field(ge=0, le=1)
+    piano_touch_distance: float = Field(ge=0, le=1)
+    wall_stable_frames: int = Field(ge=1, le=30)
+    wall_lift_delta: float = Field(ge=0, le=1)
+    wall_thumb_delta: float = Field(ge=0, le=1)
+    wall_release_delta: float = Field(ge=0, le=1)
+    wall_thumb_release_delta: float = Field(ge=0, le=1)
+    wall_down_delta: float = Field(ge=0, le=1)
+
+
+class RehabExerciseSettingsIn(BaseModel):
+    exercise_id: str = Field(pattern=r"^ex[1-6]$")
+    name: str = Field(min_length=1, max_length=100)
+    sets: int = Field(ge=1, le=20)
+    reps: int = Field(ge=1, le=50)
+    rest_seconds: int = Field(ge=0, le=300)
+    difficulty: Literal["EASY", "MEDIUM", "HARD"]
+    use_custom_thresholds: bool = False
+    custom_thresholds: ExerciseThresholdsIn = Field(
+        default_factory=lambda: ExerciseThresholdsIn.model_validate(thresholds_for("MEDIUM"))
+    )
+
+
+class RehabProgramSettingsIn(BaseModel):
+    duration_days: int = Field(default=120, ge=1, le=365)
+    exercises: list[RehabExerciseSettingsIn] = Field(
+        default_factory=lambda: [
+            RehabExerciseSettingsIn.model_validate(item) for item in default_settings()["exercises"]
+        ]
+    )
+
+    @field_validator("exercises")
+    @classmethod
+    def check_exercises(cls, value: list[RehabExerciseSettingsIn]) -> list[RehabExerciseSettingsIn]:
+        expected = [f"ex{index}" for index in range(1, 7)]
+        if sorted(item.exercise_id for item in value) != expected:
+            raise ValueError("exercises: ожидались ex1..ex6 без повторов")
+        return value
+
+
+class PilotAssignProgramIn(BaseModel):
+    start_date: date
+    settings: RehabProgramSettingsIn = Field(
+        default_factory=lambda: RehabProgramSettingsIn.model_validate(default_settings())
+    )
+
+
 class ProgramAssignIn(BaseModel):
     """Назначение программы: заголовок, период, шаблоны и (опционально) план.
 
@@ -67,6 +123,7 @@ class ProgramAssignIn(BaseModel):
     starts_on: date
     templates: list[SessionTemplateIn] = Field(min_length=1)
     planned_sessions: list[PlannedSessionIn] | None = None
+    settings: RehabProgramSettingsIn | None = None
     future_action: str | None = Field(
         default="replace",
         description="При переназначении: replace | keep_until_period_end | cancel",
@@ -126,6 +183,7 @@ class ProgramAssignmentOut(BaseModel):
     starts_on: date
     ended_at: date | None
     created_at: date | None = None
+    settings: RehabProgramSettingsIn | None = None
 
 
 class ProgramDetailOut(BaseModel):
@@ -135,6 +193,19 @@ class ProgramDetailOut(BaseModel):
     templates: list[SessionTemplateOut]
     planned_sessions: list[PlannedSessionOut]
     history: list[ProgramAssignmentOut]
+
+
+class PilotSessionOut(BaseModel):
+    id: str
+    date: date
+    slot: Literal["morning", "evening"]
+    status: Literal["COMPLETED", "PENDING"]
+    duration_seconds: int | None = None
+    systolic: int | None = None
+    diastolic: int | None = None
+    pulse: int | None = None
+    reps_done: int | None = None
+    reps_plan: int | None = None
 
 
 class PatientCreateIn(BaseModel):
