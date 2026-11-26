@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  completionPercent,
   complexesTotal,
   defaultSettings,
+  enabledSlots,
   exercisesTotal,
   normalizeSettings,
   repsPerComplex,
@@ -12,10 +14,11 @@ describe('реабилитация после инсульта', () => {
   it('использует настройки мобильного приложения по умолчанию', () => {
     const settings = defaultSettings();
     expect(settings.duration_days).toBe(120);
-    expect(settings.exercises.map((item) => item.exercise_id)).toEqual([
+    expect(enabledSlots(settings)).toEqual(['morning', 'day', 'evening']);
+    expect(settings.complexes.morning.exercises.map((item) => item.exercise_id)).toEqual([
       'ex1', 'ex2', 'ex3', 'ex4', 'ex5', 'ex6',
     ]);
-    expect(settings.exercises[0]).toMatchObject({
+    expect(settings.complexes.day.exercises[0]).toMatchObject({
       sets: 2,
       reps: 5,
       rest_seconds: 10,
@@ -23,33 +26,60 @@ describe('реабилитация после инсульта', () => {
       use_custom_thresholds: false,
     });
     expect(repsPerComplex(settings)).toBe(60);
-    expect(complexesTotal(settings)).toBe(240);
-    expect(exercisesTotal(settings)).toBe(1440);
+    expect(complexesTotal(settings)).toBe(360);
+    expect(exercisesTotal(settings)).toBe(2160);
   });
 
   it('нормализует сохранённые настройки и пороги сложности', () => {
     const settings = normalizeSettings({
       duration_days: 500,
-      exercises: [
-        {
-          exercise_id: 'ex1',
-          sets: 30,
-          reps: 0,
-          rest_seconds: 999,
-          difficulty: 'HARD',
-          use_custom_thresholds: false,
+      complexes: {
+        morning: { enabled: false, exercises: [] },
+        day: {
+          enabled: true,
+          exercises: [
+            {
+              exercise_id: 'ex1',
+              sets: 30,
+              reps: 0,
+              rest_seconds: 999,
+              difficulty: 'HARD',
+              use_custom_thresholds: false,
+            },
+          ],
         },
-      ],
+        evening: { enabled: false, exercises: [] },
+      },
     });
     expect(settings.duration_days).toBe(365);
-    expect(settings.exercises[0]).toMatchObject({
+    expect(enabledSlots(settings)).toEqual(['day']);
+    expect(settings.complexes.day.exercises[0]).toMatchObject({
+      exercise_id: 'ex1',
       sets: 20,
       reps: 1,
       rest_seconds: 300,
       difficulty: 'HARD',
     });
-    expect(settings.exercises[0].custom_thresholds).toEqual(
+    expect(settings.complexes.day.exercises[0].custom_thresholds).toEqual(
       THRESHOLDS_BY_DIFFICULTY.HARD,
     );
+    expect(complexesTotal(settings)).toBe(365);
+    expect(exercisesTotal(settings)).toBe(365);
+  });
+
+  it('понимает старые настройки без комплексов', () => {
+    const settings = normalizeSettings({
+      duration_days: 10,
+      exercises: [{ exercise_id: 'ex6', sets: 3, reps: 4 }],
+    });
+    expect(enabledSlots(settings)).toEqual(['morning', 'day', 'evening']);
+    expect(settings.complexes.evening.exercises).toHaveLength(1);
+    expect(settings.complexes.evening.exercises[0].exercise_id).toBe('ex6');
+  });
+
+  it('считает процент выполнения комплекса', () => {
+    expect(completionPercent(30, 60)).toBe(0.5);
+    expect(completionPercent(90, 60)).toBe(1);
+    expect(completionPercent(null, 60)).toBeNull();
   });
 });

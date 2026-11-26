@@ -1,6 +1,6 @@
 // Пилот: реабилитация после инсульта. Упрощённый контракт врачебного кабинета.
 
-export type Slot = 'morning' | 'evening';
+export type Slot = 'morning' | 'day' | 'evening';
 export type SessionStatus = 'COMPLETED' | 'PENDING';
 export type RehabDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
 
@@ -32,12 +32,18 @@ export interface RehabExerciseSettings {
   custom_thresholds: RehabThresholds;
 }
 
-export interface RehabProgramSettings {
-  duration_days: number;
+export interface RehabComplexSettings {
+  enabled: boolean;
   exercises: RehabExerciseSettings[];
 }
 
-/** Один комплекс: утренний или вечерний. */
+export interface RehabProgramSettings {
+  duration_days: number;
+  complexes: Record<Slot, RehabComplexSettings>;
+  exercises?: RehabExerciseSettings[];
+}
+
+/** Один комплекс: утренний, дневной или вечерний. */
 export interface PilotSession {
   id: string;
   /** ISO-дата: YYYY-MM-DD. */
@@ -64,8 +70,12 @@ export interface PilotPatient {
   id: string;
   full_name: string;
   login: string;
-  /** Сколько комплексов выполнено сегодня: 0..2. */
+  /** Сколько комплексов выполнено сегодня. */
   today_completed: number;
+  /** Сколько комплексов запланировано на сегодня. */
+  today_total: number;
+  /** Доля выполненных занятий от начала программы. */
+  program_completion: number | null;
   program: PilotProgram | null;
 }
 

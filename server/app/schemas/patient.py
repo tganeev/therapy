@@ -59,6 +59,7 @@ class PatientOverviewOut(BaseModel):
     totals: PatientTotals
     program_completion: float | None
     today_completed: int = 0
+    today_total: int = 0
 
 
 class PatientDetailOut(BaseModel):

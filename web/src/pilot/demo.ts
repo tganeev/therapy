@@ -5,9 +5,11 @@ import { ApiError } from '../api/types';
 import { generateMeaningfulLogin } from '../lib/logins';
 import {
   defaultSettings,
+  enabledSlots,
   normalizeSettings,
   PROGRAM_TITLE,
-  repsPerComplex,
+  repsForComplex,
+  SLOTS,
 } from './programSettings';
 import type {
   PilotApi,
@@ -16,11 +18,9 @@ import type {
   PilotLoginSuggestion,
   PilotPatient,
   PilotSession,
-  Slot,
 } from './types';
 
-const STORAGE_KEY = 'lfk-pilot-demo-v1';
-const DEFAULT_REPS = repsPerComplex(defaultSettings());
+const STORAGE_KEY = 'lfk-pilot-demo-v2';
 
 interface DemoState {
   anchor: string;
@@ -41,7 +41,12 @@ function addDays(iso: string, days: number): string {
   return isoDay(date);
 }
 
-function makeSessions(patientId: string, anchor: string, variant: number): PilotSession[] {
+function makeSessions(
+  patientId: string,
+  anchor: string,
+  variant: number,
+  settings = defaultSettings(),
+): PilotSession[] {
   const sessions: PilotSession[] = [];
   const startOffset = variant === 1 ? -2 : -6;
   for (let day = 0; day < 7; day += 1) {
@@ -49,15 +54,21 @@ function makeSessions(patientId: string, anchor: string, variant: number): Pilot
     const date = addDays(anchor, offset);
     const isPast = offset < 0;
     const isToday = offset === 0;
-    for (const slot of ['morning', 'evening'] as Slot[]) {
+    for (const { key: slot } of SLOTS) {
+      if (!settings.complexes[slot].enabled) continue;
       const missed = (variant === 0 && offset === -2 && slot === 'evening')
-        || (variant === 1 && offset === -1 && slot === 'morning')
+        || (variant === 1 && offset === -1 && slot === 'day')
         || (variant === 2 && offset === -1 && slot === 'evening');
       const doneToday = isToday && (
-        variant === 0 ? slot === 'morning' : variant === 2
+        variant === 0
+          ? slot === 'morning'
+          : variant === 1
+            ? slot !== 'evening'
+            : true
       );
       const done = (isPast && !missed) || doneToday;
-      const base = slot === 'morning' ? 750 : 845;
+      const base = slot === 'morning' ? 750 : slot === 'day' ? 780 : 845;
+      const repsPlan = repsForComplex(settings, slot);
       sessions.push({
         id: `${patientId}-${date}-${slot}`,
         date,
@@ -67,8 +78,8 @@ function makeSessions(patientId: string, anchor: string, variant: number): Pilot
         systolic: done ? 118 + (Math.abs(offset) % 4) * 3 + variant : null,
         diastolic: done ? 74 + (Math.abs(offset) % 3) * 2 : null,
         pulse: done ? 72 + ((offset + 10 + variant) % 8) : null,
-        reps_done: done ? DEFAULT_REPS : null,
-        reps_plan: DEFAULT_REPS,
+        reps_done: done ? repsPlan : null,
+        reps_plan: repsPlan,
       });
     }
   }
@@ -82,6 +93,8 @@ function seed(): DemoState {
       full_name: 'Иванова Анна Сергеевна',
       login: 'kindanna',
       today_completed: 1,
+      today_total: 3,
+      program_completion: 0.72,
       program: {
         title: PROGRAM_TITLE,
         assigned_at: addDays(anchor, -6),
@@ -93,6 +106,8 @@ function seed(): DemoState {
       full_name: 'Петров Дмитрий Александрович',
       login: 'bravepetr',
       today_completed: 0,
+      today_total: 3,
+      program_completion: 0.18,
       program: {
         title: PROGRAM_TITLE,
         assigned_at: addDays(anchor, -2),
@@ -103,7 +118,9 @@ function seed(): DemoState {
       id: 'kozlov',
       full_name: 'Козлов Игорь Валерьевич',
       login: 'gentleigor',
-      today_completed: 2,
+      today_completed: 3,
+      today_total: 3,
+      program_completion: 0.94,
       program: {
         title: PROGRAM_TITLE,
         assigned_at: addDays(anchor, -6),
@@ -132,6 +149,8 @@ function load(): DemoState {
                 patient.login ??
                 (patient as unknown as { email?: string }).email ??
                 '',
+              today_total: patient.today_total ?? (patient.program ? 3 : 0),
+              program_completion: patient.program_completion ?? null,
               program: patient.program
                 ? {
                     ...patient.program,
@@ -161,13 +180,23 @@ function save(state: DemoState): void {
 
 function withProgress(state: DemoState, patient: PilotPatient): PilotPatient {
   const today = isoDay(new Date());
-  const todayCompleted = state.sessions.filter(
-    (session) =>
-      session.id.startsWith(`${patient.id}-`) &&
-      session.date === today &&
-      session.status === 'COMPLETED',
+  const patientSessions = state.sessions.filter((session) =>
+    session.id.startsWith(`${patient.id}-`),
+  );
+  const todayCompleted = patientSessions.filter(
+    (session) => session.date === today && session.status === 'COMPLETED',
   ).length;
-  return { ...patient, today_completed: todayCompleted };
+  const settings = normalizeSettings(patient.program?.settings);
+  const planned = patientSessions.filter((session) => session.date <= today).length;
+  const done = patientSessions.filter(
+    (session) => session.date <= today && session.status === 'COMPLETED',
+  ).length;
+  return {
+    ...patient,
+    today_completed: todayCompleted,
+    today_total: patient.program ? enabledSlots(settings).length : 0,
+    program_completion: planned > 0 ? Math.min(1, done / planned) : patient.program_completion,
+  };
 }
 
 function randomPassword(): string {
@@ -224,6 +253,8 @@ export function createDemoPilotApi(): PilotApi {
         full_name: login,
         login,
         today_completed: 0,
+        today_total: 0,
+        program_completion: null,
         program: null,
       };
       state.patients.push(patient);
@@ -235,7 +266,6 @@ export function createDemoPilotApi(): PilotApi {
       const patient = state.patients.find((item) => item.id === patientId);
       if (!patient) throw new ApiError(404, 'Пациент не найден');
       const settings = normalizeSettings(input.settings);
-      const repsPlan = repsPerComplex(settings);
       patient.program = {
         title: PROGRAM_TITLE,
         assigned_at: input.start_date,
@@ -244,7 +274,7 @@ export function createDemoPilotApi(): PilotApi {
       state.sessions = state.sessions.filter((s) => !s.id.startsWith(`${patientId}-`));
       for (let offset = 0; offset < settings.duration_days; offset += 1) {
         const date = addDays(input.start_date, offset);
-        for (const slot of ['morning', 'evening'] as Slot[]) {
+        for (const slot of enabledSlots(settings)) {
           state.sessions.push({
             id: `${patientId}-${date}-${slot}`,
             date,
@@ -255,7 +285,7 @@ export function createDemoPilotApi(): PilotApi {
             diastolic: null,
             pulse: null,
             reps_done: null,
-            reps_plan: repsPlan,
+            reps_plan: repsForComplex(settings, slot),
           });
         }
       }
@@ -269,7 +299,7 @@ export function createDemoPilotApi(): PilotApi {
           session.systolic = 120;
           session.diastolic = 80;
           session.pulse = 75;
-          session.reps_done = repsPlan;
+          session.reps_done = session.reps_plan;
         }
       }
       save(state);

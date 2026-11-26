@@ -16,6 +16,8 @@ Frontend: `web/src/pilot/live.ts`. Демо: `web/src/pilot/demo.ts`.
     "full_name": "kindanna",
     "login": "kindanna",
     "today_completed": 1,
+    "today_total": 3,
+    "program_completion": 0.42,
     "program": {
       "title": "Реабилитация после инсульта",
       "assigned_at": "2026-11-12"
@@ -24,7 +26,10 @@ Frontend: `web/src/pilot/live.ts`. Демо: `web/src/pilot/demo.ts`.
 ]
 ```
 
-- `today_completed` — 0..2: сколько комплексов выполнено сегодня.
+- `today_completed` — сколько комплексов выполнено сегодня.
+- `today_total` — сколько комплексов запланировано на сегодня (1..3).
+- `program_completion` — доля выполненных занятий от даты назначения; `null`,
+  если прошедших занятий ещё нет.
 - `program` — `null`, если программа не назначена.
 
 ## Карточка пациента
@@ -72,45 +77,59 @@ Frontend: `web/src/pilot/live.ts`. Демо: `web/src/pilot/demo.ts`.
   "start_date": "2026-11-12",
   "settings": {
     "duration_days": 120,
-    "exercises": [
-      {
-        "exercise_id": "ex1",
-        "name": "Сжатие кулака",
-        "sets": 2,
-        "reps": 5,
-        "rest_seconds": 10,
-        "difficulty": "MEDIUM",
-        "use_custom_thresholds": false,
-        "custom_thresholds": {
-          "gesture_stable_ms": 300,
-          "extension_ratio": 1.2,
-          "fan_open_ratio": 1.7,
-          "fan_close_ratio": 1.52,
-          "claw_fist_ratio": 0.9,
-          "claw_straight_ratio": 1.8,
-          "thumb_touch_distance": 0.05,
-          "piano_touch_distance": 0.025,
-          "wall_stable_frames": 6,
-          "wall_lift_delta": 0.04,
-          "wall_thumb_delta": 0.1,
-          "wall_release_delta": 0.02,
-          "wall_thumb_release_delta": 0.05,
-          "wall_down_delta": 0.05
-        }
-      }
-    ]
+    "complexes": {
+      "morning": {
+        "enabled": true,
+        "exercises": [
+          {
+            "exercise_id": "ex1",
+            "name": "Сжатие кулака",
+            "sets": 2,
+            "reps": 5,
+            "rest_seconds": 10,
+            "difficulty": "MEDIUM",
+            "use_custom_thresholds": false,
+            "custom_thresholds": {
+              "gesture_stable_ms": 300,
+              "extension_ratio": 1.2,
+              "fan_open_ratio": 1.7,
+              "fan_close_ratio": 1.52,
+              "claw_fist_ratio": 0.9,
+              "claw_straight_ratio": 1.8,
+              "thumb_touch_distance": 0.05,
+              "piano_touch_distance": 0.025,
+              "wall_stable_frames": 6,
+              "wall_lift_delta": 0.04,
+              "wall_thumb_delta": 0.1,
+              "wall_release_delta": 0.02,
+              "wall_thumb_release_delta": 0.05,
+              "wall_down_delta": 0.05
+            }
+          }
+        ]
+      },
+      "day": { "enabled": true, "exercises": [] },
+      "evening": { "enabled": false, "exercises": [] }
+    }
   }
 }
 ```
 
-В `exercises` должны быть все `ex1`…`ex6`; порядок фиксируется входом.
-Диапазоны: `duration_days` 1..365, `sets` 1..20, `reps` 1..50,
-`rest_seconds` 0..300, `difficulty` — `EASY` | `MEDIUM` | `HARD`.
-При `use_custom_thresholds: false` пороги берутся из пресета сложности, как в
-мобильном приложении.
+- `complexes` содержит три ключа: `morning`, `day`, `evening`.
+- Хотя бы один комплекс должен быть `enabled`; в каждом включённом комплексе
+  должно быть хотя бы одно упражнение.
+- В `exercises` комплекса можно передать любое подмножество `ex1`…`ex6` без
+  повторов. Порядок упражнений задаётся входом.
+- Для совместимости принимается старый формат с верхнеуровневым `exercises` —
+  тогда все три комплекса включаются с этим набором упражнений; пропущенные
+  поля упражнения берутся из настроек по умолчанию.
+- Диапазоны: `duration_days` 1..365, `sets` 1..20, `reps` 1..50,
+  `rest_seconds` 0..300, `difficulty` — `EASY` | `MEDIUM` | `HARD`.
+- При `use_custom_thresholds: false` пороги берутся из пресета сложности, как в
+  мобильном приложении.
 
-Backend разворачивает ровно `duration_days` дней: каждый день — утренний и
-вечерний комплексы по 6 упражнений (`duration_days × 2 × 6` записей плана).
+Backend разворачивает ровно `duration_days` дней и только включённые комплексы.
+Время комплексов: `morning` 08:00, `day` 13:00, `evening` 19:00.
 Ответ — `204`.
 
 Настройки сохраняются в `program_assignments.settings` и возвращаются в
@@ -149,12 +168,14 @@ Backend разворачивает ровно `duration_days` дней: кажд
 ]
 ```
 
-- `slot`: `morning` | `evening` (также принимаются `Утро`/`Вечер`).
+- `slot`: `morning` | `day` | `evening` (также принимаются `Утро`/`День`/`Вечер`).
 - `status`: `COMPLETED` | `PENDING`.
 - `date`: `YYYY-MM-DD`.
 - `duration_seconds`: целое число секунд; для `PENDING` — `null`.
-- `reps_plan`: сумма `sets × reps` по 6 упражнениям комплекса; по умолчанию 60.
+- `reps_plan`: сумма `sets × reps` по упражнениям комплекса; по умолчанию 60.
 - `from`/`to` включительно.
+
+В вебе вместо «Повторений» показывается процент `reps_done / reps_plan`.
 
 ## Ошибки
 

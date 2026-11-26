@@ -1187,7 +1187,13 @@ STROKE_PROGRAM_ID = "stroke-rehabilitation-120"
 STROKE_PROGRAM_TITLE = "Реабилитация после инсульта"
 STROKE_PROGRAM_DESCRIPTION = (
     "120-дневная программа восстановления мелкой моторики рук. "
-    "Каждый день включает утренний и вечерний комплексы из 6 упражнений."
+    "Каждый день включает утренний, дневной и вечерний комплексы упражнений."
+)
+
+SLOTS = (
+    ("morning", "08:00:00", "Утренний"),
+    ("day", "13:00:00", "Дневной"),
+    ("evening", "19:00:00", "Вечерний"),
 )
 
 EXERCISES = (
@@ -1281,21 +1287,29 @@ def thresholds_for(difficulty: str) -> dict[str, int | float]:
 
 
 def default_settings() -> dict:
+    exercises = [
+        {
+            "exercise_id": exercise_id,
+            "name": name,
+            "sets": 2,
+            "reps": 5,
+            "rest_seconds": 10,
+            "difficulty": "MEDIUM",
+            "use_custom_thresholds": False,
+            "custom_thresholds": thresholds_for("MEDIUM"),
+        }
+        for exercise_id, name in EXERCISES
+    ]
+
+    def complex_exercises() -> list[dict]:
+        return [dict(item, custom_thresholds=dict(item["custom_thresholds"])) for item in exercises]
+
     return {
         "duration_days": 120,
-        "exercises": [
-            {
-                "exercise_id": exercise_id,
-                "name": name,
-                "sets": 2,
-                "reps": 5,
-                "rest_seconds": 10,
-                "difficulty": "MEDIUM",
-                "use_custom_thresholds": False,
-                "custom_thresholds": thresholds_for("MEDIUM"),
-            }
-            for exercise_id, name in EXERCISES
-        ],
+        "exercises": exercises,
+        "complexes": {
+            key: {"enabled": True, "exercises": complex_exercises()} for key, _, _ in SLOTS
+        },
     }
 
 
@@ -1404,6 +1418,7 @@ class PatientOverviewOut(BaseModel):
     totals: PatientTotals
     program_completion: float | None
     today_completed: int = 0
+    today_total: int = 0
 
 
 class PatientDetailOut(BaseModel):
@@ -1454,9 +1469,11 @@ import uuid
 from datetime import date, time
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.rehab_program import default_settings, thresholds_for
+from app.rehab_program import SLOTS, default_settings, thresholds_for
+
+RehabSlot = Literal["morning", "day", "evening"]
 
 # Допустимые границы: защита от опечаток в UI, не медицинские ограничения.
 MAX_SETS = 20
@@ -1533,8 +1550,10 @@ class RehabExerciseSettingsIn(BaseModel):
     )
 
 
-class RehabProgramSettingsIn(BaseModel):
-    duration_days: int = Field(default=120, ge=1, le=365)
+class RehabComplexSettingsIn(BaseModel):
+    """Один комплекс: утренний, дневной или вечерний."""
+
+    enabled: bool = True
     exercises: list[RehabExerciseSettingsIn] = Field(
         default_factory=lambda: [
             RehabExerciseSettingsIn.model_validate(item) for item in default_settings()["exercises"]
@@ -1544,9 +1563,60 @@ class RehabProgramSettingsIn(BaseModel):
     @field_validator("exercises")
     @classmethod
     def check_exercises(cls, value: list[RehabExerciseSettingsIn]) -> list[RehabExerciseSettingsIn]:
-        expected = [f"ex{index}" for index in range(1, 7)]
-        if sorted(item.exercise_id for item in value) != expected:
+        expected = {f"ex{index}" for index in range(1, 7)}
+        ids = [item.exercise_id for item in value]
+        if len(ids) != len(set(ids)) or not set(ids).issubset(expected):
             raise ValueError("exercises: ожидались ex1..ex6 без повторов")
+        return value
+
+
+class RehabProgramSettingsIn(BaseModel):
+    duration_days: int = Field(default=120, ge=1, le=365)
+    complexes: dict[RehabSlot, RehabComplexSettingsIn] = Field(
+        default_factory=lambda: {
+            key: RehabComplexSettingsIn.model_validate(value)
+            for key, value in default_settings()["complexes"].items()
+        }
+    )
+    exercises: list[RehabExerciseSettingsIn] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def legacy_exercises(cls, data):
+        if isinstance(data, BaseModel):
+            data = data.model_dump()
+        if not isinstance(data, dict) or "complexes" in data:
+            return data
+        exercises = data.get("exercises")
+        if not isinstance(exercises, list):
+            return data
+        defaults = {item["exercise_id"]: item for item in default_settings()["exercises"]}
+        normalized = []
+        for item in exercises:
+            if isinstance(item, BaseModel):
+                item = item.model_dump()
+            if not isinstance(item, dict):
+                normalized.append(item)
+                continue
+            normalized.append({**defaults.get(item.get("exercise_id"), {}), **item})
+        return {
+            **data,
+            "exercises": normalized,
+            "complexes": {slot: {"enabled": True, "exercises": normalized} for slot, _, _ in SLOTS},
+        }
+
+    @field_validator("complexes")
+    @classmethod
+    def check_complexes(cls, value: dict[RehabSlot, RehabComplexSettingsIn]):
+        if set(value) != {"morning", "day", "evening"}:
+            raise ValueError("complexes: нужны morning, day и evening")
+        enabled = [
+            complex_settings for complex_settings in value.values() if complex_settings.enabled
+        ]
+        if not enabled:
+            raise ValueError("complexes: нужно включить хотя бы один комплекс")
+        if any(not complex_settings.exercises for complex_settings in enabled):
+            raise ValueError("complexes: в каждом включённом комплексе должно быть упражнение")
         return value
 
 
@@ -1644,7 +1714,7 @@ class ProgramDetailOut(BaseModel):
 class PilotSessionOut(BaseModel):
     id: str
     date: date
-    slot: Literal["morning", "evening"]
+    slot: RehabSlot
     status: Literal["COMPLETED", "PENDING"]
     duration_seconds: int | None = None
     systolic: int | None = None
@@ -1903,6 +1973,9 @@ def patient_overview(
             rehab_service.completed_complexes_today(assignment, ordered, today)
             if assignment is not None
             else 0
+        ),
+        today_total=(
+            rehab_service.enabled_complex_count(assignment) if assignment is not None else 0
         ),
     )
 
@@ -2292,7 +2365,7 @@ from sqlalchemy.orm import Session as DbSession
 from app.models.planning import PlannedSession
 from app.models.session import Session as SessionModel
 from app.models.user import User
-from app.rehab_program import STROKE_PROGRAM_TITLE, default_settings
+from app.rehab_program import SLOTS, STROKE_PROGRAM_TITLE, default_settings
 from app.schemas.planning import (
     PilotAssignProgramIn,
     PilotSessionOut,
@@ -2305,7 +2378,7 @@ from app.schemas.planning import (
 )
 from app.services.planning import active_assignment, assign_program, next_seq_no
 
-_SLOTS = ((1, "08:00:00", "Утренний"), (2, "19:00:00", "Вечерний"))
+_SLOTS = SLOTS
 
 
 def _default_settings() -> RehabProgramSettingsIn:
@@ -2317,39 +2390,48 @@ def build_assign_payload(
     start_seq: int,
 ) -> ProgramAssignIn:
     settings = payload.settings or _default_settings()
-    exercises = [
-        SessionTemplateExerciseIn(
-            exercise_id=item.exercise_id,
-            sets=item.sets,
-            reps_per_set=item.reps,
-            order_in_session=index,
-        )
-        for index, item in enumerate(settings.exercises, start=1)
+    active_slots = [
+        (slot, time_of_day, title)
+        for slot, time_of_day, title in _SLOTS
+        if settings.complexes[slot].enabled
     ]
+    exercises_by_slot = {
+        slot: [
+            SessionTemplateExerciseIn(
+                exercise_id=item.exercise_id,
+                sets=item.sets,
+                reps_per_set=item.reps,
+                order_in_session=index,
+            )
+            for index, item in enumerate(settings.complexes[slot].exercises, start=1)
+        ]
+        for slot, _, _ in active_slots
+    }
+    planned_by_slot = {
+        slot: [PlannedSessionExerciseIn.model_validate(item.model_dump()) for item in exercises]
+        for slot, exercises in exercises_by_slot.items()
+    }
     templates = [
         SessionTemplateIn(
             seq_no=seq_no,
-            title=title,
+            title=f"{title} комплекс",
             time_of_day=time.fromisoformat(time_of_day),
             days_of_week=[1, 2, 3, 4, 5, 6, 7],
-            exercises=exercises,
+            exercises=exercises_by_slot[slot],
         )
-        for seq_no, time_of_day, title in _SLOTS
-    ]
-    planned_exercises = [
-        PlannedSessionExerciseIn.model_validate(item.model_dump()) for item in exercises
+        for seq_no, (slot, time_of_day, title) in enumerate(active_slots, start=1)
     ]
     planned: list[PlannedSessionIn] = []
     for offset in range(settings.duration_days):
         planned_date = payload.start_date + timedelta(days=offset)
-        for order_in_day, time_of_day, _ in _SLOTS:
+        for order_in_day, (slot, time_of_day, _) in enumerate(active_slots, start=1):
             planned.append(
                 PlannedSessionIn(
                     date=planned_date,
                     order_in_day=order_in_day,
                     time_of_day=time.fromisoformat(time_of_day),
-                    seq_no=start_seq + offset * len(_SLOTS) + order_in_day - 1,
-                    exercises=planned_exercises,
+                    seq_no=start_seq + offset * len(active_slots) + order_in_day - 1,
+                    exercises=planned_by_slot[slot],
                 )
             )
     return ProgramAssignIn(
@@ -2378,11 +2460,12 @@ def assign_stroke_program(
 
 
 def _slot(row: PlannedSession) -> str:
-    if row.order_in_day == 1:
+    hour = row.time_of_day.hour
+    if hour < 11:
         return "morning"
-    if row.order_in_day == 2:
-        return "evening"
-    return "morning" if row.time_of_day.hour < 12 else "evening"
+    if hour < 16:
+        return "day"
+    return "evening"
 
 
 def _facts_by_day_exercise(
@@ -2439,6 +2522,11 @@ def pilot_sessions(
     return [_session_out(row, facts) for row in planned]
 
 
+def enabled_complex_count(assignment) -> int:
+    settings = RehabProgramSettingsIn.model_validate(assignment.settings or default_settings())
+    return sum(1 for item in settings.complexes.values() if item.enabled)
+
+
 def completed_complexes_today(
     assignment,
     sessions: list[SessionModel],
@@ -2452,7 +2540,7 @@ def completed_complexes_today(
             continue
         if all(facts.get((row.date, item.exercise_id)) for item in row.exercises):
             done_slots.add(_slot(row))
-    return min(len(done_slots), 2)
+    return min(len(done_slots), enabled_complex_count(assignment))
 
 
 

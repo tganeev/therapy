@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session as DbSession
 from app.models.planning import PlannedSession
 from app.models.session import Session as SessionModel
 from app.models.user import User
-from app.rehab_program import STROKE_PROGRAM_TITLE, default_settings
+from app.rehab_program import SLOTS, STROKE_PROGRAM_TITLE, default_settings
 from app.schemas.planning import (
     PilotAssignProgramIn,
     PilotSessionOut,
@@ -23,7 +23,7 @@ from app.schemas.planning import (
 )
 from app.services.planning import active_assignment, assign_program, next_seq_no
 
-_SLOTS = ((1, "08:00:00", "Утренний"), (2, "19:00:00", "Вечерний"))
+_SLOTS = SLOTS
 
 
 def _default_settings() -> RehabProgramSettingsIn:
@@ -35,39 +35,48 @@ def build_assign_payload(
     start_seq: int,
 ) -> ProgramAssignIn:
     settings = payload.settings or _default_settings()
-    exercises = [
-        SessionTemplateExerciseIn(
-            exercise_id=item.exercise_id,
-            sets=item.sets,
-            reps_per_set=item.reps,
-            order_in_session=index,
-        )
-        for index, item in enumerate(settings.exercises, start=1)
+    active_slots = [
+        (slot, time_of_day, title)
+        for slot, time_of_day, title in _SLOTS
+        if settings.complexes[slot].enabled
     ]
+    exercises_by_slot = {
+        slot: [
+            SessionTemplateExerciseIn(
+                exercise_id=item.exercise_id,
+                sets=item.sets,
+                reps_per_set=item.reps,
+                order_in_session=index,
+            )
+            for index, item in enumerate(settings.complexes[slot].exercises, start=1)
+        ]
+        for slot, _, _ in active_slots
+    }
+    planned_by_slot = {
+        slot: [PlannedSessionExerciseIn.model_validate(item.model_dump()) for item in exercises]
+        for slot, exercises in exercises_by_slot.items()
+    }
     templates = [
         SessionTemplateIn(
             seq_no=seq_no,
-            title=title,
+            title=f"{title} комплекс",
             time_of_day=time.fromisoformat(time_of_day),
             days_of_week=[1, 2, 3, 4, 5, 6, 7],
-            exercises=exercises,
+            exercises=exercises_by_slot[slot],
         )
-        for seq_no, time_of_day, title in _SLOTS
-    ]
-    planned_exercises = [
-        PlannedSessionExerciseIn.model_validate(item.model_dump()) for item in exercises
+        for seq_no, (slot, time_of_day, title) in enumerate(active_slots, start=1)
     ]
     planned: list[PlannedSessionIn] = []
     for offset in range(settings.duration_days):
         planned_date = payload.start_date + timedelta(days=offset)
-        for order_in_day, time_of_day, _ in _SLOTS:
+        for order_in_day, (slot, time_of_day, _) in enumerate(active_slots, start=1):
             planned.append(
                 PlannedSessionIn(
                     date=planned_date,
                     order_in_day=order_in_day,
                     time_of_day=time.fromisoformat(time_of_day),
-                    seq_no=start_seq + offset * len(_SLOTS) + order_in_day - 1,
-                    exercises=planned_exercises,
+                    seq_no=start_seq + offset * len(active_slots) + order_in_day - 1,
+                    exercises=planned_by_slot[slot],
                 )
             )
     return ProgramAssignIn(
@@ -96,11 +105,12 @@ def assign_stroke_program(
 
 
 def _slot(row: PlannedSession) -> str:
-    if row.order_in_day == 1:
+    hour = row.time_of_day.hour
+    if hour < 11:
         return "morning"
-    if row.order_in_day == 2:
-        return "evening"
-    return "morning" if row.time_of_day.hour < 12 else "evening"
+    if hour < 16:
+        return "day"
+    return "evening"
 
 
 def _facts_by_day_exercise(
@@ -157,6 +167,11 @@ def pilot_sessions(
     return [_session_out(row, facts) for row in planned]
 
 
+def enabled_complex_count(assignment) -> int:
+    settings = RehabProgramSettingsIn.model_validate(assignment.settings or default_settings())
+    return sum(1 for item in settings.complexes.values() if item.enabled)
+
+
 def completed_complexes_today(
     assignment,
     sessions: list[SessionModel],
@@ -170,4 +185,4 @@ def completed_complexes_today(
             continue
         if all(facts.get((row.date, item.exercise_id)) for item in row.exercises):
             done_slots.add(_slot(row))
-    return min(len(done_slots), 2)
+    return min(len(done_slots), enabled_complex_count(assignment))

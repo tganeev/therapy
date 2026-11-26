@@ -3,11 +3,18 @@ import type {
   RehabExerciseSettings,
   RehabProgramSettings,
   RehabThresholds,
+  Slot,
 } from './types';
 
 export const PROGRAM_TITLE = 'Реабилитация после инсульта';
 export const PROGRAM_DESCRIPTION =
-  '120-дневная программа восстановления мелкой моторики рук. Каждый день включает утренний и вечерний комплексы из 6 упражнений.';
+  '120-дневная программа восстановления мелкой моторики рук. Утренний, дневной и вечерний комплексы можно настраивать отдельно.';
+
+export const SLOTS: Array<{ key: Slot; title: string; short: string; time: string }> = [
+  { key: 'morning', title: 'Утро', short: 'У', time: '08:00' },
+  { key: 'day', title: 'День', short: 'Д', time: '13:00' },
+  { key: 'evening', title: 'Вечер', short: 'В', time: '19:00' },
+];
 
 export const DIFFICULTY_LABELS: Record<RehabDifficulty, string> = {
   EASY: 'Лёгкий',
@@ -78,11 +85,10 @@ export interface ThresholdField {
   min: number;
   max: number;
   step: number;
-  integer?: boolean;
 }
 
 export const THRESHOLD_FIELDS: ThresholdField[] = [
-  { key: 'gesture_stable_ms', label: 'Удержание жеста, мс', min: 50, max: 2000, step: 50, integer: true },
+  { key: 'gesture_stable_ms', label: 'Удержание жеста, мс', min: 50, max: 2000, step: 50 },
   { key: 'extension_ratio', label: 'Кулак — выпрямление', min: 0.1, max: 10, step: 0.05 },
   { key: 'fan_open_ratio', label: 'Веер — разведение', min: 0.1, max: 10, step: 0.05 },
   { key: 'fan_close_ratio', label: 'Веер — сведение', min: 0.1, max: 10, step: 0.05 },
@@ -90,7 +96,7 @@ export const THRESHOLD_FIELDS: ThresholdField[] = [
   { key: 'claw_straight_ratio', label: 'Когти — выпрямление', min: 0.1, max: 10, step: 0.05 },
   { key: 'thumb_touch_distance', label: 'Подушечки — касание', min: 0, max: 1, step: 0.005 },
   { key: 'piano_touch_distance', label: 'Пианино — касание', min: 0, max: 1, step: 0.005 },
-  { key: 'wall_stable_frames', label: 'Кадры для стены', min: 1, max: 30, step: 1, integer: true },
+  { key: 'wall_stable_frames', label: 'Кадры для стены', min: 1, max: 30, step: 1 },
   { key: 'wall_lift_delta', label: 'Стена — подъём пальца', min: 0, max: 1, step: 0.005 },
   { key: 'wall_thumb_delta', label: 'Стена — подъём большого', min: 0, max: 1, step: 0.005 },
   { key: 'wall_release_delta', label: 'Стена — отпускание', min: 0, max: 1, step: 0.005 },
@@ -98,77 +104,103 @@ export const THRESHOLD_FIELDS: ThresholdField[] = [
   { key: 'wall_down_delta', label: 'Стена — другие пальцы', min: 0, max: 1, step: 0.005 },
 ];
 
-const EXERCISES: Array<[string, string]> = [
-  ['ex1', 'Сжатие кулака'],
-  ['ex2', 'Веер'],
-  ['ex3', 'Когти'],
-  ['ex4', 'Подушечки'],
-  ['ex5', 'Стена'],
-  ['ex6', 'Пианино'],
+export const EXERCISE_OPTIONS: Array<{ id: string; name: string }> = [
+  { id: 'ex1', name: 'Сжатие кулака' },
+  { id: 'ex2', name: 'Веер' },
+  { id: 'ex3', name: 'Когти' },
+  { id: 'ex4', name: 'Подушечки' },
+  { id: 'ex5', name: 'Стена' },
+  { id: 'ex6', name: 'Пианино' },
 ];
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+function defaultExercises(): RehabExerciseSettings[] {
+  return EXERCISE_OPTIONS.map(({ id, name }) => ({
+    exercise_id: id,
+    name,
+    sets: 2,
+    reps: 5,
+    rest_seconds: 10,
+    difficulty: 'MEDIUM',
+    use_custom_thresholds: false,
+    custom_thresholds: clone(DEFAULT_THRESHOLDS),
+  }));
+}
+
 export function defaultSettings(): RehabProgramSettings {
   return {
     duration_days: 120,
-    exercises: EXERCISES.map(([exercise_id, name]) => ({
-      exercise_id,
-      name,
-      sets: 2,
-      reps: 5,
-      rest_seconds: 10,
-      difficulty: 'MEDIUM',
-      use_custom_thresholds: false,
-      custom_thresholds: clone(DEFAULT_THRESHOLDS),
-    })),
+    complexes: Object.fromEntries(
+      SLOTS.map(({ key }) => [key, { enabled: true, exercises: defaultExercises() }]),
+    ) as Record<Slot, { enabled: boolean; exercises: RehabExerciseSettings[] }>,
   };
+}
+
+function normalizeThresholds(value: unknown): RehabThresholds {
+  const result = clone(DEFAULT_THRESHOLDS);
+  if (!value || typeof value !== 'object') return result;
+  for (const field of THRESHOLD_FIELDS) {
+    const raw = Number((value as Record<string, unknown>)[field.key]);
+    if (Number.isFinite(raw)) result[field.key] = clamp(raw, field.min, field.max);
+  }
+  return result;
+}
+
+function normalizeExercises(value: unknown): RehabExerciseSettings[] {
+  if (!Array.isArray(value)) return [];
+  const defaults = defaultExercises();
+  const seen = new Set<string>();
+  const result: RehabExerciseSettings[] = [];
+  for (const candidate of value as Array<Partial<RehabExerciseSettings>>) {
+    if (!candidate || typeof candidate !== 'object') continue;
+    const base = defaults.find((item) => item.exercise_id === candidate.exercise_id);
+    if (!base || seen.has(base.exercise_id)) continue;
+    seen.add(base.exercise_id);
+    const difficulty =
+      candidate.difficulty === 'EASY' || candidate.difficulty === 'HARD'
+        ? candidate.difficulty
+        : 'MEDIUM';
+    result.push({
+      ...base,
+      sets: clamp(Number(candidate.sets ?? base.sets), 1, 20),
+      reps: clamp(Number(candidate.reps ?? base.reps), 1, 50),
+      rest_seconds: clamp(Number(candidate.rest_seconds ?? base.rest_seconds), 0, 300),
+      difficulty,
+      use_custom_thresholds: Boolean(candidate.use_custom_thresholds),
+      custom_thresholds: candidate.use_custom_thresholds
+        ? normalizeThresholds(candidate.custom_thresholds)
+        : clone(THRESHOLDS_BY_DIFFICULTY[difficulty]),
+    });
+  }
+  return result;
 }
 
 export function normalizeSettings(value: unknown): RehabProgramSettings {
   const defaults = defaultSettings();
   if (!value || typeof value !== 'object') return defaults;
-  const raw = value as Partial<RehabProgramSettings>;
+  const raw = value as Partial<RehabProgramSettings> & {
+    complexes?: Partial<Record<Slot, { enabled?: boolean; exercises?: unknown }>>;
+  };
   const duration = Number(raw.duration_days);
-  const exercises = Array.isArray(raw.exercises) ? raw.exercises : [];
+  const legacy = Array.isArray(raw.exercises) ? raw.exercises : null;
+  const complexes = {} as Record<Slot, { enabled: boolean; exercises: RehabExerciseSettings[] }>;
+  for (const { key } of SLOTS) {
+    const candidate = raw.complexes?.[key];
+    const enabled = candidate?.enabled === undefined ? true : Boolean(candidate.enabled);
+    const exercises = normalizeExercises(candidate?.exercises ?? legacy);
+    complexes[key] = {
+      enabled,
+      exercises: enabled && exercises.length === 0 ? defaultExercises() : exercises,
+    };
+  }
+  if (!SLOTS.some(({ key }) => complexes[key].enabled)) complexes.morning.enabled = true;
   return {
     duration_days: Number.isFinite(duration) ? clamp(duration, 1, 365) : defaults.duration_days,
-    exercises: defaults.exercises.map((defaultExercise, index) => {
-      const candidate = (exercises[index] ?? {}) as Partial<RehabExerciseSettings>;
-      const difficulty = candidate.difficulty;
-      const validDifficulty: RehabDifficulty =
-        difficulty === 'EASY' || difficulty === 'MEDIUM' || difficulty === 'HARD'
-          ? difficulty
-          : 'MEDIUM';
-      const custom = candidate.custom_thresholds;
-      return {
-        ...defaultExercise,
-        exercise_id: defaultExercise.exercise_id,
-        name: defaultExercise.name,
-        sets: clamp(Number(candidate.sets ?? defaultExercise.sets), 1, 20),
-        reps: clamp(Number(candidate.reps ?? defaultExercise.reps), 1, 50),
-        rest_seconds: clamp(Number(candidate.rest_seconds ?? defaultExercise.rest_seconds), 0, 300),
-        difficulty: validDifficulty,
-        use_custom_thresholds: Boolean(candidate.use_custom_thresholds),
-        custom_thresholds: custom
-          ? normalizeThresholds(custom)
-          : clone(THRESHOLDS_BY_DIFFICULTY[validDifficulty]),
-      };
-    }),
+    complexes,
   };
-}
-
-function normalizeThresholds(value: RehabThresholds): RehabThresholds {
-  const result = clone(DEFAULT_THRESHOLDS);
-  for (const field of THRESHOLD_FIELDS) {
-    const raw = Number(value[field.key]);
-    if (Number.isFinite(raw)) {
-      result[field.key] = clamp(raw, field.min, field.max);
-    }
-  }
-  return result;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -177,20 +209,40 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 export function effectiveThresholds(exercise: RehabExerciseSettings): RehabThresholds {
-  if (exercise.use_custom_thresholds) return exercise.custom_thresholds;
-  return THRESHOLDS_BY_DIFFICULTY[exercise.difficulty];
+  return exercise.use_custom_thresholds
+    ? exercise.custom_thresholds
+    : THRESHOLDS_BY_DIFFICULTY[exercise.difficulty];
 }
 
-export function repsPerComplex(settings: RehabProgramSettings): number {
-  return settings.exercises.reduce((sum, exercise) => sum + exercise.sets * exercise.reps, 0);
+export function enabledSlots(settings: RehabProgramSettings): Slot[] {
+  return SLOTS.filter(({ key }) => settings.complexes[key].enabled).map(({ key }) => key);
+}
+
+export function repsForComplex(settings: RehabProgramSettings, slot: Slot): number {
+  return settings.complexes[slot].exercises.reduce(
+    (sum, exercise) => sum + exercise.sets * exercise.reps,
+    0,
+  );
+}
+
+export function repsPerComplex(settings: RehabProgramSettings, slot?: Slot): number {
+  return repsForComplex(settings, slot ?? enabledSlots(settings)[0] ?? 'morning');
 }
 
 export function complexesTotal(settings: RehabProgramSettings): number {
-  return settings.duration_days * 2;
+  return settings.duration_days * enabledSlots(settings).length;
 }
 
 export function exercisesTotal(settings: RehabProgramSettings): number {
-  return complexesTotal(settings) * settings.exercises.length;
+  return (
+    settings.duration_days *
+    enabledSlots(settings).reduce((sum, slot) => sum + settings.complexes[slot].exercises.length, 0)
+  );
 }
 
-export const DEFAULT_REPS_PER_COMPLEX = repsPerComplex(defaultSettings());
+export function completionPercent(done: number | null, plan: number | null): number | null {
+  if (done === null || done === undefined || !plan) return null;
+  return Math.min(1, done / plan);
+}
+
+export const DEFAULT_REPS_PER_COMPLEX = repsForComplex(defaultSettings(), 'morning');

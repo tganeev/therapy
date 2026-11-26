@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { formatDuration } from './duration';
+import { SLOTS } from './programSettings';
 import type { PilotSession } from './types';
 
 interface Props {
@@ -16,7 +17,11 @@ function isoDay(date: Date): string {
 }
 
 function slotLabel(session: PilotSession): string {
-  return session.slot === 'morning' ? 'Утренний' : 'Вечерний';
+  return SLOTS.find(({ key }) => key === session.slot)?.title ?? 'Вечер';
+}
+
+function slotShort(slot: PilotSession['slot']): string {
+  return SLOTS.find(({ key }) => key === slot)?.short ?? 'В';
 }
 
 function statusOf(session: PilotSession, today: string): 'done' | 'overdue' | 'pending' {
@@ -109,7 +114,7 @@ export function MonthCalendar({ month, sessions, onMonthChange }: Props) {
                       title={title}
                       aria-label={title}
                     >
-                      {session.slot === 'morning' ? 'У' : 'В'}
+                      {slotShort(session.slot)}
                     </span>
                   );
                 })}
@@ -120,9 +125,9 @@ export function MonthCalendar({ month, sessions, onMonthChange }: Props) {
       </div>
 
       <div className="pilot-legend">
-        <span><i className="pilot-marker pilot-marker--done">У</i> выполнен</span>
-        <span><i className="pilot-marker pilot-marker--pending">В</i> запланирован</span>
-        <span><i className="pilot-marker pilot-marker--overdue">В</i> просрочен</span>
+        <span><i className="pilot-marker pilot-marker--done">У/Д/В</i> выполнен</span>
+        <span><i className="pilot-marker pilot-marker--pending">У/Д/В</i> запланирован</span>
+        <span><i className="pilot-marker pilot-marker--overdue">У/Д/В</i> просрочен</span>
       </div>
     </div>
   );

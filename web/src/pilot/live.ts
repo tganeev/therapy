@@ -3,7 +3,7 @@
 
 import { API_BASE } from '../api/live';
 import { ApiError } from '../api/types';
-import { normalizeSettings, PROGRAM_TITLE } from './programSettings';
+import { enabledSlots, normalizeSettings, PROGRAM_TITLE } from './programSettings';
 import type {
   PilotProgram,
   PilotApi,
@@ -62,6 +62,7 @@ function asNumber(value: unknown): number | null {
 function normalizeSlot(value: unknown): Slot {
   const raw = asString(value).toLowerCase();
   if (raw === 'morning' || raw === 'утро' || raw === 'утренний') return 'morning';
+  if (raw === 'day' || raw === 'день' || raw === 'дневной') return 'day';
   return 'evening';
 }
 
@@ -91,6 +92,12 @@ function normalizePatient(raw: Json): PilotPatient {
         ?? raw.today_progress
         ?? raw.completed_today,
     ) ?? 0,
+    today_total:
+      asNumber(raw.today_total ?? (source as Json).today_total)
+      ?? (program ? enabledSlots(program.settings ?? normalizeSettings(null)).length : 0),
+    program_completion: asNumber(
+      raw.program_completion ?? (source as Json).program_completion,
+    ),
     program,
   };
 }

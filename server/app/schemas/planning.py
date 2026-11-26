@@ -8,9 +8,11 @@ import uuid
 from datetime import date, time
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.rehab_program import default_settings, thresholds_for
+from app.rehab_program import SLOTS, default_settings, thresholds_for
+
+RehabSlot = Literal["morning", "day", "evening"]
 
 # Допустимые границы: защита от опечаток в UI, не медицинские ограничения.
 MAX_SETS = 20
@@ -87,8 +89,10 @@ class RehabExerciseSettingsIn(BaseModel):
     )
 
 
-class RehabProgramSettingsIn(BaseModel):
-    duration_days: int = Field(default=120, ge=1, le=365)
+class RehabComplexSettingsIn(BaseModel):
+    """Один комплекс: утренний, дневной или вечерний."""
+
+    enabled: bool = True
     exercises: list[RehabExerciseSettingsIn] = Field(
         default_factory=lambda: [
             RehabExerciseSettingsIn.model_validate(item) for item in default_settings()["exercises"]
@@ -98,9 +102,60 @@ class RehabProgramSettingsIn(BaseModel):
     @field_validator("exercises")
     @classmethod
     def check_exercises(cls, value: list[RehabExerciseSettingsIn]) -> list[RehabExerciseSettingsIn]:
-        expected = [f"ex{index}" for index in range(1, 7)]
-        if sorted(item.exercise_id for item in value) != expected:
+        expected = {f"ex{index}" for index in range(1, 7)}
+        ids = [item.exercise_id for item in value]
+        if len(ids) != len(set(ids)) or not set(ids).issubset(expected):
             raise ValueError("exercises: ожидались ex1..ex6 без повторов")
+        return value
+
+
+class RehabProgramSettingsIn(BaseModel):
+    duration_days: int = Field(default=120, ge=1, le=365)
+    complexes: dict[RehabSlot, RehabComplexSettingsIn] = Field(
+        default_factory=lambda: {
+            key: RehabComplexSettingsIn.model_validate(value)
+            for key, value in default_settings()["complexes"].items()
+        }
+    )
+    exercises: list[RehabExerciseSettingsIn] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def legacy_exercises(cls, data):
+        if isinstance(data, BaseModel):
+            data = data.model_dump()
+        if not isinstance(data, dict) or "complexes" in data:
+            return data
+        exercises = data.get("exercises")
+        if not isinstance(exercises, list):
+            return data
+        defaults = {item["exercise_id"]: item for item in default_settings()["exercises"]}
+        normalized = []
+        for item in exercises:
+            if isinstance(item, BaseModel):
+                item = item.model_dump()
+            if not isinstance(item, dict):
+                normalized.append(item)
+                continue
+            normalized.append({**defaults.get(item.get("exercise_id"), {}), **item})
+        return {
+            **data,
+            "exercises": normalized,
+            "complexes": {slot: {"enabled": True, "exercises": normalized} for slot, _, _ in SLOTS},
+        }
+
+    @field_validator("complexes")
+    @classmethod
+    def check_complexes(cls, value: dict[RehabSlot, RehabComplexSettingsIn]):
+        if set(value) != {"morning", "day", "evening"}:
+            raise ValueError("complexes: нужны morning, day и evening")
+        enabled = [
+            complex_settings for complex_settings in value.values() if complex_settings.enabled
+        ]
+        if not enabled:
+            raise ValueError("complexes: нужно включить хотя бы один комплекс")
+        if any(not complex_settings.exercises for complex_settings in enabled):
+            raise ValueError("complexes: в каждом включённом комплексе должно быть упражнение")
         return value
 
 
@@ -198,7 +253,7 @@ class ProgramDetailOut(BaseModel):
 class PilotSessionOut(BaseModel):
     id: str
     date: date
-    slot: Literal["morning", "evening"]
+    slot: RehabSlot
     status: Literal["COMPLETED", "PENDING"]
     duration_seconds: int | None = None
     systolic: int | None = None

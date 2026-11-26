@@ -33,10 +33,10 @@ sudo chown -R www-data:www-data "$WEB_ROOT"
 
 - `/` → `/patients`; без токена → `/login`;
 - вход `admin / admin`;
-- `/patients` — список и «Прогресс сегодня N/2»;
+- `/patients` — список и «Прогресс сегодня N/1..3»;
 - `/patients/new` — создание;
-- `/patients/:id` — календарь и история;
-- `/patients/:id/program` — дата старта, длительность и настройки 6 упражнений;
+- `/patients/:id` — календарь и история с процентом выполнения;
+- `/patients/:id/program` — карточка программы и настройки комплексов Утро/День/Вечер;
 - `/patients/:id/history`, `/patients/:id/progress`, `/patients/:id/workouts/*`, `/messages` — должны быть недоступны;
 - `/patient/run/*` в live — редирект (камера только в демо).
 

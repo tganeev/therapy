@@ -164,7 +164,8 @@
       "avg_tracked_ratio": 0.995
     },
     "program_completion": 0.8,
-    "today_completed": 1
+    "today_completed": 1,
+    "today_total": 3
   }
 ]
 ```
@@ -178,7 +179,8 @@
 `web/src/lib/aggregates.ts` (демо-режим фронтенда считает теми же функциями).
 `patient.birth_year` может быть `null` — новые пациенты создаются только по
 логину и паролю. `today_completed` — сколько комплексов реабилитации после
-инсульта выполнено сегодня (0..2); для пилотного кабинета см. `docs/pilot-api.md`.
+инсульта выполнено сегодня; `today_total` — сколько запланировано (1..3).
+Для пилотного кабинета см. `docs/pilot-api.md`.
 
 ### `GET /api/v1/doctor/patients/suggest-login`
 

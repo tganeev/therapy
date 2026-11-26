@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { ErrorBox, Loading } from '../components/ui';
 import { useAsync } from '../lib/useAsync';
 import { formatDuration, formatRuDate } from './duration';
-import { DEFAULT_REPS_PER_COMPLEX } from './programSettings';
+import { formatPercent } from '../lib/format';
+import { completionPercent, SLOTS } from './programSettings';
 import { MonthCalendar } from './MonthCalendar';
 import { usePilotApi } from './usePilotApi';
 import type { PilotSession } from './types';
@@ -28,7 +29,9 @@ function todayIso(): string {
 }
 
 function slotLabel(session: PilotSession): string {
-  return session.slot === 'morning' ? '🌅 Утро' : '🌇 Вечер';
+  const slot = SLOTS.find(({ key }) => key === session.slot);
+  const emoji = session.slot === 'morning' ? '🌅' : session.slot === 'day' ? '☀️' : '🌇';
+  return `${emoji} ${slot?.title ?? 'Вечер'}`;
 }
 
 function timeCell(session: PilotSession, today: string): string {
@@ -60,7 +63,9 @@ export function PilotPatientPage() {
       [...(sessionsQuery.data ?? [])].sort((a, b) => {
         const byDate = b.date.localeCompare(a.date);
         if (byDate !== 0) return byDate;
-        return a.slot === 'morning' ? -1 : 1;
+        const order = (slot: PilotSession['slot']) =>
+          SLOTS.findIndex(({ key }) => key === slot);
+        return order(a.slot) - order(b.slot);
       }),
     [sessionsQuery.data],
   );
@@ -83,7 +88,7 @@ export function PilotPatientPage() {
             <h1>{patient.full_name}</h1>
             <p className="page-sub">
               {patient.program
-                ? `Программа: ${patient.program.title}, назначена ${formatRuDate(patient.program.assigned_at)}`
+                ? `Программа: ${patient.program.title}, назначена ${formatRuDate(patient.program.assigned_at)} · Выполнение: ${formatPercent(patient.program_completion)}`
                 : 'Программа ещё не назначена'}
             </p>
           </div>
@@ -97,7 +102,7 @@ export function PilotPatientPage() {
         <div className="pilot-card-head">
           <div>
             <h2>Календарь выполнения</h2>
-            <p className="card-note">У — утренний комплекс, В — вечерний. Наведите на маркер, чтобы увидеть время.</p>
+            <p className="card-note">У — утро, Д — день, В — вечер. Наведите на маркер, чтобы увидеть время.</p>
           </div>
         </div>
         {sessionsQuery.loading ? <Loading /> : <MonthCalendar month={month} sessions={allSessions} onMonthChange={setMonth} />}
@@ -110,7 +115,7 @@ export function PilotPatientPage() {
         {!sessionsQuery.loading && !sessionsQuery.error && historySessions.length === 0 && (
           <div className="empty-state">
             <div className="empty-title">Пациент еще не приступал к выполнению программы</div>
-            <div className="empty-hint">После первого занятия здесь появятся время, давление, пульс и повторения.</div>
+            <div className="empty-hint">После первого занятия здесь появятся время, давление, пульс и процент выполнения.</div>
           </div>
         )}
         {historySessions.length > 0 && (
@@ -123,7 +128,7 @@ export function PilotPatientPage() {
                   <th>Время</th>
                   <th>Давление</th>
                   <th>Пульс</th>
-                  <th>Повторения</th>
+                  <th>Выполнение</th>
                 </tr>
               </thead>
               <tbody>
@@ -140,8 +145,8 @@ export function PilotPatientPage() {
                       <td>{completed && session.systolic && session.diastolic ? `${session.systolic}/${session.diastolic}` : '—'}</td>
                       <td>{completed && session.pulse ? session.pulse : '—'}</td>
                       <td>
-                        {completed && session.reps_done !== null
-                          ? `${session.reps_done} / ${session.reps_plan ?? DEFAULT_REPS_PER_COMPLEX}`
+                        {completed
+                          ? formatPercent(completionPercent(session.reps_done, session.reps_plan))
                           : '—'}
                       </td>
                     </tr>

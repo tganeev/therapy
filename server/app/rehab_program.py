@@ -4,7 +4,13 @@ STROKE_PROGRAM_ID = "stroke-rehabilitation-120"
 STROKE_PROGRAM_TITLE = "Реабилитация после инсульта"
 STROKE_PROGRAM_DESCRIPTION = (
     "120-дневная программа восстановления мелкой моторики рук. "
-    "Каждый день включает утренний и вечерний комплексы из 6 упражнений."
+    "Каждый день включает утренний, дневной и вечерний комплексы упражнений."
+)
+
+SLOTS = (
+    ("morning", "08:00:00", "Утренний"),
+    ("day", "13:00:00", "Дневной"),
+    ("evening", "19:00:00", "Вечерний"),
 )
 
 EXERCISES = (
@@ -98,19 +104,27 @@ def thresholds_for(difficulty: str) -> dict[str, int | float]:
 
 
 def default_settings() -> dict:
+    exercises = [
+        {
+            "exercise_id": exercise_id,
+            "name": name,
+            "sets": 2,
+            "reps": 5,
+            "rest_seconds": 10,
+            "difficulty": "MEDIUM",
+            "use_custom_thresholds": False,
+            "custom_thresholds": thresholds_for("MEDIUM"),
+        }
+        for exercise_id, name in EXERCISES
+    ]
+
+    def complex_exercises() -> list[dict]:
+        return [dict(item, custom_thresholds=dict(item["custom_thresholds"])) for item in exercises]
+
     return {
         "duration_days": 120,
-        "exercises": [
-            {
-                "exercise_id": exercise_id,
-                "name": name,
-                "sets": 2,
-                "reps": 5,
-                "rest_seconds": 10,
-                "difficulty": "MEDIUM",
-                "use_custom_thresholds": False,
-                "custom_thresholds": thresholds_for("MEDIUM"),
-            }
-            for exercise_id, name in EXERCISES
-        ],
+        "exercises": exercises,
+        "complexes": {
+            key: {"enabled": True, "exercises": complex_exercises()} for key, _, _ in SLOTS
+        },
     }

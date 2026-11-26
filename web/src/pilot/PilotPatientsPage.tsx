@@ -15,7 +15,7 @@ export function PilotPatientsPage() {
           <div>
             <h1>Пациенты</h1>
             <p className="page-sub">
-              Реабилитация после инсульта: утренний и вечерний комплексы по 6 упражнений.
+              Реабилитация после инсульта: утренний, дневной и вечерний комплексы упражнений.
             </p>
           </div>
           <Link className="btn btn-primary" to="/patients/new">
@@ -56,9 +56,9 @@ export function PilotPatientsPage() {
                   <td className="cell-secondary">{patient.login}</td>
                   <td>
                     <span
-                      className={`pilot-progress${patient.today_completed === 2 ? ' pilot-progress--done' : ''}`}
+                      className={`pilot-progress${patient.today_total > 0 && patient.today_completed >= patient.today_total ? ' pilot-progress--done' : ''}`}
                     >
-                      {patient.today_completed}/2
+                      {patient.today_completed}/{patient.today_total || 3}
                     </span>
                   </td>
                 </tr>

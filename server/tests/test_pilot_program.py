@@ -6,6 +6,7 @@ from datetime import date, datetime, time
 
 import pytest
 from fastapi import status
+from pydantic import ValidationError
 
 from app.core.security import hash_password
 from app.models.session import Session as SessionModel
@@ -31,15 +32,20 @@ def rehab_patient(db) -> User:
     return user
 
 
-def assign_payload(duration_days: int = 120) -> dict:
+def assign_payload(
+    duration_days: int = 120,
+    enabled: tuple[str, ...] = ("morning", "day", "evening"),
+) -> dict:
     settings = copy.deepcopy(default_settings())
     settings["duration_days"] = duration_days
-    if duration_days == 2:
-        for item in settings["exercises"]:
-            item["sets"] = 3
-            item["reps"] = 4
-            item["difficulty"] = "HARD"
-            item["use_custom_thresholds"] = True
+    for slot, complex_settings in settings["complexes"].items():
+        complex_settings["enabled"] = slot in enabled
+        if duration_days == 2:
+            for item in complex_settings["exercises"]:
+                item["sets"] = 3
+                item["reps"] = 4
+                item["difficulty"] = "HARD"
+                item["use_custom_thresholds"] = True
     return {
         "start_date": "2026-11-26",
         "settings": settings,
@@ -49,7 +55,9 @@ def assign_payload(duration_days: int = 120) -> dict:
 def test_build_assign_payload_accepts_maximum_settings() -> None:
     settings = copy.deepcopy(default_settings())
     settings["duration_days"] = 2
-    for item in settings["exercises"]:
+    settings["complexes"]["day"]["enabled"] = False
+    settings["complexes"]["evening"]["enabled"] = False
+    for item in settings["complexes"]["morning"]["exercises"]:
         item["sets"] = 20
         item["reps"] = 50
         item["rest_seconds"] = 0
@@ -58,8 +66,8 @@ def test_build_assign_payload_accepts_maximum_settings() -> None:
 
     assign = build_assign_payload(payload, 1)
 
-    assert len(assign.planned_sessions) == 4
-    assert sum(len(item.exercises) for item in assign.planned_sessions) == 24
+    assert len(assign.planned_sessions) == 2
+    assert sum(len(item.exercises) for item in assign.planned_sessions) == 12
     assert assign.planned_sessions[0].exercises[0].sets == 20
 
 
@@ -79,9 +87,12 @@ def test_assign_program_creates_daily_complexes(client, db, doctor_headers, reha
     body = program.json()
     assert body["assignment"]["title"] == "Реабилитация после инсульта"
     assert body["assignment"]["period_weeks"] == 1
-    assert len(body["planned_sessions"]) == 4
+    assert len(body["planned_sessions"]) == 6
     assert body["assignment"]["settings"]["duration_days"] == 2
-    assert body["assignment"]["settings"]["exercises"][0]["difficulty"] == "HARD"
+    assert (
+        body["assignment"]["settings"]["complexes"]["morning"]["exercises"][0]["difficulty"]
+        == "HARD"
+    )
 
     sessions = client.get(
         f"/api/v1/doctor/patients/{rehab_patient.id}/sessions",
@@ -90,10 +101,39 @@ def test_assign_program_creates_daily_complexes(client, db, doctor_headers, reha
     )
     assert sessions.status_code == 200
     rows = sessions.json()
-    assert [row["slot"] for row in rows] == ["morning", "evening", "morning", "evening"]
+    assert [row["slot"] for row in rows] == [
+        "morning",
+        "day",
+        "evening",
+        "morning",
+        "day",
+        "evening",
+    ]
     assert all(row["status"] == "PENDING" for row in rows)
     assert all(row["reps_plan"] == 72 for row in rows)
     assert all(row["reps_done"] is None for row in rows)
+
+
+def test_assign_program_can_enable_only_evening(client, db, doctor_headers, rehab_patient) -> None:
+    response = client.post(
+        f"/api/v1/doctor/patients/{rehab_patient.id}/assign-program",
+        headers=doctor_headers,
+        json=assign_payload(duration_days=1, enabled=("evening",)),
+    )
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+
+    sessions = client.get(
+        f"/api/v1/doctor/patients/{rehab_patient.id}/sessions",
+        headers=doctor_headers,
+        params={"from": "2026-11-26", "to": "2026-11-26"},
+    )
+    rows = sessions.json()
+    assert [row["slot"] for row in rows] == ["evening"]
+
+    patients = client.get("/api/v1/doctor/patients", headers=doctor_headers)
+    row = next(item for item in patients.json() if item["patient"]["id"] == str(rehab_patient.id))
+    assert row["today_total"] == 1
+    assert row["today_completed"] == 0
 
 
 def test_pilot_today_completed_counts_completed_complexes(
@@ -143,13 +183,47 @@ def test_pilot_today_completed_counts_completed_complexes(
 
     patients = client.get("/api/v1/doctor/patients", headers=doctor_headers)
     row = next(item for item in patients.json() if item["patient"]["id"] == str(rehab_patient.id))
-    assert row["today_completed"] == 2
+    assert row["today_completed"] == 3
+    assert row["today_total"] == 3
     assert row["patient"]["login"] == "rehabdemo"
+
+
+def test_pilot_settings_accept_legacy_exercises() -> None:
+    payload = PilotAssignProgramIn.model_validate(
+        {
+            "start_date": date(2026, 1, 1),
+            "settings": {
+                "duration_days": 10,
+                "exercises": [{"exercise_id": "ex6", "sets": 3, "reps": 4}],
+            },
+        }
+    )
+    assert set(payload.settings.complexes) == {"morning", "day", "evening"}
+    assert all(item.enabled for item in payload.settings.complexes.values())
+    assert all(len(item.exercises) == 1 for item in payload.settings.complexes.values())
+
+
+def test_pilot_settings_require_enabled_complex() -> None:
+    settings = copy.deepcopy(default_settings())
+    for complex_settings in settings["complexes"].values():
+        complex_settings["enabled"] = False
+    with pytest.raises(ValidationError):
+        PilotAssignProgramIn(start_date=date(2026, 1, 1), settings=settings)
 
 
 def test_assign_program_rejects_wrong_exercises(client, doctor_headers, rehab_patient) -> None:
     payload = assign_payload(duration_days=1)
-    payload["settings"]["exercises"][0]["exercise_id"] = "ex7"
+    payload["settings"]["complexes"]["morning"]["exercises"][0]["exercise_id"] = "ex7"
+    response = client.post(
+        f"/api/v1/doctor/patients/{rehab_patient.id}/assign-program",
+        headers=doctor_headers,
+        json=payload,
+    )
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+
+
+def test_assign_program_requires_one_enabled_complex(client, doctor_headers, rehab_patient) -> None:
+    payload = assign_payload(duration_days=1, enabled=())
     response = client.post(
         f"/api/v1/doctor/patients/{rehab_patient.id}/assign-program",
         headers=doctor_headers,

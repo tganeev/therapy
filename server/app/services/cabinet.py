@@ -214,4 +214,7 @@ def patient_overview(
             if assignment is not None
             else 0
         ),
+        today_total=(
+            rehab_service.enabled_complex_count(assignment) if assignment is not None else 0
+        ),
     )

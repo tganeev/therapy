@@ -24,6 +24,8 @@ describe('live pilot api', () => {
           full_name: 'Иванова Анна',
           login: 'kindanna',
           today_completed: 1,
+          today_total: 3,
+          program_completion: 0.5,
           program: { title: PROGRAM_TITLE, assigned_at: '2026-11-12' },
         },
       ]);
@@ -31,7 +33,12 @@ describe('live pilot api', () => {
     const api = createLivePilotApi('token');
     const rows = await api.patients();
     expect(calls[0]).toContain('/api/v1/doctor/patients');
-    expect(rows[0]).toMatchObject({ id: 'p1', today_completed: 1 });
+    expect(rows[0]).toMatchObject({
+      id: 'p1',
+      today_completed: 1,
+      today_total: 3,
+      program_completion: 0.5,
+    });
   });
 
   it('находит пациента в списке, не требуя detail endpoint', async () => {
@@ -58,7 +65,7 @@ describe('live pilot api', () => {
           {
             id: 's1',
             date: '2026-11-12',
-            slot: 'Утро',
+            slot: 'День',
             status: 'completed',
             duration_seconds: 750,
             blood_pressure: '120/80',
@@ -73,7 +80,7 @@ describe('live pilot api', () => {
     const api = createLivePilotApi('token');
     const sessions = await api.sessions('p1', '2026-11-01', '2026-11-30');
     expect(sessions[0]).toMatchObject({
-      slot: 'morning',
+      slot: 'day',
       status: 'COMPLETED',
       duration_seconds: 750,
       systolic: 120,
