@@ -54,7 +54,7 @@ async function request<T>(
   } catch {
     throw new ApiError(0, 'Сервер недоступен. Проверьте соединение.');
   }
-  if (response.status === 401) {
+  if (response.status === 401 && token) {
     onUnauthorized();
     throw new ApiError(401, 'Сессия истекла. Войдите снова.');
   }

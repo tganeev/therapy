@@ -19,7 +19,8 @@ docker compose up --build
 
 - API: `http://localhost:8000`, Swagger: `http://localhost:8000/docs`
 - Health: `http://localhost:8000/health`
-- Миграции применяются автоматически при старте контейнера (`alembic upgrade head`)
+- Миграции применяются автоматически при старте контейнера (`alembic upgrade head`),
+  сразу после них создаются аккаунты `admin` и `user` (`seed_demo.py`)
 
 ## Локальная разработка (API вне Docker)
 
@@ -55,6 +56,9 @@ docker compose up -d db
 # из server/, БД с применёнными миграциями
 ./venv/bin/python scripts/seed_demo.py
 ```
+
+В Docker сид выполняется автоматически в `docker-entrypoint.sh` после миграций;
+ручной запуск нужен только при локальной разработке.
 
 Скрипт создаёт аккаунты: врач `admin` / `admin` (роль `doctor`, имя
 «Администратор») и пациент `user` / `user` (роль `patient`). Повторный запуск

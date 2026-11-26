@@ -3,7 +3,7 @@
 # Поднять:   docker compose up --build -d
 # Остановить: docker compose down
 # БД без API: docker compose up -d db
-# Демо-данные: docker compose run --rm seed
+# Повторный сид: docker compose run --rm seed (обычно не нужен — API сидит сам)
 #
 # Единственная публичная точка — сервис web (порт ${WEB_PORT:-8080}): nginx
 # отдаёт SPA и проксирует /api, /health, /docs на api:8000. Фронт собирается
@@ -72,8 +72,8 @@ services:
       api:
         condition: service_healthy
 
-  # Разовый сид демо-данных (врач demo@lfk.local / demo123): запускается
-  # явно — docker compose run --rm seed
+  # Повторный сид аккаунтов (admin/admin, user/user): запускается явно,
+  # при обычном старте API сид выполняется в docker-entrypoint.sh
   seed:
     build: *api-build
     profiles: ["seed"]
