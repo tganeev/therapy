@@ -3,7 +3,7 @@
 import uuid
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 
 class LoginRequest(BaseModel):
@@ -11,6 +11,14 @@ class LoginRequest(BaseModel):
 
     login: str
     password: str
+
+    @model_validator(mode="before")
+    @classmethod
+    def _accept_legacy_email(cls, data: object) -> object:
+        """Временно принимаем `email` от кэшированных старых сборок SPA."""
+        if isinstance(data, dict) and "login" not in data and "email" in data:
+            return {**data, "login": data["email"]}
+        return data
 
 
 class TokenResponse(BaseModel):

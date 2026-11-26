@@ -35,6 +35,17 @@ def test_login_login_ignores_case_and_spaces(client, doctor_credentials) -> None
     assert client.post("/api/v1/auth/login", json=payload).status_code == 200
 
 
+def test_login_accepts_legacy_email_field(client, doctor_credentials) -> None:
+    """Старые кэшированные сборки SPA ещё шлют `email` — вход должен работать."""
+    payload = {
+        "email": doctor_credentials["login"],
+        "password": doctor_credentials["password"],
+    }
+    response = client.post("/api/v1/auth/login", json=payload)
+    assert response.status_code == 200
+    assert response.json()["role"] == "doctor"
+
+
 def test_login_wrong_password(client, doctor_credentials) -> None:
     payload = doctor_credentials | {"password": "definitely-wrong"}
     response = client.post("/api/v1/auth/login", json=payload)

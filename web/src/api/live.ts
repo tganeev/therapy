@@ -25,8 +25,10 @@ import type {
 import { ApiError } from './types';
 import { buildWorkouts, planFromProgram } from '../lib/workouts';
 
-export const API_BASE: string | undefined = import.meta.env
-  .VITE_API_BASE as string | undefined;
+const RAW_API_BASE = import.meta.env.VITE_API_BASE as string | undefined;
+
+export const API_BASE: string | undefined =
+  RAW_API_BASE === 'same-origin' ? '/same-origin' : RAW_API_BASE;
 
 type UnauthorizedHandler = () => void;
 let onUnauthorized: UnauthorizedHandler = () => {};

@@ -1,4 +1,3 @@
-root@vm2265202:/opt/therapy/web# ls
 Dockerfile  forms  index.html  nginx.conf  package.json  package-lock.json  public  README.md  scripts  src  tsconfig.json  vite.config.ts
 root@vm2265202:/opt/therapy/web# cat Dockerfile 
 # Образ веб-кабинета (Vite + React). Сборка из корня репозитория
