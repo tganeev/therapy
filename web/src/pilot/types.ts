@@ -3,6 +3,7 @@
 export type Slot = 'morning' | 'day' | 'evening';
 export type SessionStatus = 'COMPLETED' | 'PENDING';
 export type RehabDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
+export type ProgramStatus = 'Назначена' | 'Установлена' | 'В процессе' | 'Выполнена';
 
 export interface RehabThresholds {
   gesture_stable_ms: number;
@@ -77,6 +78,11 @@ export interface PilotPatient {
   /** Доля выполненных занятий от начала программы. */
   program_completion: number | null;
   program: PilotProgram | null;
+  program_status: ProgramStatus | null;
+  /** Серия дней с выполненным комплексом. */
+  strike: number;
+  /** Число пропущенных дней. */
+  miss: number;
 }
 
 export interface PilotCreatedPatient {
@@ -109,4 +115,5 @@ export interface PilotApi {
   createPatient(input: PilotCreateInput): Promise<PilotCreatedPatient>;
   assignProgram(patientId: string, input: PilotAssignInput): Promise<void>;
   sessions(patientId: string, from: string, to: string): Promise<PilotSession[]>;
+  resetPassword(patientId: string): Promise<PilotCreatedPatient>;
 }

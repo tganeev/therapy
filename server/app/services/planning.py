@@ -9,7 +9,7 @@
 
 import secrets
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy.orm import Session as DbSession
 
@@ -106,6 +106,27 @@ def active_assignment(db: DbSession, patient_id: uuid.UUID) -> ProgramAssignment
         .order_by(ProgramAssignment.starts_on.desc())
         .first()
     )
+
+
+def mark_installed(
+    db: DbSession,
+    patient_id: uuid.UUID,
+    assignment_id: uuid.UUID | None = None,
+) -> ProgramAssignment | None:
+    """Отмечает установку активного назначения на устройстве пациента."""
+    query = db.query(ProgramAssignment).filter(
+        ProgramAssignment.patient_id == patient_id,
+        ProgramAssignment.ended_at.is_(None),
+    )
+    if assignment_id is not None:
+        query = query.filter(ProgramAssignment.id == assignment_id)
+    assignment = query.order_by(ProgramAssignment.starts_on.desc()).first()
+    if assignment is None:
+        return None
+    assignment.installed_at = datetime.now()
+    db.commit()
+    db.refresh(assignment)
+    return assignment
 
 
 def assignment_history(db: DbSession, patient_id: uuid.UUID) -> list[ProgramAssignment]:
@@ -318,6 +339,7 @@ def _assignment_out(row: ProgramAssignment) -> ProgramAssignmentOut:
         starts_on=row.starts_on,
         ended_at=row.ended_at,
         created_at=row.created_at.date() if row.created_at else None,
+        installed_at=row.installed_at,
         settings=row.settings,
     )
 

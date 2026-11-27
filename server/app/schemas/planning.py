@@ -5,7 +5,7 @@
 """
 
 import uuid
-from datetime import date, time
+from datetime import date, datetime, time
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -238,6 +238,7 @@ class ProgramAssignmentOut(BaseModel):
     starts_on: date
     ended_at: date | None
     created_at: date | None = None
+    installed_at: datetime | None = None
     settings: RehabProgramSettingsIn | None = None
 
 

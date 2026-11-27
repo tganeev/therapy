@@ -27,6 +27,39 @@ data class ProgramDetailDto(
     @SerializedName("planned_sessions") val plannedSessions: List<PlannedSessionDto> = emptyList(),
 )
 
+data class SessionSummaryUpload(
+    @SerializedName("exercise_id") val exerciseId: String,
+    @SerializedName("total_reps") val totalReps: Int,
+    @SerializedName("correct_reps") val correctReps: Int,
+    @SerializedName("correct_ratio") val correctRatio: Double,
+    val rom: Map<String, List<Double>> = emptyMap(),
+    @SerializedName("technique_counts") val techniqueCounts: Map<String, Int> = emptyMap(),
+    @SerializedName("tracking_lost_count") val trackingLostCount: Int = 0,
+    @SerializedName("tracked_ratio") val trackedRatio: Double = 1.0,
+    @SerializedName("duration_ms") val durationMs: Long,
+    @SerializedName("summary_state") val summaryState: String = "completed",
+    val slot: String,
+)
+
+data class SessionUpload(
+    val id: String,
+    @SerializedName("exercise_id") val exerciseId: String,
+    @SerializedName("started_at") val startedAt: String,
+    val device: String = "android",
+    val summary: SessionSummaryUpload,
+    val reps: List<Any> = emptyList(),
+    @SerializedName("technique_events") val techniqueEvents: List<Any> = emptyList(),
+)
+
+data class ProgramInstallDto(
+    @SerializedName("assignment_id") val assignmentId: String,
+    @SerializedName("installed_at") val installedAt: String,
+)
+
+data class ProgramInstallInput(
+    @SerializedName("assignment_id") val assignmentId: String? = null,
+)
+
 data class ProgramAssignmentDto(
     val id: String = "",
     val title: String = "",

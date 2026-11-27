@@ -179,6 +179,27 @@ def create_patient(payload: PatientCreateIn, db: DbSession = Depends(get_db)) ->
     )
 
 
+@router.post(
+    "/patients/{patient_id}/reset-password",
+    response_model=PatientCreatedOut,
+)
+def reset_patient_password(
+    patient_id: str,
+    db: DbSession = Depends(get_db),
+) -> PatientCreatedOut:
+    """Генерирует новый пароль пациента и возвращает его один раз."""
+    patient = _patient_or_404(db, patient_id)
+    password = planning_service.generate_password()
+    patient.password_hash = hash_password(password)
+    db.commit()
+    db.refresh(patient)
+    return PatientCreatedOut(
+        id=patient.id,
+        login=patient.login,
+        initial_password=password,
+    )
+
+
 @router.get("/patients/{patient_id}/program", response_model=ProgramDetailOut)
 def get_program(patient_id: str, db: DbSession = Depends(get_db)) -> ProgramDetailOut:
     """Текущее назначение с шаблонами, планом и историей; 404 — нет назначения."""

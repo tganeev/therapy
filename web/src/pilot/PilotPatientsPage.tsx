@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { EmptyState, ErrorBox, Loading } from '../components/ui';
+import { formatPercent } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
 import { usePilotApi } from './usePilotApi';
 
@@ -33,8 +34,11 @@ export function PilotPatientsPage() {
             <thead>
               <tr>
                 <th>Пациент</th>
-                <th>Логин</th>
-                <th>Прогресс сегодня</th>
+                <th>Назначенная программа</th>
+                <th>Статус</th>
+                <th>Strike</th>
+                <th>Пропуск</th>
+                <th>Процент выполнения</th>
               </tr>
             </thead>
             <tbody>
@@ -53,14 +57,13 @@ export function PilotPatientsPage() {
                   <td>
                     <span className="cell-primary">{patient.full_name}</span>
                   </td>
-                  <td className="cell-secondary">{patient.login}</td>
+                  <td className="cell-secondary">{patient.program?.title ?? '—'}</td>
                   <td>
-                    <span
-                      className={`pilot-progress${patient.today_total > 0 && patient.today_completed >= patient.today_total ? ' pilot-progress--done' : ''}`}
-                    >
-                      {patient.today_completed}/{patient.today_total || 3}
-                    </span>
+                    <span className="pilot-status">{patient.program_status ?? '—'}</span>
                   </td>
+                  <td className="cell-secondary">{patient.strike}</td>
+                  <td className="cell-secondary">{patient.miss}</td>
+                  <td>{formatPercent(patient.program_completion)}</td>
                 </tr>
               ))}
             </tbody>

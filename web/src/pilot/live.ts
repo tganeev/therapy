@@ -12,6 +12,7 @@ import type {
   PilotLoginSuggestion,
   PilotPatient,
   PilotSession,
+  ProgramStatus,
   SessionStatus,
   Slot,
 } from './types';
@@ -70,6 +71,14 @@ function normalizeStatus(value: unknown): SessionStatus {
   return asString(value).toUpperCase() === 'COMPLETED' ? 'COMPLETED' : 'PENDING';
 }
 
+function normalizeProgramStatus(value: unknown): ProgramStatus | null {
+  const raw = asString(value);
+  if (raw === 'Назначена' || raw === 'Установлена' || raw === 'В процессе' || raw === 'Выполнена') {
+    return raw;
+  }
+  return null;
+}
+
 function normalizePatient(raw: Json): PilotPatient {
   const source = raw.patient && typeof raw.patient === 'object'
     ? (raw.patient as Json)
@@ -99,6 +108,9 @@ function normalizePatient(raw: Json): PilotPatient {
       raw.program_completion ?? (source as Json).program_completion,
     ),
     program,
+    program_status: normalizeProgramStatus(raw.program_status ?? (source as Json).program_status),
+    strike: asNumber(raw.strike ?? (source as Json).strike) ?? 0,
+    miss: asNumber(raw.miss ?? (source as Json).miss) ?? 0,
   };
 }
 
@@ -175,6 +187,19 @@ export function createLivePilotApi(token: string): PilotApi {
         method: 'POST',
         body: JSON.stringify(input),
       });
+    },
+
+    async resetPassword(patientId): Promise<PilotCreatedPatient> {
+      const data = await request<Json>(
+        `/doctor/patients/${patientId}/reset-password`,
+        token,
+        { method: 'POST' },
+      );
+      return {
+        id: asString(data.id),
+        login: asString(data.login),
+        initial_password: asString(data.initial_password),
+      };
     },
 
     async sessions(patientId, from, to) {

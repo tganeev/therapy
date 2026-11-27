@@ -5,27 +5,26 @@ import { useAsync } from '../lib/useAsync';
 import { formatDuration, formatRuDate } from './duration';
 import { formatPercent } from '../lib/format';
 import { completionPercent, SLOTS } from './programSettings';
-import { MonthCalendar } from './MonthCalendar';
+import { PilotHistoryChart } from './PilotHistoryChart';
+import type { ChartMetric } from './chartData';
 import { usePilotApi } from './usePilotApi';
 import type { PilotSession } from './types';
 
-function monthRange(month: Date): { from: string; to: string } {
-  const from = new Date(month.getFullYear(), month.getMonth(), 1);
-  const to = new Date(month.getFullYear(), month.getMonth() + 1, 0);
-  const iso = (date: Date) => {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  };
-  return { from: iso(from), to: iso(to) };
+function isoDay(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 function todayIso(): string {
+  return isoDay(new Date());
+}
+
+function daysBeforeIso(days: number): string {
   const date = new Date();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${m}-${d}`;
+  date.setDate(date.getDate() - days);
+  return isoDay(date);
 }
 
 function slotLabel(session: PilotSession): string {
@@ -42,21 +41,16 @@ function timeCell(session: PilotSession, today: string): string {
 export function PilotPatientPage() {
   const { id = '' } = useParams();
   const api = usePilotApi();
-  const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
-  const range = monthRange(month);
-  const currentMonth = monthRange(new Date());
+  const [metric, setMetric] = useState<ChartMetric>('time');
+  const [newPassword, setNewPassword] = useState<string | null>(null);
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [isResetting, setIsResetting] = useState(false);
   const today = todayIso();
 
   const patientQuery = useAsync(() => api.patient(id), [api, id]);
-  // История — от старта программы, а не только текущий месяц. Календарь
-  // сам выбирает нужный месяц из полученного диапазона.
   const programStart = patientQuery.data?.program?.assigned_at;
-  const from = programStart && programStart < range.from ? programStart : range.from;
-  const to = range.to > currentMonth.to ? range.to : currentMonth.to;
-  const sessionsQuery = useAsync(
-    () => api.sessions(id, from, to),
-    [api, id, from, to],
-  );
+  const from = programStart && programStart < today ? programStart : daysBeforeIso(30);
+  const sessionsQuery = useAsync(() => api.sessions(id, from, today), [api, id, from, today]);
 
   const allSessions = useMemo(
     () =>
@@ -74,6 +68,20 @@ export function PilotPatientPage() {
     [allSessions, today],
   );
 
+  async function handleResetPassword() {
+    setIsResetting(true);
+    setResetError(null);
+    setNewPassword(null);
+    try {
+      const result = await api.resetPassword(id);
+      setNewPassword(result.initial_password);
+    } catch (error) {
+      setResetError(error instanceof Error ? error.message : 'Не удалось сбросить пароль');
+    } finally {
+      setIsResetting(false);
+    }
+  }
+
   if (patientQuery.loading) return <Loading />;
   if (patientQuery.error) return <ErrorBox message={patientQuery.error} />;
   if (!patientQuery.data) return <ErrorBox message="Пациент не найден" />;
@@ -88,24 +96,52 @@ export function PilotPatientPage() {
             <h1>{patient.full_name}</h1>
             <p className="page-sub">
               {patient.program
-                ? `Программа: ${patient.program.title}, назначена ${formatRuDate(patient.program.assigned_at)} · Выполнение: ${formatPercent(patient.program_completion)}`
+                ? `Программа: ${patient.program.title}, назначена ${formatRuDate(patient.program.assigned_at)} · Статус: ${patient.program_status ?? '—'} · Выполнение: ${formatPercent(patient.program_completion)}`
                 : 'Программа ещё не назначена'}
             </p>
           </div>
-          <Link className="btn btn-primary" to={`/patients/${patient.id}/program`}>
-            {patient.program ? 'Переназначить программу' : 'Назначить программу'}
-          </Link>
+          <div className="pilot-card-actions">
+            <button
+              className="btn"
+              type="button"
+              onClick={handleResetPassword}
+              disabled={isResetting}
+            >
+              {isResetting ? 'Сброс…' : 'Сбросить пароль'}
+            </button>
+            <Link className="btn btn-primary" to={`/patients/${patient.id}/program`}>
+              {patient.program ? 'Переназначить программу' : 'Назначить программу'}
+            </Link>
+          </div>
         </div>
       </div>
+
+      {resetError && <ErrorBox message={resetError} />}
+      {newPassword && (
+        <div className="pilot-reset-result" role="status">
+          <span>Новый пароль: <strong>{newPassword}</strong></span>
+          <button className="btn" type="button" onClick={() => setNewPassword(null)}>
+            Скрыть
+          </button>
+        </div>
+      )}
 
       <div className="card">
         <div className="pilot-card-head">
           <div>
-            <h2>Календарь выполнения</h2>
-            <p className="card-note">У — утро, Д — день, В — вечер. Наведите на маркер, чтобы увидеть время.</p>
+            <h2>График выполнения</h2>
+            <p className="card-note">Время комплексов или давление и пульс по датам.</p>
           </div>
         </div>
-        {sessionsQuery.loading ? <Loading /> : <MonthCalendar month={month} sessions={allSessions} onMonthChange={setMonth} />}
+        {sessionsQuery.loading ? (
+          <Loading />
+        ) : (
+          <PilotHistoryChart
+            sessions={allSessions}
+            metric={metric}
+            onMetricChange={setMetric}
+          />
+        )}
       </div>
 
       <div className="card" style={{ marginTop: 16 }}>

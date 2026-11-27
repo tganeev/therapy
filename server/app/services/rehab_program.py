@@ -7,10 +7,11 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session as DbSession
 
-from app.models.planning import PlannedSession
+from app.models.planning import PlannedSession, ProgramAssignment
 from app.models.session import Session as SessionModel
 from app.models.user import User
 from app.rehab_program import SLOTS, STROKE_PROGRAM_TITLE, default_settings
+from app.schemas.patient import ProgramStatus
 from app.schemas.planning import (
     PilotAssignProgramIn,
     PilotSessionOut,
@@ -113,21 +114,42 @@ def _slot(row: PlannedSession) -> str:
     return "evening"
 
 
+_FACT_SLOTS = {"morning", "day", "evening"}
+
+
 def _facts_by_day_exercise(
     sessions: list[SessionModel],
-) -> dict[tuple[date, str], list[SessionModel]]:
-    result: dict[tuple[date, str], list[SessionModel]] = defaultdict(list)
+) -> dict[tuple[date, str | None, str], list[SessionModel]]:
+    result: dict[tuple[date, str | None, str], list[SessionModel]] = defaultdict(list)
     for session in sessions:
-        result[(session.started_at.date(), session.exercise_id)].append(session)
+        slot = (session.summary or {}).get("slot")
+        if slot not in _FACT_SLOTS:
+            slot = None
+        result[(session.started_at.date(), slot, session.exercise_id)].append(session)
     return result
+
+
+def _matched_facts(
+    row: PlannedSession,
+    facts: dict[tuple[date, str | None, str], list[SessionModel]],
+) -> list[list[SessionModel]]:
+    slot = _slot(row)
+    matched = []
+    for item in row.exercises:
+        group = facts.get((row.date, slot, item.exercise_id))
+        if not group:
+            # Legacy-сессии до появления `summary.slot` подходят любому комплексу.
+            group = facts.get((row.date, None, item.exercise_id), [])
+        matched.append(group)
+    return matched
 
 
 def _session_out(
     row: PlannedSession,
-    facts: dict[tuple[date, str], list[SessionModel]],
+    facts: dict[tuple[date, str | None, str], list[SessionModel]],
 ) -> PilotSessionOut:
-    matched = [facts.get((row.date, item.exercise_id), []) for item in row.exercises]
-    completed = all(matched)
+    matched = _matched_facts(row, facts)
+    completed = bool(matched) and all(matched)
     sessions = [session for group in matched for session in group]
     duration_ms = sum(session.summary.get("duration_ms", 0) for session in sessions)
     return PilotSessionOut(
@@ -167,22 +189,100 @@ def pilot_sessions(
     return [_session_out(row, facts) for row in planned]
 
 
-def enabled_complex_count(assignment) -> int:
+def enabled_complex_count(assignment: ProgramAssignment) -> int:
     settings = RehabProgramSettingsIn.model_validate(assignment.settings or default_settings())
     return sum(1 for item in settings.complexes.values() if item.enabled)
 
 
+def program_end_date(
+    assignment: ProgramAssignment,
+    today: date | None = None,
+) -> date:
+    """Последний день программы (или сегодня, если программа ещё идёт)."""
+    settings = RehabProgramSettingsIn.model_validate(assignment.settings or default_settings())
+    end = assignment.starts_on + timedelta(days=max(1, settings.duration_days) - 1)
+    if today is not None and end > today:
+        return today
+    return end
+
+
+def completed_complexes_by_day(
+    assignment: ProgramAssignment,
+    sessions: list[SessionModel],
+    to_date: date | None = None,
+) -> dict[date, set[str]]:
+    """Дни, в которые закрыт хотя бы один комплекс, и их комплексы."""
+    facts = _facts_by_day_exercise(sessions)
+    result: dict[date, set[str]] = defaultdict(set)
+    for row in assignment.planned_sessions:
+        if to_date is not None and row.date > to_date:
+            continue
+        matched = _matched_facts(row, facts)
+        if matched and all(matched):
+            result[row.date].add(_slot(row))
+    return result
+
+
 def completed_complexes_today(
-    assignment,
+    assignment: ProgramAssignment,
     sessions: list[SessionModel],
     today: date | None = None,
 ) -> int:
     today = today or date.today()
-    facts = _facts_by_day_exercise(sessions)
-    done_slots = set()
-    for row in assignment.planned_sessions:
-        if row.date != today:
-            continue
-        if all(facts.get((row.date, item.exercise_id)) for item in row.exercises):
-            done_slots.add(_slot(row))
+    done_slots = completed_complexes_by_day(assignment, sessions, today).get(today, set())
     return min(len(done_slots), enabled_complex_count(assignment))
+
+
+def streak_stats(
+    assignment: ProgramAssignment,
+    sessions: list[SessionModel],
+    today: date | None = None,
+) -> tuple[int, int]:
+    """`(strike, miss)`: серия дней с выполнением и число пропущенных дней.
+
+    Текущий день ещё не считается пропуском: `miss` увеличивается на
+    следующий день. Выполнение комплекса сегодня обнуляет `miss` и увеличивает
+    `strike` на 1.
+    """
+    today = today or date.today()
+    end = program_end_date(assignment, today)
+    if end < assignment.starts_on:
+        return 0, 0
+    done_by_day = completed_complexes_by_day(assignment, sessions, end)
+
+    strike = 0
+    miss = 0
+    day = assignment.starts_on
+    while day < end:
+        if done_by_day.get(day):
+            strike += 1
+            miss = 0
+        else:
+            strike = 0
+            miss += 1
+        day += timedelta(days=1)
+
+    if done_by_day.get(end):
+        strike += 1
+        miss = 0
+    return strike, miss
+
+
+def program_status(
+    assignment: ProgramAssignment | None,
+    sessions: list[SessionModel],
+    today: date | None = None,
+) -> ProgramStatus | None:
+    """Статус программы в списке пациентов."""
+    if assignment is None:
+        return None
+    today = today or date.today()
+    settings = RehabProgramSettingsIn.model_validate(assignment.settings or default_settings())
+    last_day = assignment.starts_on + timedelta(days=max(1, settings.duration_days) - 1)
+    if today > last_day:
+        return "Выполнена"
+    if completed_complexes_by_day(assignment, sessions, today):
+        return "В процессе"
+    if assignment.installed_at is not None:
+        return "Установлена"
+    return "Назначена"

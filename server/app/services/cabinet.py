@@ -46,6 +46,7 @@ def program_from_assignment(assignment: ProgramAssignment) -> TrainingProgramOut
         title=assignment.title,
         assigned_at=assignment.starts_on,
         period_weeks=assignment.period_weeks,
+        installed_at=assignment.installed_at,
         exercises=[
             ProgramExerciseOut(
                 exercise_id=exercise_id,
@@ -204,6 +205,11 @@ def patient_overview(
             completion = 0.0
     else:
         completion = program_completion(patient, ordered, today)
+    strike, miss = (
+        rehab_service.streak_stats(assignment, ordered, today)
+        if assignment is not None
+        else (0, 0)
+    )
     return PatientOverviewOut(
         patient=patient_out(patient, assignment),
         last_session=SessionOut.model_validate(ordered[0]) if ordered else None,
@@ -217,4 +223,7 @@ def patient_overview(
         today_total=(
             rehab_service.enabled_complex_count(assignment) if assignment is not None else 0
         ),
+        program_status=rehab_service.program_status(assignment, ordered, today),
+        strike=strike,
+        miss=miss,
     )

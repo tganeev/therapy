@@ -30,11 +30,15 @@ import com.healassist.app.camera.GestureAnalyzer
 import com.healassist.app.camera.HandGesture
 import com.healassist.app.camera.HandLandmarkerHelper
 import com.healassist.app.camera.OverlayView
+import com.healassist.app.data.ApiClient
+import com.healassist.app.data.AuthSessionStore
 import com.healassist.app.data.ComplexType
 import com.healassist.app.data.ExerciseModel
 import com.healassist.app.data.ExerciseType
 import com.healassist.app.data.ExerciseThresholds
 import com.healassist.app.data.PoseCounterDatabase
+import com.healassist.app.data.SessionSummaryUpload
+import com.healassist.app.data.SessionUpload
 import com.healassist.app.data.ProgramSettings
 import com.healassist.app.data.ProgramSettingsStore
 import com.healassist.app.data.ScheduledStatus
@@ -44,7 +48,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.Locale
+import java.util.UUID
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.math.abs
@@ -121,6 +128,7 @@ class SessionActivity : AppCompatActivity() {
     private var currentSet = 1
     private var repsInSet = 0
     private var lastTimestampMs = 0L
+    private var exerciseStartedAtMs = SystemClock.elapsedRealtime()
     private var isDestroyed = false
     private var isProcessingTransition = false
     private var isResting = false
@@ -240,6 +248,7 @@ class SessionActivity : AppCompatActivity() {
         currentExerciseId = newExerciseId
         currentSet = 1
         repsInSet = 0
+        exerciseStartedAtMs = SystemClock.elapsedRealtime()
         resetSequenceState()
         resetGestureState()
         isResting = false
@@ -852,6 +861,38 @@ class SessionActivity : AppCompatActivity() {
         overlay.setCalibrationTint(WALL_TINT_NONE)
         AppLogger.log("FINISH", "Exercise completed: $currentExerciseId")
 
+        val durationMs = (SystemClock.elapsedRealtime() - exerciseStartedAtMs).coerceAtLeast(0)
+        val authSession = AuthSessionStore(this).current()
+        val upload = if (authSession != null) {
+            val today = LocalDate.now().toString()
+            val slot = when (currentComplexType) {
+                ComplexType.MORNING -> "morning"
+                ComplexType.DAY -> "day"
+                ComplexType.EVENING -> "evening"
+                else -> "morning"
+            }
+            val exercise = currentExercise
+            val totalReps = exercise.targetSets * exercise.repsPerSet
+            val sessionId = UUID.nameUUIDFromBytes(
+                "${authSession.patientId}|$today|$slot|${exercise.id}".toByteArray()
+            ).toString()
+            SessionUpload(
+                id = sessionId,
+                exerciseId = exercise.id,
+                startedAt = LocalDateTime.now().toString(),
+                summary = SessionSummaryUpload(
+                    exerciseId = exercise.id,
+                    totalReps = totalReps,
+                    correctReps = totalReps,
+                    correctRatio = 1.0,
+                    durationMs = durationMs,
+                    slot = slot,
+                ),
+            )
+        } else {
+            null
+        }
+
         lifecycleScope.launch {
             withContext(Dispatchers.IO) {
                 try {
@@ -878,6 +919,20 @@ class SessionActivity : AppCompatActivity() {
                 }
             }
 
+            if (upload != null && authSession != null) {
+                withContext(Dispatchers.IO) {
+                    try {
+                        ApiClient.saveSession(authSession.token, upload)
+                        AppLogger.log(
+                            "API",
+                            "Session saved: ${upload.exerciseId}, duration=${upload.summary.durationMs}ms, slot=${upload.summary.slot}"
+                        )
+                    } catch (e: Exception) {
+                        AppLogger.log("API", "Session save failed: ${e.message}")
+                    }
+                }
+            }
+
             TtsManager.speak("Упражнение ${currentExercise.name} выполнено.")
             updateCircles(completedId = currentExerciseId)
             delay(2500L)
@@ -887,6 +942,7 @@ class SessionActivity : AppCompatActivity() {
                 currentExerciseId = pendingIds.first()
                 currentSet = 1
                 repsInSet = 0
+                exerciseStartedAtMs = SystemClock.elapsedRealtime()
                 resetSequenceState()
                 resetGestureState()
                 AppLogger.log("SESSION", "Next exercise: $currentExerciseId, pending=$pendingIds")

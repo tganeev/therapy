@@ -4,6 +4,9 @@
 строка списка пациентов) с пациентским bootstrap-ответом.
 """
 
+import uuid
+from datetime import datetime
+
 from pydantic import BaseModel
 
 from app.schemas.patient import PatientOut
@@ -17,3 +20,16 @@ class PatientCabinetOverview(BaseModel):
     patient: PatientOut
     program: ProgramDetailOut | None
     sessions: list[SessionOut]
+
+
+class ProgramInstallIn(BaseModel):
+    """Отметка об установке назначенной программы на устройстве."""
+
+    assignment_id: uuid.UUID | None = None
+
+
+class ProgramInstallOut(BaseModel):
+    """Подтверждение отметки установки."""
+
+    assignment_id: uuid.UUID
+    installed_at: datetime

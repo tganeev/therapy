@@ -127,8 +127,12 @@ fun ProgramsScreen(
         ).show()
     }
 
-    fun install(template: RehabProgramTemplate, programSettings: ProgramSettings) {
-        vm.install(template, programSettings, selectedDate) { success ->
+    fun install(
+        template: RehabProgramTemplate,
+        programSettings: ProgramSettings,
+        assignmentId: String? = null,
+    ) {
+        vm.install(template, programSettings, selectedDate, assignmentId) { success ->
             Toast.makeText(
                 context,
                 if (success) {
@@ -255,7 +259,7 @@ fun ProgramsScreen(
                 if (installed?.id == template.id) {
                     pendingTemplate = template
                 } else {
-                    install(template, visibleSettings)
+                    install(template, visibleSettings, if (selectedTab == 1) assigned?.template?.id else null)
                 }
             },
             onDismiss = { selectedTemplate = null },
@@ -275,7 +279,7 @@ fun ProgramsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     pendingTemplate = null
-                    install(template, visibleSettings)
+                    install(template, visibleSettings, if (selectedTab == 1) assigned?.template?.id else null)
                 }) { Text("Переустановить") }
             },
             dismissButton = {

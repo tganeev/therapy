@@ -2,7 +2,7 @@
 
 import copy
 import uuid
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 
 import pytest
 from fastapi import status
@@ -13,7 +13,8 @@ from app.models.session import Session as SessionModel
 from app.models.user import User
 from app.rehab_program import EXERCISES, default_settings
 from app.schemas.planning import PilotAssignProgramIn
-from app.services.rehab_program import build_assign_payload
+from app.services import planning as planning_service
+from app.services.rehab_program import build_assign_payload, program_status, streak_stats
 
 PATIENT_ID = uuid.UUID("4a1b2c3d-0000-4000-8000-000000000002")
 
@@ -230,3 +231,56 @@ def test_assign_program_requires_one_enabled_complex(client, doctor_headers, reh
         json=payload,
     )
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+
+
+def _morning_fact(patient_id, day: date) -> list[SessionModel]:
+    return [
+        SessionModel(
+            id=str(uuid.uuid4()),
+            patient_id=patient_id,
+            exercise_id=exercise_id,
+            started_at=datetime.combine(day, time(8, 0)),
+            device="android",
+            summary={
+                "exercise_id": exercise_id,
+                "total_reps": 10,
+                "correct_reps": 10,
+                "correct_ratio": 1.0,
+                "rom": {},
+                "technique_counts": {},
+                "tracking_lost_count": 0,
+                "tracked_ratio": 1.0,
+                "duration_ms": 60_000,
+                "summary_state": "completed",
+                "slot": "morning",
+            },
+            reps=[],
+            technique_events=[],
+        )
+        for exercise_id, _ in EXERCISES
+    ]
+
+
+def test_program_status_and_streak_metrics(client, db, doctor_headers, rehab_patient) -> None:
+    start = date.today() - timedelta(days=2)
+    payload = assign_payload(duration_days=5, enabled=("morning",))
+    payload["start_date"] = start.isoformat()
+    assert client.post(
+        f"/api/v1/doctor/patients/{rehab_patient.id}/assign-program",
+        headers=doctor_headers,
+        json=payload,
+    ).status_code == 204
+
+    assignment = planning_service.active_assignment(db, rehab_patient.id)
+    assert assignment is not None
+    facts = _morning_fact(rehab_patient.id, start)
+    assert program_status(assignment, [], start) == "Назначена"
+
+    planning_service.mark_installed(db, rehab_patient.id, assignment.id)
+    assert program_status(assignment, [], start) == "Установлена"
+    assert program_status(assignment, facts, start) == "В процессе"
+
+    assert streak_stats(assignment, facts, start + timedelta(days=2)) == (0, 1)
+    facts += _morning_fact(rehab_patient.id, start + timedelta(days=2))
+    assert streak_stats(assignment, facts, start + timedelta(days=2)) == (1, 0)
+    assert program_status(assignment, facts, start + timedelta(days=5)) == "Выполнена"

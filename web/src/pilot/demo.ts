@@ -18,6 +18,7 @@ import type {
   PilotLoginSuggestion,
   PilotPatient,
   PilotSession,
+  ProgramStatus,
 } from './types';
 
 const STORAGE_KEY = 'lfk-pilot-demo-v2';
@@ -100,6 +101,9 @@ function seed(): DemoState {
         assigned_at: addDays(anchor, -6),
         settings: defaultSettings(),
       },
+      program_status: 'В процессе',
+      strike: 2,
+      miss: 0,
     },
     {
       id: 'petrov',
@@ -113,6 +117,9 @@ function seed(): DemoState {
         assigned_at: addDays(anchor, -2),
         settings: defaultSettings(),
       },
+      program_status: 'В процессе',
+      strike: 1,
+      miss: 1,
     },
     {
       id: 'kozlov',
@@ -126,6 +133,9 @@ function seed(): DemoState {
         assigned_at: addDays(anchor, -6),
         settings: defaultSettings(),
       },
+      program_status: 'В процессе',
+      strike: 4,
+      miss: 0,
     },
   ];
   return {
@@ -151,6 +161,9 @@ function load(): DemoState {
                 '',
               today_total: patient.today_total ?? (patient.program ? 3 : 0),
               program_completion: patient.program_completion ?? null,
+              program_status: patient.program_status ?? null,
+              strike: patient.strike ?? 0,
+              miss: patient.miss ?? 0,
               program: patient.program
                 ? {
                     ...patient.program,
@@ -191,11 +204,43 @@ function withProgress(state: DemoState, patient: PilotPatient): PilotPatient {
   const done = patientSessions.filter(
     (session) => session.date <= today && session.status === 'COMPLETED',
   ).length;
+  const doneDays = new Set(
+    patientSessions
+      .filter((session) => session.status === 'COMPLETED' && session.date <= today)
+      .map((session) => session.date),
+  );
+
+  let programStatus: ProgramStatus | null = null;
+  let strike = 0;
+  let miss = 0;
+  if (patient.program) {
+    const end = addDays(patient.program.assigned_at, settings.duration_days - 1);
+    const last = end < today ? end : today;
+    for (let day = patient.program.assigned_at; day < last; day = addDays(day, 1)) {
+      if (doneDays.has(day)) {
+        strike += 1;
+        miss = 0;
+      } else {
+        strike = 0;
+        miss += 1;
+      }
+    }
+    if (doneDays.has(last)) {
+      strike += 1;
+      miss = 0;
+    }
+    programStatus =
+      today > end ? 'Выполнена' : doneDays.size > 0 ? 'В процессе' : 'Назначена';
+  }
+
   return {
     ...patient,
     today_completed: todayCompleted,
     today_total: patient.program ? enabledSlots(settings).length : 0,
     program_completion: planned > 0 ? Math.min(1, done / planned) : patient.program_completion,
+    program_status: programStatus,
+    strike,
+    miss,
   };
 }
 
@@ -256,6 +301,9 @@ export function createDemoPilotApi(): PilotApi {
         today_total: 0,
         program_completion: null,
         program: null,
+        program_status: null,
+        strike: 0,
+        miss: 0,
       };
       state.patients.push(patient);
       save(state);
@@ -303,6 +351,16 @@ export function createDemoPilotApi(): PilotApi {
         }
       }
       save(state);
+    },
+
+    async resetPassword(patientId): Promise<PilotCreatedPatient> {
+      const patient = state.patients.find((item) => item.id === patientId);
+      if (!patient) throw new ApiError(404, 'Пациент не найден');
+      return {
+        id: patient.id,
+        login: patient.login,
+        initial_password: randomPassword(),
+      };
     },
 
     async sessions(patientId, from, to) {

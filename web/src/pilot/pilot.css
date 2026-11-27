@@ -245,6 +245,38 @@
 }
 .pilot-add-exercise select { flex: 1; min-width: 0; }
 
+.pilot-card-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.pilot-status {
+  display: inline-flex;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #eef3f4;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.pilot-reset-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #f4faf6;
+}
+.pilot-chart { margin-top: 10px; min-height: 320px; }
+.pilot-chart-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.pilot-chart-head .field { min-width: 190px; }
+.pilot-chart-head .card-note { margin: 0; }
+
 @media (max-width: 700px) {
   .pilot-calendar-day { min-height: 52px; padding: 3px; }
   .pilot-marker { width: 17px; height: 17px; font-size: 9px; }

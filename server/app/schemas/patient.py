@@ -5,7 +5,8 @@
 """
 
 import uuid
-from datetime import date
+from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -28,6 +29,7 @@ class TrainingProgramOut(BaseModel):
     assigned_at: date
     period_weeks: int
     exercises: list[ProgramExerciseOut]
+    installed_at: datetime | None = None
 
 
 class PatientOut(BaseModel):
@@ -51,6 +53,9 @@ class PatientTotals(BaseModel):
     avg_tracked_ratio: float | None
 
 
+ProgramStatus = Literal["Назначена", "Установлена", "В процессе", "Выполнена"]
+
+
 class PatientOverviewOut(BaseModel):
     """Строка списка пациентов: агрегаты + последняя сессия."""
 
@@ -60,6 +65,9 @@ class PatientOverviewOut(BaseModel):
     program_completion: float | None
     today_completed: int = 0
     today_total: int = 0
+    program_status: ProgramStatus | None = None
+    strike: int = 0
+    miss: int = 0
 
 
 class PatientDetailOut(BaseModel):

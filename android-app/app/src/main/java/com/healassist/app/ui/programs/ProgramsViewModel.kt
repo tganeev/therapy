@@ -81,6 +81,7 @@ class ProgramsViewModel(app: Application) : AndroidViewModel(app) {
         template: RehabProgramTemplate,
         settings: ProgramSettings,
         startDate: LocalDate,
+        assignmentId: String? = null,
         onResult: (Boolean) -> Unit,
     ) {
         if (_isInstalling.value) return
@@ -93,6 +94,14 @@ class ProgramsViewModel(app: Application) : AndroidViewModel(app) {
                         "PROGRAM",
                         "Installed ${template.id} from $startDate for ${settings.durationDays} days"
                     )
+                    if (assignmentId != null) {
+                        val session = sessionStore.current()
+                        if (session == null) {
+                            throw IllegalStateException("Нет активной сессии пациента")
+                        }
+                        ApiClient.markProgramInstalled(session.token, assignmentId)
+                        AppLogger.log("PROGRAM", "Marked assignment installed: $assignmentId")
+                    }
                     true
                 } catch (e: Exception) {
                     AppLogger.log("PROGRAM", "Install failed: ${e.message}")

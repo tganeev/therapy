@@ -16,7 +16,7 @@ export function SettingsPage() {
         <h2>Профиль</h2>
         <div className="medical-grid">
           <label className="field">
-            <span>ФИО</span>
+            <span>Учетная запись</span>
             <input type="text" value={fullName ?? ''} readOnly />
           </label>
           <label className="field">

@@ -94,6 +94,7 @@
       "starts_on": "2026-09-06",
       "ended_at": null,
       "created_at": "2026-09-06",
+      "installed_at": null,
       "settings": null
     },
     "templates": [],
@@ -111,8 +112,23 @@
   `web/src/lib/workouts.ts::buildWorkouts`; для legacy-программы без
   `planned_sessions` используется `planFromProgram`.
 
-Сохранение сессии (`POST /api/v1/sessions`) пока не привязано к токену: это
-следующий шаг пациентского контура.
+`assignment.installed_at` — отметка мобильного приложения о установке программы.
+Мобильный клиент вызывает `POST /api/v1/patient/program/install`, после чего
+статус программы в кабинете врача меняется с «Назначена» на «Установлена».
+
+### `POST /api/v1/patient/program/install`
+
+Требует токен пациента. Тело: `{ "assignment_id": "uuid (необязательно)" }`.
+Ответ: `{ "assignment_id": "uuid", "installed_at": "ISO datetime" }`. Без
+`assignment_id` отмечается текущее активное назначение; 404 — назначения нет.
+
+### `POST /api/v1/patient/sessions`
+
+То же тело, что у `POST /api/v1/sessions`, но без `patient_id` — пациент
+берётся из JWT. Это основной путь для мобильного приложения. В сводке нужно
+передавать `slot` (`morning|day|evening`), чтобы время выполнения попало в
+нужный комплекс и в агрегаты кабинета. Повтор с тем же `id` идемпотентен;
+409 — `id` уже принадлежит другому пациенту.
 
 ## Загрузка сессии (клиент: Android/веб)
 
@@ -165,7 +181,10 @@
     },
     "program_completion": 0.8,
     "today_completed": 1,
-    "today_total": 3
+    "today_total": 3,
+    "program_status": "В процессе",
+    "strike": 4,
+    "miss": 0
   }
 ]
 ```
@@ -180,7 +199,9 @@
 `patient.birth_year` может быть `null` — новые пациенты создаются только по
 логину и паролю. `today_completed` — сколько комплексов реабилитации после
 инсульта выполнено сегодня; `today_total` — сколько запланировано (1..3).
-Для пилотного кабинета см. `docs/pilot-api.md`.
+`program_status` — `Назначена | Установлена | В процессе | Выполнена`;
+`strike` / `miss` — серия выполненных и пропущенных дней. Для пилотного
+кабинета см. `docs/pilot-api.md`.
 
 ### `GET /api/v1/doctor/patients/suggest-login`
 
@@ -222,6 +243,12 @@
 409 — `{"detail": "Пользователь с таким логином уже существует"}` (логин занят);
 422 — логин не соответствует формату.
 
+### `POST /api/v1/doctor/patients/{id}/reset-password`
+
+Генерирует новый пароль пациента и возвращает тот же ответ, что создание
+пациента (`id`, `login`, `role`, `initial_password`). Старый пароль перестаёт
+действовать; 404 — пациент не найден.
+
 ## Пациент
 
 ### `GET /api/v1/doctor/patients/{id}`
@@ -257,7 +284,8 @@
     "tracking_lost_count": 0,
     "tracked_ratio": 1.0,
     "duration_ms": 32000,
-    "summary_state": "completed"
+    "summary_state": "completed",
+    "slot": "morning"
   },
   "reps": [
     {

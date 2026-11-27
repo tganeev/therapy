@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Аккаунты в БД: врач `admin` и пациент `user`.
+"""Аккаунт врача в БД: `admin`.
 
 Запуск (из server/, БД с применёнными миграциями):
     ./venv/bin/python scripts/seed_demo.py
@@ -26,14 +26,6 @@ ADMIN = {
     "role": "doctor",
     "full_name": "Администратор",
 }
-USER = {
-    "login": "user",
-    "password": "user",
-    "role": "patient",
-    "full_name": "Пользователь",
-}
-
-
 def upsert_account(db: DbSession, account: dict) -> User:
     """Создаёт или обновляет аккаунт по логину."""
     user = db.query(User).filter_by(login=account["login"]).one_or_none()
@@ -46,8 +38,8 @@ def upsert_account(db: DbSession, account: dict) -> User:
 
 
 def seed(db: DbSession) -> list[User]:
-    """Создаёт/обновляет аккаунты `ADMIN` и `USER` (upsert по логину)."""
-    users = [upsert_account(db, account) for account in (ADMIN, USER)]
+    """Создаёт/обновляет аккаунт `ADMIN` (upsert по логину)."""
+    users = [upsert_account(db, ADMIN)]
     db.commit()
     return users
 
@@ -61,8 +53,7 @@ def main() -> int:
         print("  ./venv/bin/alembic upgrade head")
         return 1
 
-    for account in (ADMIN, USER):
-        print(f"Аккаунт: {account['login']} / {account['password']} ({account['role']})")
+    print(f"Аккаунт: {ADMIN['login']} / {ADMIN['password']} ({ADMIN['role']})")
     return 0
 
 

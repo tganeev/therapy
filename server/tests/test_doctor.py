@@ -1,7 +1,6 @@
 """Кабинет врача: вход по аккаунту сида и список пациентов.
 
-Сид создаёт в БД вместо демо-аккаунтов: врача `admin` (пароль `admin`)
-и пациента `user` (пароль `user`).
+Сид создаёт в БД вместо демо-аккаунтов только врача `admin` (пароль `admin`).
 """
 
 import re
@@ -10,7 +9,7 @@ import uuid
 import pytest
 from gen_demo_data import build_demo
 
-from scripts.seed_demo import ADMIN, USER, seed
+from scripts.seed_demo import ADMIN, seed
 
 
 @pytest.fixture()
@@ -30,9 +29,9 @@ def demo_headers(client, db, seeded) -> dict[str, str]:
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
-def test_seed_creates_only_admin_and_user(seeded) -> None:
-    """Вместо старых демо-аккаунтов — врач `admin` и пациент `user`."""
-    assert {user.login for user in seeded} == {ADMIN["login"], USER["login"]}
+def test_seed_creates_only_admin(seeded) -> None:
+    """Вместо демо-аккаунтов остаётся только врач `admin`."""
+    assert {user.login for user in seeded} == {ADMIN["login"]}
 
 
 def test_doctor_login(client, seeded) -> None:
@@ -150,6 +149,32 @@ def test_created_patient_can_login(client, demo_headers) -> None:
     body = response.json()
     assert body["role"] == "patient"
     assert body["patient_id"] == created.json()["id"]
+
+
+def test_reset_patient_password(client, demo_headers) -> None:
+    created = client.post(
+        "/api/v1/doctor/patients",
+        headers=demo_headers,
+        json={"login": "kindlyfr", "password": "old-password"},
+    )
+    patient_id = created.json()["id"]
+
+    reset = client.post(
+        f"/api/v1/doctor/patients/{patient_id}/reset-password",
+        headers=demo_headers,
+    )
+    assert reset.status_code == 200, reset.text
+    new_password = reset.json()["initial_password"]
+    assert reset.json()["login"] == "kindlyfr"
+
+    assert client.post(
+        "/api/v1/auth/login",
+        json={"login": "kindlyfr", "password": new_password},
+    ).status_code == 200
+    assert client.post(
+        "/api/v1/auth/login",
+        json={"login": "kindlyfr", "password": "old-password"},
+    ).status_code == 401
 
 
 def test_demo_dataset_is_not_empty() -> None:

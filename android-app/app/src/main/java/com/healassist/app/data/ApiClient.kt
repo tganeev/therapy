@@ -24,14 +24,32 @@ object ApiClient {
         gson.fromJson(json, LoginResponse::class.java) ?: throw ApiException("Пустой ответ сервера")
     }
 
-    suspend fun patientOverview(token: String): PatientOverviewResponse =
+        suspend fun patientOverview(token: String): PatientOverviewResponse =
         withContext(Dispatchers.IO) {
             val json = request("GET", "/patient/overview", token = token, body = null)
             gson.fromJson(json, PatientOverviewResponse::class.java)
                 ?: throw ApiException("Пустой ответ сервера")
         }
 
-    private fun request(method: String, path: String, token: String?, body: String?): String {
+    suspend fun saveSession(token: String, session: SessionUpload): SessionDto =
+        withContext(Dispatchers.IO) {
+            val json = request("POST", "/patient/sessions", token = token, body = gson.toJson(session))
+            gson.fromJson(json, SessionDto::class.java)
+                ?: throw ApiException("Пустой ответ сервера")
+        }
+
+    suspend fun markProgramInstalled(
+        token: String,
+        assignmentId: String,
+    ): ProgramInstallDto = withContext(Dispatchers.IO) {
+        val body = gson.toJson(ProgramInstallInput(assignmentId))
+        val json = request("POST", "/patient/program/install", token = token, body = body)
+        gson.fromJson(json, ProgramInstallDto::class.java)
+            ?: throw ApiException("Пустой ответ сервера")
+    }
+
+    private fun request(
+method: String, path: String, token: String?, body: String?): String {
         val connection = URL("$BASE_URL$path").openConnection() as HttpURLConnection
         try {
             connection.requestMethod = method

@@ -170,6 +170,9 @@ class TechniqueEvent(BaseModel):
     t_ms: int
 
 
+RehabSlot = Literal["morning", "day", "evening"]
+
+
 class SessionSummary(BaseModel):
     """Сводка сессии — формат `session_summary` (docs/algo-spec.md §8)."""
 
@@ -183,22 +186,28 @@ class SessionSummary(BaseModel):
     tracked_ratio: float | None
     duration_ms: int
     summary_state: Literal["completed", "interrupted"]
+    slot: RehabSlot | None = None
 
 
-class SessionCreate(BaseModel):
-    """Загрузка сессии клиентом (Android/веб).
-
-    `id` генерирует клиент: повторный POST с тем же id идемпотентен.
-    """
+class ClientSessionCreate(BaseModel):
+    """Тело загрузки сессии; `patient_id` добавляет публичный контракт."""
 
     id: str
-    patient_id: uuid.UUID
     exercise_id: str
     started_at: datetime
     device: Literal["android", "web"]
     summary: SessionSummary
     reps: list[RepEvent] = Field(default_factory=list)
     technique_events: list[TechniqueEvent] = Field(default_factory=list)
+
+
+class SessionCreate(ClientSessionCreate):
+    """Загрузка сессии клиентом (Android/веб).
+
+    `id` генерирует клиент: повторный POST с тем же id идемпотентен.
+    """
+
+    patient_id: uuid.UUID
 
 
 class SessionOut(BaseModel):
@@ -584,6 +593,27 @@ def create_patient(payload: PatientCreateIn, db: DbSession = Depends(get_db)) ->
     )
 
 
+@router.post(
+    "/patients/{patient_id}/reset-password",
+    response_model=PatientCreatedOut,
+)
+def reset_patient_password(
+    patient_id: str,
+    db: DbSession = Depends(get_db),
+) -> PatientCreatedOut:
+    """Генерирует новый пароль пациента и возвращает его один раз."""
+    patient = _patient_or_404(db, patient_id)
+    password = planning_service.generate_password()
+    patient.password_hash = hash_password(password)
+    db.commit()
+    db.refresh(patient)
+    return PatientCreatedOut(
+        id=patient.id,
+        login=patient.login,
+        initial_password=password,
+    )
+
+
 @router.get("/patients/{patient_id}/program", response_model=ProgramDetailOut)
 def get_program(patient_id: str, db: DbSession = Depends(get_db)) -> ProgramDetailOut:
     """Текущее назначение с шаблонами, планом и историей; 404 — нет назначения."""
@@ -687,22 +717,24 @@ def health() -> JSONResponse:
 # Модуль: app/api/v1/patient.py
 # ======================================================================
 
-"""Пациентский контур: свои данные, программа и история сессий.
+"""Пациентский контур: свои данные, программа, история и загрузка сессий."""
 
-Пока только чтение: сохранение сессий и привязка к токену — следующий шаг.
-"""
-
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session as DbSession
 
 from app.api.deps import require_patient
 from app.db.session import get_db
 from app.models.session import Session as SessionModel
 from app.models.user import User
-from app.schemas.patient_app import PatientCabinetOverview
-from app.schemas.session import SessionOut
+from app.schemas.patient_app import (
+    PatientCabinetOverview,
+    ProgramInstallIn,
+    ProgramInstallOut,
+)
+from app.schemas.session import ClientSessionCreate, SessionDetailOut, SessionOut
 from app.services import planning as planning_service
 from app.services.cabinet import patient_out
+from app.services.sessions import save_session
 
 router = APIRouter(prefix="/patient", tags=["patient"])
 
@@ -732,6 +764,39 @@ def overview(
     )
 
 
+@router.post("/program/install", response_model=ProgramInstallOut)
+def install_program(
+    payload: ProgramInstallIn,
+    patient: User = Depends(require_patient),
+    db: DbSession = Depends(get_db),
+) -> ProgramInstallOut:
+    """Отмечает, что назначенная программа установлена на устройстве."""
+    assignment = planning_service.mark_installed(db, patient.id, payload.assignment_id)
+    if assignment is None or assignment.installed_at is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Назначенная программа не найдена",
+        )
+    return ProgramInstallOut(
+        assignment_id=assignment.id,
+        installed_at=assignment.installed_at,
+    )
+
+
+@router.post(
+    "/sessions",
+    response_model=SessionDetailOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_patient_session(
+    payload: ClientSessionCreate,
+    patient: User = Depends(require_patient),
+    db: DbSession = Depends(get_db),
+) -> SessionDetailOut:
+    """Сохраняет сессию пациента; `patient_id` берётся из токена."""
+    return save_session(db, patient.id, payload)
+
+
 
 # ======================================================================
 # Модуль: app/api/v1/sessions.py
@@ -740,7 +805,6 @@ def overview(
 """Загрузка сессий клиентами и детальный просмотр (кабинет врача)."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session as DbSession
 
 from app.api.deps import require_doctor
@@ -748,6 +812,7 @@ from app.db.session import get_db
 from app.models.session import Session as SessionModel
 from app.models.user import User
 from app.schemas.session import SessionCreate, SessionDetailOut
+from app.services.sessions import save_session
 
 router = APIRouter()
 
@@ -768,26 +833,7 @@ def create_session(
     """
     if db.get(User, payload.patient_id) is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Пациент не найден")
-
-    session = db.get(SessionModel, payload.id)
-    is_new = session is None
-    if session is None:
-        session = SessionModel(id=payload.id, patient_id=payload.patient_id)
-        db.add(session)
-
-    session.exercise_id = payload.exercise_id
-    session.started_at = payload.started_at
-    session.device = payload.device
-    session.summary = payload.summary.model_dump()
-    session.reps = [rep.model_dump() for rep in payload.reps]
-    session.technique_events = [event.model_dump() for event in payload.technique_events]
-    db.commit()
-    db.refresh(session)
-
-    detail = SessionDetailOut.model_validate(session)
-    if is_new:
-        return detail
-    return JSONResponse(status_code=status.HTTP_200_OK, content=detail.model_dump(mode="json"))
+    return save_session(db, payload.patient_id, payload)
 
 
 @router.get(
@@ -952,6 +998,7 @@ class ProgramAssignment(Base):
     ended_at: Mapped[date | None] = mapped_column(Date)
     created_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    installed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
     settings: Mapped[dict | None] = mapped_column(JSONB, nullable=True, default=None)
 
     patient: Mapped["User"] = relationship(foreign_keys=[patient_id])
@@ -1364,7 +1411,8 @@ class TokenResponse(BaseModel):
 """
 
 import uuid
-from datetime import date
+from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -1387,6 +1435,7 @@ class TrainingProgramOut(BaseModel):
     assigned_at: date
     period_weeks: int
     exercises: list[ProgramExerciseOut]
+    installed_at: datetime | None = None
 
 
 class PatientOut(BaseModel):
@@ -1410,6 +1459,9 @@ class PatientTotals(BaseModel):
     avg_tracked_ratio: float | None
 
 
+ProgramStatus = Literal["Назначена", "Установлена", "В процессе", "Выполнена"]
+
+
 class PatientOverviewOut(BaseModel):
     """Строка списка пациентов: агрегаты + последняя сессия."""
 
@@ -1419,6 +1471,9 @@ class PatientOverviewOut(BaseModel):
     program_completion: float | None
     today_completed: int = 0
     today_total: int = 0
+    program_status: ProgramStatus | None = None
+    strike: int = 0
+    miss: int = 0
 
 
 class PatientDetailOut(BaseModel):
@@ -1439,6 +1494,9 @@ class PatientDetailOut(BaseModel):
 строка списка пациентов) с пациентским bootstrap-ответом.
 """
 
+import uuid
+from datetime import datetime
+
 from pydantic import BaseModel
 
 from app.schemas.patient import PatientOut
@@ -1454,6 +1512,19 @@ class PatientCabinetOverview(BaseModel):
     sessions: list[SessionOut]
 
 
+class ProgramInstallIn(BaseModel):
+    """Отметка об установке назначенной программы на устройстве."""
+
+    assignment_id: uuid.UUID | None = None
+
+
+class ProgramInstallOut(BaseModel):
+    """Подтверждение отметки установки."""
+
+    assignment_id: uuid.UUID
+    installed_at: datetime
+
+
 
 # ======================================================================
 # Модуль: app/schemas/planning.py
@@ -1466,7 +1537,7 @@ class PatientCabinetOverview(BaseModel):
 """
 
 import uuid
-from datetime import date, time
+from datetime import date, datetime, time
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -1699,6 +1770,7 @@ class ProgramAssignmentOut(BaseModel):
     starts_on: date
     ended_at: date | None
     created_at: date | None = None
+    installed_at: datetime | None = None
     settings: RehabProgramSettingsIn | None = None
 
 
@@ -1806,6 +1878,7 @@ def program_from_assignment(assignment: ProgramAssignment) -> TrainingProgramOut
         title=assignment.title,
         assigned_at=assignment.starts_on,
         period_weeks=assignment.period_weeks,
+        installed_at=assignment.installed_at,
         exercises=[
             ProgramExerciseOut(
                 exercise_id=exercise_id,
@@ -1964,6 +2037,11 @@ def patient_overview(
             completion = 0.0
     else:
         completion = program_completion(patient, ordered, today)
+    strike, miss = (
+        rehab_service.streak_stats(assignment, ordered, today)
+        if assignment is not None
+        else (0, 0)
+    )
     return PatientOverviewOut(
         patient=patient_out(patient, assignment),
         last_session=SessionOut.model_validate(ordered[0]) if ordered else None,
@@ -1977,6 +2055,9 @@ def patient_overview(
         today_total=(
             rehab_service.enabled_complex_count(assignment) if assignment is not None else 0
         ),
+        program_status=rehab_service.program_status(assignment, ordered, today),
+        strike=strike,
+        miss=miss,
     )
 
 
@@ -1996,7 +2077,7 @@ def patient_overview(
 
 import secrets
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy.orm import Session as DbSession
 
@@ -2093,6 +2174,27 @@ def active_assignment(db: DbSession, patient_id: uuid.UUID) -> ProgramAssignment
         .order_by(ProgramAssignment.starts_on.desc())
         .first()
     )
+
+
+def mark_installed(
+    db: DbSession,
+    patient_id: uuid.UUID,
+    assignment_id: uuid.UUID | None = None,
+) -> ProgramAssignment | None:
+    """Отмечает установку активного назначения на устройстве пациента."""
+    query = db.query(ProgramAssignment).filter(
+        ProgramAssignment.patient_id == patient_id,
+        ProgramAssignment.ended_at.is_(None),
+    )
+    if assignment_id is not None:
+        query = query.filter(ProgramAssignment.id == assignment_id)
+    assignment = query.order_by(ProgramAssignment.starts_on.desc()).first()
+    if assignment is None:
+        return None
+    assignment.installed_at = datetime.now()
+    db.commit()
+    db.refresh(assignment)
+    return assignment
 
 
 def assignment_history(db: DbSession, patient_id: uuid.UUID) -> list[ProgramAssignment]:
@@ -2305,6 +2407,7 @@ def _assignment_out(row: ProgramAssignment) -> ProgramAssignmentOut:
         starts_on=row.starts_on,
         ended_at=row.ended_at,
         created_at=row.created_at.date() if row.created_at else None,
+        installed_at=row.installed_at,
         settings=row.settings,
     )
 
@@ -2362,10 +2465,11 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session as DbSession
 
-from app.models.planning import PlannedSession
+from app.models.planning import PlannedSession, ProgramAssignment
 from app.models.session import Session as SessionModel
 from app.models.user import User
 from app.rehab_program import SLOTS, STROKE_PROGRAM_TITLE, default_settings
+from app.schemas.patient import ProgramStatus
 from app.schemas.planning import (
     PilotAssignProgramIn,
     PilotSessionOut,
@@ -2468,21 +2572,42 @@ def _slot(row: PlannedSession) -> str:
     return "evening"
 
 
+_FACT_SLOTS = {"morning", "day", "evening"}
+
+
 def _facts_by_day_exercise(
     sessions: list[SessionModel],
-) -> dict[tuple[date, str], list[SessionModel]]:
-    result: dict[tuple[date, str], list[SessionModel]] = defaultdict(list)
+) -> dict[tuple[date, str | None, str], list[SessionModel]]:
+    result: dict[tuple[date, str | None, str], list[SessionModel]] = defaultdict(list)
     for session in sessions:
-        result[(session.started_at.date(), session.exercise_id)].append(session)
+        slot = (session.summary or {}).get("slot")
+        if slot not in _FACT_SLOTS:
+            slot = None
+        result[(session.started_at.date(), slot, session.exercise_id)].append(session)
     return result
+
+
+def _matched_facts(
+    row: PlannedSession,
+    facts: dict[tuple[date, str | None, str], list[SessionModel]],
+) -> list[list[SessionModel]]:
+    slot = _slot(row)
+    matched = []
+    for item in row.exercises:
+        group = facts.get((row.date, slot, item.exercise_id))
+        if not group:
+            # Legacy-сессии до появления `summary.slot` подходят любому комплексу.
+            group = facts.get((row.date, None, item.exercise_id), [])
+        matched.append(group)
+    return matched
 
 
 def _session_out(
     row: PlannedSession,
-    facts: dict[tuple[date, str], list[SessionModel]],
+    facts: dict[tuple[date, str | None, str], list[SessionModel]],
 ) -> PilotSessionOut:
-    matched = [facts.get((row.date, item.exercise_id), []) for item in row.exercises]
-    completed = all(matched)
+    matched = _matched_facts(row, facts)
+    completed = bool(matched) and all(matched)
     sessions = [session for group in matched for session in group]
     duration_ms = sum(session.summary.get("duration_ms", 0) for session in sessions)
     return PilotSessionOut(
@@ -2522,25 +2647,150 @@ def pilot_sessions(
     return [_session_out(row, facts) for row in planned]
 
 
-def enabled_complex_count(assignment) -> int:
+def enabled_complex_count(assignment: ProgramAssignment) -> int:
     settings = RehabProgramSettingsIn.model_validate(assignment.settings or default_settings())
     return sum(1 for item in settings.complexes.values() if item.enabled)
 
 
+def program_end_date(
+    assignment: ProgramAssignment,
+    today: date | None = None,
+) -> date:
+    """Последний день программы (или сегодня, если программа ещё идёт)."""
+    settings = RehabProgramSettingsIn.model_validate(assignment.settings or default_settings())
+    end = assignment.starts_on + timedelta(days=max(1, settings.duration_days) - 1)
+    if today is not None and end > today:
+        return today
+    return end
+
+
+def completed_complexes_by_day(
+    assignment: ProgramAssignment,
+    sessions: list[SessionModel],
+    to_date: date | None = None,
+) -> dict[date, set[str]]:
+    """Дни, в которые закрыт хотя бы один комплекс, и их комплексы."""
+    facts = _facts_by_day_exercise(sessions)
+    result: dict[date, set[str]] = defaultdict(set)
+    for row in assignment.planned_sessions:
+        if to_date is not None and row.date > to_date:
+            continue
+        matched = _matched_facts(row, facts)
+        if matched and all(matched):
+            result[row.date].add(_slot(row))
+    return result
+
+
 def completed_complexes_today(
-    assignment,
+    assignment: ProgramAssignment,
     sessions: list[SessionModel],
     today: date | None = None,
 ) -> int:
     today = today or date.today()
-    facts = _facts_by_day_exercise(sessions)
-    done_slots = set()
-    for row in assignment.planned_sessions:
-        if row.date != today:
-            continue
-        if all(facts.get((row.date, item.exercise_id)) for item in row.exercises):
-            done_slots.add(_slot(row))
+    done_slots = completed_complexes_by_day(assignment, sessions, today).get(today, set())
     return min(len(done_slots), enabled_complex_count(assignment))
+
+
+def streak_stats(
+    assignment: ProgramAssignment,
+    sessions: list[SessionModel],
+    today: date | None = None,
+) -> tuple[int, int]:
+    """`(strike, miss)`: серия дней с выполнением и число пропущенных дней.
+
+    Текущий день ещё не считается пропуском: `miss` увеличивается на
+    следующий день. Выполнение комплекса сегодня обнуляет `miss` и увеличивает
+    `strike` на 1.
+    """
+    today = today or date.today()
+    end = program_end_date(assignment, today)
+    if end < assignment.starts_on:
+        return 0, 0
+    done_by_day = completed_complexes_by_day(assignment, sessions, end)
+
+    strike = 0
+    miss = 0
+    day = assignment.starts_on
+    while day < end:
+        if done_by_day.get(day):
+            strike += 1
+            miss = 0
+        else:
+            strike = 0
+            miss += 1
+        day += timedelta(days=1)
+
+    if done_by_day.get(end):
+        strike += 1
+        miss = 0
+    return strike, miss
+
+
+def program_status(
+    assignment: ProgramAssignment | None,
+    sessions: list[SessionModel],
+    today: date | None = None,
+) -> ProgramStatus | None:
+    """Статус программы в списке пациентов."""
+    if assignment is None:
+        return None
+    today = today or date.today()
+    settings = RehabProgramSettingsIn.model_validate(assignment.settings or default_settings())
+    last_day = assignment.starts_on + timedelta(days=max(1, settings.duration_days) - 1)
+    if today > last_day:
+        return "Выполнена"
+    if completed_complexes_by_day(assignment, sessions, today):
+        return "В процессе"
+    if assignment.installed_at is not None:
+        return "Установлена"
+    return "Назначена"
+
+
+
+# ======================================================================
+# Модуль: app/services/sessions.py
+# ======================================================================
+
+"""Сохранение сессий: общая реализация для публичного и пациентского API."""
+
+from fastapi import HTTPException, status
+from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session as DbSession
+
+from app.models.session import Session as SessionModel
+from app.schemas.session import ClientSessionCreate, SessionDetailOut
+
+
+def save_session(
+    db: DbSession,
+    patient_id,
+    payload: ClientSessionCreate,
+) -> SessionDetailOut | JSONResponse:
+    """Идемпотентная загрузка: 201 — создана, 200 — обновлена тем же id."""
+    session = db.get(SessionModel, payload.id)
+    is_new = session is None
+    if session is None:
+        session = SessionModel(id=payload.id, patient_id=patient_id)
+        db.add(session)
+    elif session.patient_id != patient_id:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Сессия принадлежит другому пациенту",
+        )
+
+    session.exercise_id = payload.exercise_id
+    session.started_at = payload.started_at
+    session.device = payload.device
+    session.summary = payload.summary.model_dump()
+    session.reps = [rep.model_dump() for rep in payload.reps]
+    session.technique_events = [event.model_dump() for event in payload.technique_events]
+    db.commit()
+    db.refresh(session)
+
+    detail = SessionDetailOut.model_validate(session)
+    if is_new:
+        return detail
+    return JSONResponse(status_code=status.HTTP_200_OK, content=detail.model_dump(mode="json"))
 
 
 
@@ -2549,7 +2799,7 @@ def completed_complexes_today(
 # ======================================================================
 
 #!/usr/bin/env python3
-"""Аккаунты в БД: врач `admin` и пациент `user`.
+"""Аккаунт врача в БД: `admin`.
 
 Запуск (из server/, БД с применёнными миграциями):
     ./venv/bin/python scripts/seed_demo.py
@@ -2576,14 +2826,6 @@ ADMIN = {
     "role": "doctor",
     "full_name": "Администратор",
 }
-USER = {
-    "login": "user",
-    "password": "user",
-    "role": "patient",
-    "full_name": "Пользователь",
-}
-
-
 def upsert_account(db: DbSession, account: dict) -> User:
     """Создаёт или обновляет аккаунт по логину."""
     user = db.query(User).filter_by(login=account["login"]).one_or_none()
@@ -2596,8 +2838,8 @@ def upsert_account(db: DbSession, account: dict) -> User:
 
 
 def seed(db: DbSession) -> list[User]:
-    """Создаёт/обновляет аккаунты `ADMIN` и `USER` (upsert по логину)."""
-    users = [upsert_account(db, account) for account in (ADMIN, USER)]
+    """Создаёт/обновляет аккаунт `ADMIN` (upsert по логину)."""
+    users = [upsert_account(db, ADMIN)]
     db.commit()
     return users
 
@@ -2611,8 +2853,7 @@ def main() -> int:
         print("  ./venv/bin/alembic upgrade head")
         return 1
 
-    for account in (ADMIN, USER):
-        print(f"Аккаунт: {account['login']} / {account['password']} ({account['role']})")
+    print(f"Аккаунт: {ADMIN['login']} / {ADMIN['password']} ({ADMIN['role']})")
     return 0
 
 

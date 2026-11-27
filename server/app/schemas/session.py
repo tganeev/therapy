@@ -32,6 +32,9 @@ class TechniqueEvent(BaseModel):
     t_ms: int
 
 
+RehabSlot = Literal["morning", "day", "evening"]
+
+
 class SessionSummary(BaseModel):
     """Сводка сессии — формат `session_summary` (docs/algo-spec.md §8)."""
 
@@ -45,22 +48,28 @@ class SessionSummary(BaseModel):
     tracked_ratio: float | None
     duration_ms: int
     summary_state: Literal["completed", "interrupted"]
+    slot: RehabSlot | None = None
 
 
-class SessionCreate(BaseModel):
-    """Загрузка сессии клиентом (Android/веб).
-
-    `id` генерирует клиент: повторный POST с тем же id идемпотентен.
-    """
+class ClientSessionCreate(BaseModel):
+    """Тело загрузки сессии; `patient_id` добавляет публичный контракт."""
 
     id: str
-    patient_id: uuid.UUID
     exercise_id: str
     started_at: datetime
     device: Literal["android", "web"]
     summary: SessionSummary
     reps: list[RepEvent] = Field(default_factory=list)
     technique_events: list[TechniqueEvent] = Field(default_factory=list)
+
+
+class SessionCreate(ClientSessionCreate):
+    """Загрузка сессии клиентом (Android/веб).
+
+    `id` генерирует клиент: повторный POST с тем же id идемпотентен.
+    """
+
+    patient_id: uuid.UUID
 
 
 class SessionOut(BaseModel):

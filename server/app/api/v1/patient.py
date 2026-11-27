@@ -1,19 +1,21 @@
-"""Пациентский контур: свои данные, программа и история сессий.
+"""Пациентский контур: свои данные, программа, история и загрузка сессий."""
 
-Пока только чтение: сохранение сессий и привязка к токену — следующий шаг.
-"""
-
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session as DbSession
 
 from app.api.deps import require_patient
 from app.db.session import get_db
 from app.models.session import Session as SessionModel
 from app.models.user import User
-from app.schemas.patient_app import PatientCabinetOverview
-from app.schemas.session import SessionOut
+from app.schemas.patient_app import (
+    PatientCabinetOverview,
+    ProgramInstallIn,
+    ProgramInstallOut,
+)
+from app.schemas.session import ClientSessionCreate, SessionDetailOut, SessionOut
 from app.services import planning as planning_service
 from app.services.cabinet import patient_out
+from app.services.sessions import save_session
 
 router = APIRouter(prefix="/patient", tags=["patient"])
 
@@ -41,3 +43,36 @@ def overview(
         program=planning_service.program_detail(db, patient.id),
         sessions=[SessionOut.model_validate(row) for row in sessions],
     )
+
+
+@router.post("/program/install", response_model=ProgramInstallOut)
+def install_program(
+    payload: ProgramInstallIn,
+    patient: User = Depends(require_patient),
+    db: DbSession = Depends(get_db),
+) -> ProgramInstallOut:
+    """Отмечает, что назначенная программа установлена на устройстве."""
+    assignment = planning_service.mark_installed(db, patient.id, payload.assignment_id)
+    if assignment is None or assignment.installed_at is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Назначенная программа не найдена",
+        )
+    return ProgramInstallOut(
+        assignment_id=assignment.id,
+        installed_at=assignment.installed_at,
+    )
+
+
+@router.post(
+    "/sessions",
+    response_model=SessionDetailOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_patient_session(
+    payload: ClientSessionCreate,
+    patient: User = Depends(require_patient),
+    db: DbSession = Depends(get_db),
+) -> SessionDetailOut:
+    """Сохраняет сессию пациента; `patient_id` берётся из токена."""
+    return save_session(db, patient.id, payload)

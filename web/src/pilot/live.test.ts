@@ -27,6 +27,9 @@ describe('live pilot api', () => {
           today_total: 3,
           program_completion: 0.5,
           program: { title: PROGRAM_TITLE, assigned_at: '2026-11-12' },
+          program_status: 'В процессе',
+          strike: 3,
+          miss: 1,
         },
       ]);
     });
@@ -38,6 +41,9 @@ describe('live pilot api', () => {
       today_completed: 1,
       today_total: 3,
       program_completion: 0.5,
+      program_status: 'В процессе',
+      strike: 3,
+      miss: 1,
     });
   });
 
@@ -121,6 +127,22 @@ describe('live pilot api', () => {
     });
     const post = requests.find((r) => r.init?.method === 'POST');
     expect(post?.init?.body).toBe(JSON.stringify({ login: 'kindstep', password: 'secret' }));
+  });
+
+  it('сбрасывает пароль пациента', async () => {
+    const requests: Array<{ url: string; init?: RequestInit }> = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      requests.push({ url: String(url), init });
+      return json({ id: 'p1', login: 'kindstep', initial_password: 'fresh-pass' });
+    });
+    const api = createLivePilotApi('token');
+    expect(await api.resetPassword('p1')).toEqual({
+      id: 'p1',
+      login: 'kindstep',
+      initial_password: 'fresh-pass',
+    });
+    expect(requests[0].url).toContain('/doctor/patients/p1/reset-password');
+    expect(requests[0].init?.method).toBe('POST');
   });
 
   it('читает настройки назначенной программы', async () => {
