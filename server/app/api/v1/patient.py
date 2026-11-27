@@ -4,10 +4,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session as DbSession
 
 from app.api.deps import require_patient
+from app.core.security import hash_password, verify_password
 from app.db.session import get_db
 from app.models.session import Session as SessionModel
 from app.models.user import User
 from app.schemas.patient_app import (
+    PasswordChangeIn,
     PatientCabinetOverview,
     ProgramInstallIn,
     ProgramInstallOut,
@@ -43,6 +45,22 @@ def overview(
         program=planning_service.program_detail(db, patient.id),
         sessions=[SessionOut.model_validate(row) for row in sessions],
     )
+
+
+@router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
+def change_password(
+    payload: PasswordChangeIn,
+    patient: User = Depends(require_patient),
+    db: DbSession = Depends(get_db),
+) -> None:
+    """Меняет пароль пациента после проверки текущего."""
+    if not verify_password(payload.current_password, patient.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Неверный текущий пароль",
+        )
+    patient.password_hash = hash_password(payload.new_password)
+    db.commit()
 
 
 @router.post("/program/install", response_model=ProgramInstallOut)

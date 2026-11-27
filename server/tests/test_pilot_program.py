@@ -68,7 +68,7 @@ def test_build_assign_payload_accepts_maximum_settings() -> None:
     assign = build_assign_payload(payload, 1)
 
     assert len(assign.planned_sessions) == 2
-    assert sum(len(item.exercises) for item in assign.planned_sessions) == 12
+    assert sum(len(item.exercises) for item in assign.planned_sessions) == 14
     assert assign.planned_sessions[0].exercises[0].sets == 20
 
 
@@ -111,7 +111,7 @@ def test_assign_program_creates_daily_complexes(client, db, doctor_headers, reha
         "evening",
     ]
     assert all(row["status"] == "PENDING" for row in rows)
-    assert all(row["reps_plan"] == 72 for row in rows)
+    assert all(row["reps_plan"] == 84 for row in rows)
     assert all(row["reps_done"] is None for row in rows)
 
 
@@ -164,6 +164,11 @@ def test_pilot_today_completed_counts_completed_complexes(
                 "tracked_ratio": 1.0,
                 "duration_ms": 10000,
                 "summary_state": "completed",
+                **(
+                    {"systolic": 120, "diastolic": 80, "pulse": 72}
+                    if exercise_id == "ex7"
+                    else {}
+                ),
             },
             reps=[],
             technique_events=[],
@@ -180,7 +185,11 @@ def test_pilot_today_completed_counts_completed_complexes(
     )
     assert sessions.status_code == 200
     assert all(row["status"] == "COMPLETED" for row in sessions.json())
-    assert all(row["duration_seconds"] == 60 for row in sessions.json())
+    assert all(row["duration_seconds"] == 70 for row in sessions.json())
+    assert all(
+        row["systolic"] == 120 and row["diastolic"] == 80 and row["pulse"] == 72
+        for row in sessions.json()
+    )
 
     patients = client.get("/api/v1/doctor/patients", headers=doctor_headers)
     row = next(item for item in patients.json() if item["patient"]["id"] == str(rehab_patient.id))
@@ -214,7 +223,7 @@ def test_pilot_settings_require_enabled_complex() -> None:
 
 def test_assign_program_rejects_wrong_exercises(client, doctor_headers, rehab_patient) -> None:
     payload = assign_payload(duration_days=1)
-    payload["settings"]["complexes"]["morning"]["exercises"][0]["exercise_id"] = "ex7"
+    payload["settings"]["complexes"]["morning"]["exercises"][0]["exercise_id"] = "ex8"
     response = client.post(
         f"/api/v1/doctor/patients/{rehab_patient.id}/assign-program",
         headers=doctor_headers,

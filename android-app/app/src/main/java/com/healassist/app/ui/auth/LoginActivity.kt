@@ -6,12 +6,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -26,9 +28,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.healassist.app.data.CredentialStore
 import com.healassist.app.ui.calendar.CalendarActivity
 
 class LoginActivity : ComponentActivity() {
@@ -52,11 +56,23 @@ private fun LoginScreen(
     onAuthenticated: () -> Unit,
     vm: LoginViewModel = viewModel(),
 ) {
+    val context = LocalContext.current
+    val credentialStore = remember { CredentialStore(context) }
     var login by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var rememberPassword by remember { mutableStateOf(false) }
     val loading by vm.isLoading.collectAsState()
     val error by vm.error.collectAsState()
     val session by vm.session.collectAsState()
+
+    LaunchedEffect(Unit) {
+        val saved = credentialStore.load()
+        if (saved != null) {
+            login = saved.login
+            password = saved.password
+            rememberPassword = true
+        }
+    }
 
     LaunchedEffect(session) {
         if (session != null) onAuthenticated()
@@ -96,6 +112,15 @@ private fun LoginScreen(
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
         )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(
+                checked = rememberPassword,
+                onCheckedChange = { rememberPassword = it },
+                enabled = !loading,
+            )
+            Text("Запомнить")
+        }
         Spacer(modifier = Modifier.height(12.dp))
         error?.let {
             Text(
@@ -106,7 +131,7 @@ private fun LoginScreen(
             Spacer(modifier = Modifier.height(12.dp))
         }
         Button(
-            onClick = { vm.login(login, password) },
+            onClick = { vm.login(login, password, rememberPassword) },
             enabled = !loading,
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) {

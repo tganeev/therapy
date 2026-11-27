@@ -6,12 +6,14 @@ import androidx.lifecycle.viewModelScope
 import com.healassist.app.data.ApiClient
 import com.healassist.app.data.AuthSession
 import com.healassist.app.data.AuthSessionStore
+import com.healassist.app.data.CredentialStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 class LoginViewModel(app: Application) : AndroidViewModel(app) {
     private val sessionStore = AuthSessionStore(app)
+    private val credentialStore = CredentialStore(app)
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
@@ -22,7 +24,7 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
     private val _session = MutableStateFlow<AuthSession?>(null)
     val session: StateFlow<AuthSession?> = _session
 
-    fun login(login: String, password: String) {
+    fun login(login: String, password: String, remember: Boolean) {
         if (_isLoading.value) return
         val cleanLogin = login.trim()
         if (cleanLogin.isBlank() || password.isBlank()) {
@@ -36,6 +38,11 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
                 val response = ApiClient.login(cleanLogin, password)
                 val authenticated = AuthSession.from(response, cleanLogin)
                 sessionStore.save(authenticated)
+                if (remember) {
+                    credentialStore.save(cleanLogin, password)
+                } else {
+                    credentialStore.clear()
+                }
                 _session.value = authenticated
             } catch (e: Exception) {
                 _error.value = e.message ?: "Не удалось войти"

@@ -16,7 +16,7 @@ describe('реабилитация после инсульта', () => {
     expect(settings.duration_days).toBe(120);
     expect(enabledSlots(settings)).toEqual(['morning', 'day', 'evening']);
     expect(settings.complexes.morning.exercises.map((item) => item.exercise_id)).toEqual([
-      'ex1', 'ex2', 'ex3', 'ex4', 'ex5', 'ex6',
+      'ex1', 'ex2', 'ex3', 'ex4', 'ex5', 'ex6', 'ex7',
     ]);
     expect(settings.complexes.day.exercises[0]).toMatchObject({
       sets: 2,
@@ -25,9 +25,9 @@ describe('реабилитация после инсульта', () => {
       difficulty: 'MEDIUM',
       use_custom_thresholds: false,
     });
-    expect(repsPerComplex(settings)).toBe(60);
+    expect(repsPerComplex(settings)).toBe(61);
     expect(complexesTotal(settings)).toBe(360);
-    expect(exercisesTotal(settings)).toBe(2160);
+    expect(exercisesTotal(settings)).toBe(2520);
   });
 
   it('нормализует сохранённые настройки и пороги сложности', () => {

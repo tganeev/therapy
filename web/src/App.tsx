@@ -7,6 +7,7 @@ import { Loading } from './components/ui';
 import { AboutPage } from './pages/AboutPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { ProgramsPage } from './pages/ProgramsPage';
 import { RoleSelectPage } from './pages/RoleSelectPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { PilotPatientNewPage } from './pilot/PilotPatientNewPage';
@@ -67,6 +68,7 @@ function DoctorRoutes() {
         <Route path="/patients/new" element={<PilotPatientNewPage />} />
         <Route path="/patients/:id" element={<PilotPatientPage />} />
         <Route path="/patients/:id/program" element={<PilotProgramPage />} />
+        <Route path="/programs" element={<ProgramsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="*" element={<NotFoundPage />} />

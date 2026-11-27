@@ -130,6 +130,18 @@
 нужный комплекс и в агрегаты кабинета. Повтор с тем же `id` идемпотентен;
 409 — `id` уже принадлежит другому пациенту.
 
+Для задания `ex7` («Замер давления и пульса») мобильный клиент шлёт ту же
+сессию без камеры, добавляя в `summary` поля `systolic`, `diastolic`, `pulse`.
+Сервер возвращает их в истории `GET /doctor/patients/{id}/sessions`, где они
+используются графиком давления/пульса.
+
+### `POST /api/v1/patient/change-password`
+
+Требует токен пациента. Тело:
+`{ "current_password": "старый", "new_password": "новый" }`.
+→ 204; → 400 при неверном текущем пароле; → 422, если новый пароль короче 6
+символов. JWT остаётся действующим.
+
 ## Загрузка сессии (клиент: Android/веб)
 
 ### `POST /api/v1/sessions`
@@ -285,7 +297,10 @@
     "tracked_ratio": 1.0,
     "duration_ms": 32000,
     "summary_state": "completed",
-    "slot": "morning"
+    "slot": "morning",
+    "systolic": 120,
+    "diastolic": 80,
+    "pulse": 72
   },
   "reps": [
     {
@@ -312,7 +327,9 @@
   `rep_quality.on_incorrect.prompt`), пуст для корректного;
 - `technique_events[].prompt_key` — ключи из `prompts` конфига упражнения;
 - `tracked_ratio` — доля кадров с достаточной видимостью; `summary_state`:
-  `completed | interrupted`.
+  `completed | interrupted`;
+- `slot` — комплекс реабилитации; `systolic`/`diastolic`/`pulse` — необязательные
+  показания задания `ex7` (давление и пульс).
 
 ## Ошибки
 

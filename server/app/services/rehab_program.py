@@ -144,6 +144,14 @@ def _matched_facts(
     return matched
 
 
+def _vital(sessions: list[SessionModel], key: str) -> int | None:
+    for session in sessions:
+        value = (session.summary or {}).get(key)
+        if isinstance(value, int):
+            return value
+    return None
+
+
 def _session_out(
     row: PlannedSession,
     facts: dict[tuple[date, str | None, str], list[SessionModel]],
@@ -158,6 +166,9 @@ def _session_out(
         slot=_slot(row),
         status="COMPLETED" if completed else "PENDING",
         duration_seconds=int(duration_ms / 1000) if completed else None,
+        systolic=_vital(sessions, "systolic") if completed else None,
+        diastolic=_vital(sessions, "diastolic") if completed else None,
+        pulse=_vital(sessions, "pulse") if completed else None,
         reps_done=(
             sum(session.summary.get("total_reps", 0) for session in sessions) if completed else None
         ),

@@ -49,6 +49,9 @@ class SessionSummary(BaseModel):
     duration_ms: int
     summary_state: Literal["completed", "interrupted"]
     slot: RehabSlot | None = None
+    systolic: int | None = Field(default=None, ge=50, le=300)
+    diastolic: int | None = Field(default=None, ge=30, le=200)
+    pulse: int | None = Field(default=None, ge=20, le=250)
 
 
 class ClientSessionCreate(BaseModel):

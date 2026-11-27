@@ -9,6 +9,11 @@ data class LoginResponse(
     @SerializedName("patient_id") val patientId: String?,
 )
 
+data class PasswordChangeInput(
+    @SerializedName("current_password") val currentPassword: String,
+    @SerializedName("new_password") val newPassword: String,
+)
+
 data class AuthSession(
     val token: String,
     val patientId: String,

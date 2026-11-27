@@ -1,0 +1,31 @@
+package com.healassist.app.ui
+
+import android.content.Context
+import android.content.Intent
+import com.healassist.app.data.ComplexType
+import com.healassist.app.data.isMeasurementExercise
+import com.healassist.app.ui.measurement.MeasurementActivity
+
+object SessionFlow {
+    fun open(
+        context: Context,
+        exerciseId: String,
+        pendingIds: List<String>,
+        isFirst: Boolean = false,
+        complexType: String = ComplexType.MORNING,
+    ) {
+        if (pendingIds.isEmpty()) return
+        val target = if (isMeasurementExercise(exerciseId)) {
+            MeasurementActivity::class.java
+        } else {
+            SessionActivity::class.java
+        }
+        val intent = Intent(context, target).apply {
+            putExtra(SessionActivity.EXTRA_EXERCISE_ID, exerciseId)
+            putExtra(SessionActivity.EXTRA_PENDING_LIST, ArrayList(pendingIds))
+            putExtra(SessionActivity.EXTRA_IS_FIRST, isFirst)
+            putExtra(SessionActivity.EXTRA_COMPLEX_TYPE, complexType)
+        }
+        context.startActivity(intent)
+    }
+}

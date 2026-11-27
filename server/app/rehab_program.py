@@ -20,7 +20,11 @@ EXERCISES = (
     ("ex4", "Подушечки"),
     ("ex5", "Стена"),
     ("ex6", "Пианино"),
+    ("ex7", "Замер давления и пульса"),
 )
+
+MEASUREMENT_EXERCISE_ID = "ex7"
+EXERCISE_IDS = tuple(exercise_id for exercise_id, _ in EXERCISES)
 
 DIFFICULTIES = ("EASY", "MEDIUM", "HARD")
 
@@ -104,19 +108,21 @@ def thresholds_for(difficulty: str) -> dict[str, int | float]:
 
 
 def default_settings() -> dict:
-    exercises = [
-        {
-            "exercise_id": exercise_id,
-            "name": name,
-            "sets": 2,
-            "reps": 5,
-            "rest_seconds": 10,
-            "difficulty": "MEDIUM",
-            "use_custom_thresholds": False,
-            "custom_thresholds": thresholds_for("MEDIUM"),
-        }
-        for exercise_id, name in EXERCISES
-    ]
+    exercises = []
+    for exercise_id, name in EXERCISES:
+        is_measurement = exercise_id == MEASUREMENT_EXERCISE_ID
+        exercises.append(
+            {
+                "exercise_id": exercise_id,
+                "name": name,
+                "sets": 1 if is_measurement else 2,
+                "reps": 1 if is_measurement else 5,
+                "rest_seconds": 0 if is_measurement else 10,
+                "difficulty": "MEDIUM",
+                "use_custom_thresholds": False,
+                "custom_thresholds": thresholds_for("MEDIUM"),
+            }
+        )
 
     def complex_exercises() -> list[dict]:
         return [dict(item, custom_thresholds=dict(item["custom_thresholds"])) for item in exercises]

@@ -1,7 +1,11 @@
 package com.healassist.app.data
 
+const val MEASUREMENT_EXERCISE_ID = "ex7"
+
+fun isMeasurementExercise(exerciseId: String): Boolean = exerciseId == MEASUREMENT_EXERCISE_ID
+
 enum class ExerciseType {
-    FINGER, SQUAT
+    FINGER, SQUAT, MEASUREMENT
 }
 
 data class ExerciseModel(

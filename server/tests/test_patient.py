@@ -50,6 +50,34 @@ def test_patient_overview_requires_token(client) -> None:
     assert response.status_code == 401
 
 
+def test_patient_can_change_password(client, patient_credentials, patient_headers) -> None:
+    response = client.post(
+        "/api/v1/patient/change-password",
+        headers=patient_headers,
+        json={
+            "current_password": patient_credentials["password"],
+            "new_password": "new-patient-pass",
+        },
+    )
+    assert response.status_code == 204, response.text
+
+    assert client.post("/api/v1/auth/login", json=patient_credentials).status_code == 401
+    assert client.post(
+        "/api/v1/auth/login",
+        json={**patient_credentials, "password": "new-patient-pass"},
+    ).status_code == 200
+
+
+def test_patient_change_password_checks_current(client, patient_headers) -> None:
+    response = client.post(
+        "/api/v1/patient/change-password",
+        headers=patient_headers,
+        json={"current_password": "wrong-pass", "new_password": "new-patient-pass"},
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Неверный текущий пароль"
+
+
 def _assign_program(client, patient_id, doctor_headers) -> None:
     settings = default_settings()
     settings["duration_days"] = 2

@@ -36,9 +36,11 @@ import com.healassist.app.data.ComplexType
 import com.healassist.app.data.ExerciseModel
 import com.healassist.app.data.ExerciseType
 import com.healassist.app.data.ExerciseThresholds
+import com.healassist.app.data.MEASUREMENT_EXERCISE_ID
 import com.healassist.app.data.PoseCounterDatabase
 import com.healassist.app.data.SessionSummaryUpload
 import com.healassist.app.data.SessionUpload
+import com.healassist.app.data.isMeasurementExercise
 import com.healassist.app.data.ProgramSettings
 import com.healassist.app.data.ProgramSettingsStore
 import com.healassist.app.data.ScheduledStatus
@@ -68,6 +70,7 @@ class SessionActivity : AppCompatActivity() {
         private const val EXERCISE_THUMB_ID = "ex4"
         private const val EXERCISE_WALL_ID = "ex5"
         private const val EXERCISE_PIANO_ID = "ex6"
+        private const val EXERCISE_MEASUREMENT_ID = MEASUREMENT_EXERCISE_ID
         private const val WALL_CALIBRATION_FRAMES_REQUIRED = 18
         private const val WALL_LIFT_TOLERANCE = 0.02f
         private const val WALL_CALIBRATION_MAX_ORDINARY_LIFT = 0.15f
@@ -101,7 +104,16 @@ class SessionActivity : AppCompatActivity() {
         ExerciseModel("ex3", "Когти", "Согните пальцы в средних суставах, имитируя кошачьи когти, не сжимая кулак. Затем выпрямите.", 2, 5, 10, ExerciseType.FINGER),
         ExerciseModel("ex4", "Подушечки", "Большим пальцем поочередно касайтесь подушечек остальных пальцев.", 2, 5, 10, ExerciseType.FINGER),
         ExerciseModel("ex5", "Стена", "Ладонь на столе. По очереди поднимайте каждый палец", 2, 5, 10, ExerciseType.FINGER),
-        ExerciseModel("ex6", "Пианино", "Ладонь на столе. По очереди поднимайте каждый палец", 2, 5, 10, ExerciseType.FINGER)
+        ExerciseModel("ex6", "Пианино", "Ладонь на столе. По очереди поднимайте каждый палец", 2, 5, 10, ExerciseType.FINGER),
+        ExerciseModel(
+            MEASUREMENT_EXERCISE_ID,
+            "Замер давления и пульса",
+            "Введите показания давления и пульса в открывшейся форме.",
+            1,
+            1,
+            0,
+            ExerciseType.MEASUREMENT,
+        )
     )
 
     private lateinit var programSettings: ProgramSettings
@@ -171,6 +183,24 @@ class SessionActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val initialExerciseId = intent.getStringExtra(EXTRA_EXERCISE_ID) ?: "ex1"
+        val initialPendingIds = intent.getStringArrayListExtra(EXTRA_PENDING_LIST)
+            ?: mutableListOf(initialExerciseId)
+        val initialIsFirst = intent.getBooleanExtra(EXTRA_IS_FIRST, false)
+        val initialComplexType = intent.getStringExtra(EXTRA_COMPLEX_TYPE) ?: ComplexType.MORNING
+        if (isMeasurementExercise(initialExerciseId)) {
+            SessionFlow.open(
+                context = this,
+                exerciseId = initialExerciseId,
+                pendingIds = initialPendingIds,
+                isFirst = initialIsFirst,
+                complexType = initialComplexType,
+            )
+            finish()
+            return
+        }
+
         setContentView(R.layout.activity_session)
 
         viewFinder = findViewById(R.id.sessionViewFinder)
@@ -193,10 +223,10 @@ class SessionActivity : AppCompatActivity() {
             finish()
         }
 
-        currentExerciseId = intent.getStringExtra(EXTRA_EXERCISE_ID) ?: "ex1"
-        pendingIds = intent.getStringArrayListExtra(EXTRA_PENDING_LIST) ?: mutableListOf(currentExerciseId)
-        isFirstExerciseInSession = intent.getBooleanExtra(EXTRA_IS_FIRST, false)
-        currentComplexType = intent.getStringExtra(EXTRA_COMPLEX_TYPE) ?: ComplexType.MORNING
+        currentExerciseId = initialExerciseId
+        pendingIds = initialPendingIds
+        isFirstExerciseInSession = initialIsFirst
+        currentComplexType = initialComplexType
 
         AppLogger.log(
             "SESSION",
@@ -232,7 +262,7 @@ class SessionActivity : AppCompatActivity() {
     private fun setupCircleClickListeners() {
         val circleIds = listOf<Int>(
             R.id.circle1, R.id.circle2, R.id.circle3,
-            R.id.circle4, R.id.circle5, R.id.circle6
+            R.id.circle4, R.id.circle5, R.id.circle6, R.id.circle7
         )
         for (i in allExercises.indices) {
             val circle = findViewById<TextView>(circleIds[i])
@@ -245,6 +275,19 @@ class SessionActivity : AppCompatActivity() {
         restJob?.cancel()
         restJob = null
         AppLogger.log("SESSION", "Manual switch: $currentExerciseId -> $newExerciseId")
+        if (isMeasurementExercise(newExerciseId)) {
+            val nextPending = (listOf(newExerciseId) + pendingIds.filter { it != newExerciseId })
+                .distinct()
+            SessionFlow.open(
+                context = this,
+                exerciseId = newExerciseId,
+                pendingIds = nextPending,
+                isFirst = false,
+                complexType = currentComplexType,
+            )
+            finish()
+            return
+        }
         currentExerciseId = newExerciseId
         currentSet = 1
         repsInSet = 0
@@ -938,6 +981,21 @@ class SessionActivity : AppCompatActivity() {
             delay(2500L)
 
             pendingIds.remove(currentExerciseId)
+            if (pendingIds.isNotEmpty() && isMeasurementExercise(pendingIds.first())) {
+                val nextExerciseId = pendingIds.first()
+                AppLogger.log("SESSION", "Next task is measurement: $nextExerciseId")
+                TtsManager.speak("Измерьте давление и пульс.")
+                delay(1000L)
+                SessionFlow.open(
+                    context = this@SessionActivity,
+                    exerciseId = nextExerciseId,
+                    pendingIds = pendingIds,
+                    isFirst = false,
+                    complexType = currentComplexType,
+                )
+                finish()
+                return@launch
+            }
             if (pendingIds.isNotEmpty()) {
                 currentExerciseId = pendingIds.first()
                 currentSet = 1
@@ -966,7 +1024,7 @@ class SessionActivity : AppCompatActivity() {
     private fun updateCircles(completedId: String? = null) {
         val circleIds = listOf<Int>(
             R.id.circle1, R.id.circle2, R.id.circle3,
-            R.id.circle4, R.id.circle5, R.id.circle6
+            R.id.circle4, R.id.circle5, R.id.circle6, R.id.circle7
         )
         for (i in allExercises.indices) {
             val exId = allExercises[i].id

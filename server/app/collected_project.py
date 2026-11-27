@@ -187,6 +187,9 @@ class SessionSummary(BaseModel):
     duration_ms: int
     summary_state: Literal["completed", "interrupted"]
     slot: RehabSlot | None = None
+    systolic: int | None = Field(default=None, ge=50, le=300)
+    diastolic: int | None = Field(default=None, ge=30, le=200)
+    pulse: int | None = Field(default=None, ge=20, le=250)
 
 
 class ClientSessionCreate(BaseModel):
@@ -723,10 +726,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session as DbSession
 
 from app.api.deps import require_patient
+from app.core.security import hash_password, verify_password
 from app.db.session import get_db
 from app.models.session import Session as SessionModel
 from app.models.user import User
 from app.schemas.patient_app import (
+    PasswordChangeIn,
     PatientCabinetOverview,
     ProgramInstallIn,
     ProgramInstallOut,
@@ -762,6 +767,22 @@ def overview(
         program=planning_service.program_detail(db, patient.id),
         sessions=[SessionOut.model_validate(row) for row in sessions],
     )
+
+
+@router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
+def change_password(
+    payload: PasswordChangeIn,
+    patient: User = Depends(require_patient),
+    db: DbSession = Depends(get_db),
+) -> None:
+    """Меняет пароль пациента после проверки текущего."""
+    if not verify_password(payload.current_password, patient.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Неверный текущий пароль",
+        )
+    patient.password_hash = hash_password(payload.new_password)
+    db.commit()
 
 
 @router.post("/program/install", response_model=ProgramInstallOut)
@@ -806,6 +827,7 @@ def create_patient_session(
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session as DbSession
+from fastapi.responses import JSONResponse
 
 from app.api.deps import require_doctor
 from app.db.session import get_db
@@ -1250,7 +1272,11 @@ EXERCISES = (
     ("ex4", "Подушечки"),
     ("ex5", "Стена"),
     ("ex6", "Пианино"),
+    ("ex7", "Замер давления и пульса"),
 )
+
+MEASUREMENT_EXERCISE_ID = "ex7"
+EXERCISE_IDS = tuple(exercise_id for exercise_id, _ in EXERCISES)
 
 DIFFICULTIES = ("EASY", "MEDIUM", "HARD")
 
@@ -1334,19 +1360,21 @@ def thresholds_for(difficulty: str) -> dict[str, int | float]:
 
 
 def default_settings() -> dict:
-    exercises = [
-        {
-            "exercise_id": exercise_id,
-            "name": name,
-            "sets": 2,
-            "reps": 5,
-            "rest_seconds": 10,
-            "difficulty": "MEDIUM",
-            "use_custom_thresholds": False,
-            "custom_thresholds": thresholds_for("MEDIUM"),
-        }
-        for exercise_id, name in EXERCISES
-    ]
+    exercises = []
+    for exercise_id, name in EXERCISES:
+        is_measurement = exercise_id == MEASUREMENT_EXERCISE_ID
+        exercises.append(
+            {
+                "exercise_id": exercise_id,
+                "name": name,
+                "sets": 1 if is_measurement else 2,
+                "reps": 1 if is_measurement else 5,
+                "rest_seconds": 0 if is_measurement else 10,
+                "difficulty": "MEDIUM",
+                "use_custom_thresholds": False,
+                "custom_thresholds": thresholds_for("MEDIUM"),
+            }
+        )
 
     def complex_exercises() -> list[dict]:
         return [dict(item, custom_thresholds=dict(item["custom_thresholds"])) for item in exercises]
@@ -1497,7 +1525,7 @@ class PatientDetailOut(BaseModel):
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.schemas.patient import PatientOut
 from app.schemas.planning import ProgramDetailOut
@@ -1525,6 +1553,13 @@ class ProgramInstallOut(BaseModel):
     installed_at: datetime
 
 
+class PasswordChangeIn(BaseModel):
+    """Смена пароля пациентом из личного кабинета."""
+
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=6, max_length=128)
+
+
 
 # ======================================================================
 # Модуль: app/schemas/planning.py
@@ -1542,7 +1577,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.rehab_program import SLOTS, default_settings, thresholds_for
+from app.rehab_program import EXERCISE_IDS, SLOTS, default_settings, thresholds_for
 
 RehabSlot = Literal["morning", "day", "evening"]
 
@@ -1609,7 +1644,7 @@ class ExerciseThresholdsIn(BaseModel):
 
 
 class RehabExerciseSettingsIn(BaseModel):
-    exercise_id: str = Field(pattern=r"^ex[1-6]$")
+    exercise_id: str = Field(pattern=r"^ex[1-7]$")
     name: str = Field(min_length=1, max_length=100)
     sets: int = Field(ge=1, le=20)
     reps: int = Field(ge=1, le=50)
@@ -1634,10 +1669,10 @@ class RehabComplexSettingsIn(BaseModel):
     @field_validator("exercises")
     @classmethod
     def check_exercises(cls, value: list[RehabExerciseSettingsIn]) -> list[RehabExerciseSettingsIn]:
-        expected = {f"ex{index}" for index in range(1, 7)}
+        expected = set(EXERCISE_IDS)
         ids = [item.exercise_id for item in value]
         if len(ids) != len(set(ids)) or not set(ids).issubset(expected):
-            raise ValueError("exercises: ожидались ex1..ex6 без повторов")
+            raise ValueError(f"exercises: ожидались {', '.join(EXERCISE_IDS)} без повторов")
         return value
 
 
@@ -2602,6 +2637,14 @@ def _matched_facts(
     return matched
 
 
+def _vital(sessions: list[SessionModel], key: str) -> int | None:
+    for session in sessions:
+        value = (session.summary or {}).get(key)
+        if isinstance(value, int):
+            return value
+    return None
+
+
 def _session_out(
     row: PlannedSession,
     facts: dict[tuple[date, str | None, str], list[SessionModel]],
@@ -2616,6 +2659,9 @@ def _session_out(
         slot=_slot(row),
         status="COMPLETED" if completed else "PENDING",
         duration_seconds=int(duration_ms / 1000) if completed else None,
+        systolic=_vital(sessions, "systolic") if completed else None,
+        diastolic=_vital(sessions, "diastolic") if completed else None,
+        pulse=_vital(sessions, "pulse") if completed else None,
         reps_done=(
             sum(session.summary.get("total_reps", 0) for session in sessions) if completed else None
         ),

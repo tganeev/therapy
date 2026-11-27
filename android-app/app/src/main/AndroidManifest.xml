@@ -37,6 +37,13 @@
             android:name=".ui.logs.LogsActivity"
             android:exported="false" />
 
+        <!-- Замер давления и пульса без камеры -->
+        <activity
+            android:name=".ui.measurement.MeasurementActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            tools:ignore="LockedOrientationActivity" />
+
         <!-- Экран с камерой (добавлена тема AppCompat) -->
         <activity
             android:name=".ui.SessionActivity"

@@ -39,6 +39,9 @@ data class SessionSummaryUpload(
     @SerializedName("duration_ms") val durationMs: Long,
     @SerializedName("summary_state") val summaryState: String = "completed",
     val slot: String,
+    val systolic: Int? = null,
+    val diastolic: Int? = null,
+    val pulse: Int? = null,
 )
 
 data class SessionUpload(

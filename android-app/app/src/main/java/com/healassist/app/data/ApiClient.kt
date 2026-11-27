@@ -24,7 +24,17 @@ object ApiClient {
         gson.fromJson(json, LoginResponse::class.java) ?: throw ApiException("Пустой ответ сервера")
     }
 
-        suspend fun patientOverview(token: String): PatientOverviewResponse =
+    suspend fun changePassword(
+        token: String,
+        currentPassword: String,
+        newPassword: String,
+    ) = withContext(Dispatchers.IO) {
+        val body = gson.toJson(PasswordChangeInput(currentPassword, newPassword))
+        request("POST", "/patient/change-password", token = token, body = body)
+        Unit
+    }
+
+    suspend fun patientOverview(token: String): PatientOverviewResponse =
         withContext(Dispatchers.IO) {
             val json = request("GET", "/patient/overview", token = token, body = null)
             gson.fromJson(json, PatientOverviewResponse::class.java)

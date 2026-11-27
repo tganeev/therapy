@@ -121,6 +121,17 @@
                 android:textColor="#CCCCCC"
                 android:textSize="18sp" />
 
+            <!-- Задание 7 (Замер давления и пульса) -->
+            <TextView
+                android:id="@+id/circle7"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/circle_inactive"
+                android:gravity="center"
+                android:text="7"
+                android:textColor="#CCCCCC"
+                android:textSize="18sp" />
+
         </LinearLayout>
     </HorizontalScrollView>
 

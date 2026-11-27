@@ -7,7 +7,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.schemas.patient import PatientOut
 from app.schemas.planning import ProgramDetailOut
@@ -33,3 +33,10 @@ class ProgramInstallOut(BaseModel):
 
     assignment_id: uuid.UUID
     installed_at: datetime
+
+
+class PasswordChangeIn(BaseModel):
+    """Смена пароля пациентом из личного кабинета."""
+
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=6, max_length=128)

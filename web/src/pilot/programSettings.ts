@@ -104,6 +104,8 @@ export const THRESHOLD_FIELDS: ThresholdField[] = [
   { key: 'wall_down_delta', label: 'Стена — другие пальцы', min: 0, max: 1, step: 0.005 },
 ];
 
+export const MEASUREMENT_EXERCISE_ID = 'ex7';
+
 export const EXERCISE_OPTIONS: Array<{ id: string; name: string }> = [
   { id: 'ex1', name: 'Сжатие кулака' },
   { id: 'ex2', name: 'Веер' },
@@ -111,6 +113,7 @@ export const EXERCISE_OPTIONS: Array<{ id: string; name: string }> = [
   { id: 'ex4', name: 'Подушечки' },
   { id: 'ex5', name: 'Стена' },
   { id: 'ex6', name: 'Пианино' },
+  { id: MEASUREMENT_EXERCISE_ID, name: 'Замер давления и пульса' },
 ];
 
 function clone<T>(value: T): T {
@@ -118,16 +121,19 @@ function clone<T>(value: T): T {
 }
 
 function defaultExercises(): RehabExerciseSettings[] {
-  return EXERCISE_OPTIONS.map(({ id, name }) => ({
-    exercise_id: id,
-    name,
-    sets: 2,
-    reps: 5,
-    rest_seconds: 10,
-    difficulty: 'MEDIUM',
-    use_custom_thresholds: false,
-    custom_thresholds: clone(DEFAULT_THRESHOLDS),
-  }));
+  return EXERCISE_OPTIONS.map(({ id, name }) => {
+    const isMeasurement = id === MEASUREMENT_EXERCISE_ID;
+    return {
+      exercise_id: id,
+      name,
+      sets: isMeasurement ? 1 : 2,
+      reps: isMeasurement ? 1 : 5,
+      rest_seconds: isMeasurement ? 0 : 10,
+      difficulty: 'MEDIUM',
+      use_custom_thresholds: false,
+      custom_thresholds: clone(DEFAULT_THRESHOLDS),
+    };
+  });
 }
 
 export function defaultSettings(): RehabProgramSettings {

@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.rehab_program import SLOTS, default_settings, thresholds_for
+from app.rehab_program import EXERCISE_IDS, SLOTS, default_settings, thresholds_for
 
 RehabSlot = Literal["morning", "day", "evening"]
 
@@ -77,7 +77,7 @@ class ExerciseThresholdsIn(BaseModel):
 
 
 class RehabExerciseSettingsIn(BaseModel):
-    exercise_id: str = Field(pattern=r"^ex[1-6]$")
+    exercise_id: str = Field(pattern=r"^ex[1-7]$")
     name: str = Field(min_length=1, max_length=100)
     sets: int = Field(ge=1, le=20)
     reps: int = Field(ge=1, le=50)
@@ -102,10 +102,10 @@ class RehabComplexSettingsIn(BaseModel):
     @field_validator("exercises")
     @classmethod
     def check_exercises(cls, value: list[RehabExerciseSettingsIn]) -> list[RehabExerciseSettingsIn]:
-        expected = {f"ex{index}" for index in range(1, 7)}
+        expected = set(EXERCISE_IDS)
         ids = [item.exercise_id for item in value]
         if len(ids) != len(set(ids)) or not set(ids).issubset(expected):
-            raise ValueError("exercises: ожидались ex1..ex6 без повторов")
+            raise ValueError(f"exercises: ожидались {', '.join(EXERCISE_IDS)} без повторов")
         return value
 
 

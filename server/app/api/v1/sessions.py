@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session as DbSession
+from fastapi.responses import JSONResponse
 
 from app.api.deps import require_doctor
 from app.db.session import get_db

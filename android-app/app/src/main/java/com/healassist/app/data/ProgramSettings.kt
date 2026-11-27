@@ -143,9 +143,14 @@ data class ProgramSettings(
         fun defaultExercises(): List<ExerciseSettings> {
             val template = RehabProgramCatalog.STROKE_REHABILITATION
             return template.exerciseIds.indices.map { i ->
+                val exerciseId = template.exerciseIds[i]
+                val isMeasurement = isMeasurementExercise(exerciseId)
                 ExerciseSettings(
-                    exerciseId = template.exerciseIds[i],
+                    exerciseId = exerciseId,
                     name = template.exerciseNames[i],
+                    sets = if (isMeasurement) 1 else 2,
+                    reps = if (isMeasurement) 1 else 5,
+                    restSeconds = if (isMeasurement) 0 else 10,
                 )
             }
         }

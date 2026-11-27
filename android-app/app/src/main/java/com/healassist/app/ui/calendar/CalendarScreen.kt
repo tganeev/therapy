@@ -32,9 +32,10 @@ import com.healassist.app.data.AuthSessionStore
 import com.healassist.app.data.ComplexType
 import com.healassist.app.data.ScheduledExerciseEntity
 import com.healassist.app.data.ScheduledStatus
-import com.healassist.app.ui.SessionActivity
+import com.healassist.app.ui.SessionFlow
 import com.healassist.app.ui.auth.LoginActivity
 import com.healassist.app.ui.logs.LogsScreen
+import com.healassist.app.ui.profile.ProfileScreen
 import com.healassist.app.ui.programs.ProgramsScreen
 import com.healassist.app.utils.AppLogger
 import java.time.DayOfWeek
@@ -62,6 +63,10 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
     // Состояние "показать экран программ"
     var showPrograms by remember { mutableStateOf(false) }
 
+    var showProfile by remember { mutableStateOf(false) }
+
+    val currentSession = remember { AuthSessionStore(context).current() }
+
     // Состояние меню-бургера
     var menuExpanded by remember { mutableStateOf(false) }
 
@@ -83,6 +88,17 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
     }
 
 
+    if (showProfile && currentSession != null) {
+        ProfileScreen(
+            session = currentSession,
+            onBack = {
+                showProfile = false
+                vm.refresh()
+            },
+        )
+        return
+    }
+
     if (showPrograms) {
         ProgramsScreen(onBack = {
             showPrograms = false
@@ -99,7 +115,20 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("HealAssist") },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("HealAssist")
+                        if (!currentSession?.login.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = currentSession!!.login,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.clickable { showProfile = true },
+                            )
+                        }
+                    }
+                },
                 navigationIcon = {
                     Box {
                         IconButton(onClick = { menuExpanded = true }) {
@@ -121,6 +150,13 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
                                 onClick = {
                                     menuExpanded = false
                                     showLogs = true
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Личный кабинет") },
+                                onClick = {
+                                    menuExpanded = false
+                                    showProfile = true
                                 }
                             )
                             DropdownMenuItem(
@@ -199,16 +235,13 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
                                 title = title,
                                 exercises = exercises,
                                 onStart = { pendingIds ->
-                                    val intent = Intent(context, SessionActivity::class.java).apply {
-                                        putExtra(SessionActivity.EXTRA_EXERCISE_ID, pendingIds.first())
-                                        putExtra(SessionActivity.EXTRA_PENDING_LIST, ArrayList(pendingIds))
-                                        putExtra(
-                                            SessionActivity.EXTRA_IS_FIRST,
-                                            pendingIds.contains("ex1")
-                                        )
-                                        putExtra(SessionActivity.EXTRA_COMPLEX_TYPE, complexType)
-                                    }
-                                    context.startActivity(intent)
+                                    SessionFlow.open(
+                                        context = context,
+                                        exerciseId = pendingIds.first(),
+                                        pendingIds = pendingIds,
+                                        isFirst = pendingIds.contains("ex1"),
+                                        complexType = complexType,
+                                    )
                                 }
                             )
                         }

@@ -30,9 +30,9 @@ object RehabProgramCatalog {
         id = "stroke-rehabilitation-120",
         title = "Реабилитация после инсульта",
         description = "120-дневная программа восстановления мелкой моторики рук. " +
-            "Каждый день включает утренний и вечерний комплексы из 6 упражнений.",
+            "Каждый день включает утренний и вечерний комплексы из 7 заданий.",
         durationDays = 120,
-        exerciseIds = listOf("ex1", "ex2", "ex3", "ex4", "ex5", "ex6"),
+        exerciseIds = listOf("ex1", "ex2", "ex3", "ex4", "ex5", "ex6", MEASUREMENT_EXERCISE_ID),
         exerciseNames = listOf(
             "Сжатие кулака",
             "Веер",
@@ -40,6 +40,7 @@ object RehabProgramCatalog {
             "Подушечки",
             "Стена",
             "Пианино",
+            "Замер давления и пульса",
         ),
     )
 
@@ -78,7 +79,7 @@ object ProgramInstaller {
                 ProgramExerciseEntity(
                     id = exerciseId,
                     programId = program.id,
-                    exerciseType = "FINGER",
+                    exerciseType = if (isMeasurementExercise(exerciseId)) "MEASUREMENT" else "FINGER",
                     targetReps = exerciseSettings.reps,
                     targetSets = exerciseSettings.sets,
                     restSeconds = exerciseSettings.restSeconds,
