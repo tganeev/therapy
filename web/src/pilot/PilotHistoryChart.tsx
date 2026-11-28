@@ -318,42 +318,11 @@ export function PilotHistoryChart({
             <option value="vitals">Давление и пульс</option>
           </select>
         </label>
-        <div className="pilot-period-filters">
-          <label className="field">
-            <span>С</span>
-            <input
-              type="date"
-              value={effectiveFrom}
-              min={bounds.from ?? undefined}
-              max={effectiveTo || undefined}
-              onChange={(event) => changeFrom(event.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span>По</span>
-            <input
-              type="date"
-              value={effectiveTo}
-              min={effectiveFrom || undefined}
-              max={bounds.to ?? undefined}
-              onChange={(event) => changeTo(event.target.value)}
-            />
-          </label>
-          <button
-            type="button"
-            className="btn btn-ghost btn-small"
-            onClick={() => {
-              setFromDate('');
-              setToDate('');
-            }}
-          >
-            Весь период
-          </button>
-        </div>
         {metric === 'vitals' && (
-          <>
+          <div className="field">
+            <span>Значения</span>
             <details className="pilot-field-menu">
-              <summary>Значения: {fieldsSummary}</summary>
+              <summary>{fieldsSummary}</summary>
               <div className="pilot-field-menu-popover">
                 <label className="pilot-field-menu-option">
                   <input
@@ -378,25 +347,40 @@ export function PilotHistoryChart({
                 ))}
               </div>
             </details>
-            <div className="pilot-slot-filters">
-              {SLOTS.map(({ key, title }) => (
-                <label className="pilot-slot-filter" key={key}>
-                  <span>{title}</span>
-                  <input
-                    type="checkbox"
-                    checked={selectedSlots.includes(key)}
-                    onChange={() => toggleSlot(key)}
-                  />
-                </label>
-              ))}
-            </div>
-          </>
+          </div>
         )}
-        <p className="card-note">
-          {metric === 'time'
-            ? 'Сумма времени выполненных комплексов по датам.'
-            : 'Несколько кривых проходят по утрам, дням и вечерам выбранного периода.'}
-        </p>
+        <div className="pilot-period-filters">
+          <label className="field">
+            <span>С</span>
+            <input
+              type="date"
+              value={effectiveFrom}
+              onChange={(event) => changeFrom(event.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>По</span>
+            <input
+              type="date"
+              value={effectiveTo}
+              onChange={(event) => changeTo(event.target.value)}
+            />
+          </label>
+        </div>
+        {metric === 'vitals' && (
+          <div className="pilot-slot-filters">
+            {SLOTS.map(({ key, title }) => (
+              <label className="pilot-slot-filter" key={key}>
+                <span>{title}</span>
+                <input
+                  type="checkbox"
+                  checked={selectedSlots.includes(key)}
+                  onChange={() => toggleSlot(key)}
+                />
+              </label>
+            ))}
+          </div>
+        )}
       </div>
       {metric === 'time' ? (
         <ResponsiveContainer width="100%" height={320}>

@@ -279,18 +279,24 @@
 
 .pilot-field-menu {
   position: relative;
+  width: 100%;
   min-width: 190px;
   font-size: 13px;
 }
 .pilot-field-menu > summary {
   list-style: none;
   cursor: pointer;
-  padding: 9px 34px 9px 11px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 10px 34px 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
   background: var(--card);
   color: var(--text);
-  font-weight: 600;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
 }
 .pilot-field-menu > summary::-webkit-details-marker { display: none; }
 .pilot-field-menu > summary::after {
@@ -355,7 +361,7 @@
   flex-wrap: wrap;
   margin-bottom: 8px;
 }
-.pilot-chart-head .field { min-width: 190px; }
+.pilot-chart-head .field { margin: 0; min-width: 190px; }
 .pilot-chart-head .card-note { margin: 0; }
 
 .pilot-vitals-svg {
