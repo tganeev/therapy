@@ -3,11 +3,14 @@ package com.healassist.app.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.Matrix
 import android.os.Bundle
 import android.os.SystemClock
+import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -64,6 +67,7 @@ class SessionActivity : AppCompatActivity() {
         const val EXTRA_PENDING_LIST = "pending_list"
         const val EXTRA_IS_FIRST = "is_first"
         const val EXTRA_COMPLEX_TYPE = "complex_type"
+        const val EXTRA_COMPLEX_IDS = "complex_ids"
         private const val EXERCISE_FIRST_ID = "ex1"
         private const val EXERCISE_FAN_ID = "ex2"
         private const val EXERCISE_CLAW_ID = "ex3"
@@ -93,6 +97,9 @@ class SessionActivity : AppCompatActivity() {
     private lateinit var statusText: TextView
     private lateinit var exitButton: Button
     private lateinit var restTimerText: TextView
+    private lateinit var circleContainer: LinearLayout
+    private val circleViews = mutableListOf<TextView>()
+    private lateinit var sessionExerciseIds: List<String>
 
     private var helper: HandLandmarkerHelper? = null
     private var cameraProvider: ProcessCameraProvider? = null
@@ -118,8 +125,17 @@ class SessionActivity : AppCompatActivity() {
 
     private lateinit var programSettings: ProgramSettings
     private val allExercises: List<ExerciseModel>
-        get() = baseExercises.map { base ->
-            val settings = programSettings.exercise(base.id)
+        get() = sessionExerciseIds.map { id ->
+            val base = baseExercises.find { it.id == id } ?: ExerciseModel(
+                id = id,
+                name = id,
+                instruction = "",
+                targetSets = 1,
+                repsPerSet = 1,
+                restBetweenSetsSec = 0,
+                type = if (isMeasurementExercise(id)) ExerciseType.MEASUREMENT else ExerciseType.FINGER,
+            )
+            val settings = programSettings.exercise(id)
             base.copy(
                 targetSets = settings.sets,
                 repsPerSet = settings.reps,
@@ -187,6 +203,12 @@ class SessionActivity : AppCompatActivity() {
         val initialExerciseId = intent.getStringExtra(EXTRA_EXERCISE_ID) ?: "ex1"
         val initialPendingIds = intent.getStringArrayListExtra(EXTRA_PENDING_LIST)
             ?: mutableListOf(initialExerciseId)
+        val initialComplexIds = intent.getStringArrayListExtra(EXTRA_COMPLEX_IDS)
+            ?: initialPendingIds
+        val sessionIds = initialComplexIds.toMutableList()
+        initialPendingIds.forEach { if (!sessionIds.contains(it)) sessionIds.add(it) }
+        if (!sessionIds.contains(initialExerciseId)) sessionIds.add(0, initialExerciseId)
+        sessionExerciseIds = sessionIds.distinct()
         val initialIsFirst = intent.getBooleanExtra(EXTRA_IS_FIRST, false)
         val initialComplexType = intent.getStringExtra(EXTRA_COMPLEX_TYPE) ?: ComplexType.MORNING
         if (isMeasurementExercise(initialExerciseId)) {
@@ -196,6 +218,7 @@ class SessionActivity : AppCompatActivity() {
                 pendingIds = initialPendingIds,
                 isFirst = initialIsFirst,
                 complexType = initialComplexType,
+                complexIds = sessionExerciseIds,
             )
             finish()
             return
@@ -211,12 +234,12 @@ class SessionActivity : AppCompatActivity() {
         exitButton = findViewById(R.id.sessionPauseButton)
         restTimerText = findViewById(R.id.restTimerText)
 
-        programSettings = ProgramSettingsStore(this).load()
+        programSettings = ProgramSettingsStore(this, AuthSessionStore(this).current()?.patientId).load()
         AppLogger.log(
             "SETTINGS",
             "Loaded: duration=${programSettings.durationDays}, exercises=${programSettings.exercises.size}"
         )
-        setupCircleClickListeners()
+        setupCircles()
         exitButton.text = "Выход"
         exitButton.setOnClickListener {
             TtsManager.stop()
@@ -259,16 +282,29 @@ class SessionActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupCircleClickListeners() {
-        val circleIds = listOf<Int>(
-            R.id.circle1, R.id.circle2, R.id.circle3,
-            R.id.circle4, R.id.circle5, R.id.circle6, R.id.circle7
-        )
-        for (i in allExercises.indices) {
-            val circle = findViewById<TextView>(circleIds[i])
-            circle.setOnClickListener { switchToExercise(allExercises[i].id) }
+    private fun setupCircles() {
+        circleContainer = findViewById(R.id.circleContainer)
+        circleContainer.removeAllViews()
+        circleViews.clear()
+        allExercises.forEachIndexed { index, exercise ->
+            val circle = TextView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(44), dp(44)).apply {
+                    marginEnd = dp(12)
+                }
+                gravity = Gravity.CENTER
+                text = (index + 1).toString()
+                textSize = 18f
+                setTextColor(Color.WHITE)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { switchToExercise(exercise.id) }
+            }
+            circleViews.add(circle)
+            circleContainer.addView(circle)
         }
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun switchToExercise(newExerciseId: String) {
         if (newExerciseId == currentExerciseId || isProcessingTransition) return
@@ -284,6 +320,7 @@ class SessionActivity : AppCompatActivity() {
                 pendingIds = nextPending,
                 isFirst = false,
                 complexType = currentComplexType,
+                complexIds = sessionExerciseIds,
             )
             finish()
             return
@@ -941,7 +978,10 @@ class SessionActivity : AppCompatActivity() {
                 try {
                     val db = PoseCounterDatabase.get(this@SessionActivity)
                     val todayUtc = java.time.LocalDate.now().atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
-                    val schedules = db.scheduledExerciseDao().getForDate(todayUtc)
+                    val schedules = db.scheduledExerciseDao().getForDate(
+                        todayUtc,
+                        authSession?.patientId.orEmpty(),
+                    )
                     val schedule = schedules.find {
                         it.exerciseId == currentExerciseId && it.complexType == currentComplexType
                     }
@@ -992,6 +1032,7 @@ class SessionActivity : AppCompatActivity() {
                     pendingIds = pendingIds,
                     isFirst = false,
                     complexType = currentComplexType,
+                    complexIds = sessionExerciseIds,
                 )
                 finish()
                 return@launch
@@ -1022,13 +1063,9 @@ class SessionActivity : AppCompatActivity() {
     }
 
     private fun updateCircles(completedId: String? = null) {
-        val circleIds = listOf<Int>(
-            R.id.circle1, R.id.circle2, R.id.circle3,
-            R.id.circle4, R.id.circle5, R.id.circle6, R.id.circle7
-        )
         for (i in allExercises.indices) {
             val exId = allExercises[i].id
-            val circle = findViewById<TextView>(circleIds[i])
+            val circle = circleViews.getOrNull(i) ?: continue
             when {
                 exId == currentExerciseId -> circle.setBackgroundResource(R.drawable.circle_active)
                 !pendingIds.contains(exId) -> circle.setBackgroundResource(R.drawable.circle_completed)

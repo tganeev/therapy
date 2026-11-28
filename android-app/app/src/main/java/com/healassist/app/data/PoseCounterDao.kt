@@ -7,8 +7,8 @@ import androidx.room.Query
 
 @Dao
 interface RehabProgramDao {
-    @Query("SELECT * FROM rehab_program WHERE status = 'ACTIVE' ORDER BY startDate DESC")
-    suspend fun getActive(): List<RehabProgramEntity>
+    @Query("SELECT * FROM rehab_program WHERE status = 'ACTIVE' AND patientId = :patientId ORDER BY startDate DESC")
+    suspend fun getActive(patientId: String): List<RehabProgramEntity>
 
     @Query("SELECT * FROM rehab_program WHERE id = :id LIMIT 1")
     suspend fun findById(id: String): RehabProgramEntity?
@@ -16,8 +16,8 @@ interface RehabProgramDao {
     @Query("SELECT * FROM rehab_program ORDER BY startDate DESC LIMIT 1")
     suspend fun getLatest(): RehabProgramEntity?
 
-    @Query("DELETE FROM rehab_program")
-    suspend fun deleteAll()
+    @Query("DELETE FROM rehab_program WHERE patientId = :patientId")
+    suspend fun deleteForPatient(patientId: String)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(program: RehabProgramEntity)
@@ -31,6 +31,9 @@ interface ProgramExerciseDao {
     @Query("SELECT * FROM program_exercise WHERE id = :id LIMIT 1")
     suspend fun findById(id: String): ProgramExerciseEntity?
 
+    @Query("DELETE FROM program_exercise WHERE programId = :programId")
+    suspend fun deleteForProgram(programId: String)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(exercises: List<ProgramExerciseEntity>)
 }
@@ -40,10 +43,13 @@ interface ScheduledExerciseDao {
     @Query("""
         SELECT se.* FROM scheduled_exercise se
         INNER JOIN program_exercise pe ON se.exerciseId = pe.id
-        WHERE se.scheduledDate = :date
+        WHERE se.scheduledDate = :date AND se.patientId = :patientId
         ORDER BY pe.orderIndex ASC
     """)
-    suspend fun getForDate(date: Long): List<ScheduledExerciseEntity>
+    suspend fun getForDate(date: Long, patientId: String): List<ScheduledExerciseEntity>
+
+    @Query("DELETE FROM scheduled_exercise WHERE patientId = :patientId")
+    suspend fun deleteForPatient(patientId: String)
 
     @Query("UPDATE scheduled_exercise SET status = :status, sessionId = :sessionId, updatedAt = :now WHERE id = :id")
     suspend fun markStatus(id: String, status: String, sessionId: String?, now: Long = System.currentTimeMillis())

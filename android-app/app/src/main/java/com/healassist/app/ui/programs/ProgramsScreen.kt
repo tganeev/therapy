@@ -68,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.healassist.app.data.AuthSessionStore
 import com.healassist.app.data.ComplexType
 import com.healassist.app.data.ProgramSettings
 import com.healassist.app.data.ProgramSettingsStore
@@ -99,14 +100,15 @@ fun ProgramsScreen(
     var pendingTemplate by remember { mutableStateOf<RehabProgramTemplate?>(null) }
     var configuredTemplate by remember { mutableStateOf<RehabProgramTemplate?>(null) }
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
-    var settings by remember { mutableStateOf(ProgramSettingsStore(context).load()) }
+    val patientId = remember { AuthSessionStore(context).current()?.patientId }
+    var settings by remember { mutableStateOf(ProgramSettingsStore(context, patientId).load()) }
 
     configuredTemplate?.let { template ->
         ProgramSettingsScreen(
             template = template,
             onBack = {
                 configuredTemplate = null
-                settings = ProgramSettingsStore(context).load()
+                settings = ProgramSettingsStore(context, patientId).load()
             },
         )
         return

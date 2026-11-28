@@ -115,21 +115,8 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("HealAssist")
-                        if (!currentSession?.login.isNullOrBlank()) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = currentSession!!.login,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.clickable { showProfile = true },
-                            )
-                        }
-                    }
-                },
-                navigationIcon = {
+                title = { Text("HealAssist") },
+                actions = {
                     Box {
                         IconButton(onClick = { menuExpanded = true }) {
                             Icon(Icons.Default.Menu, contentDescription = "Меню")
@@ -234,11 +221,12 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
                             ComplexCard(
                                 title = title,
                                 exercises = exercises,
-                                onStart = { pendingIds ->
+                                onStart = { pendingIds, allIds ->
                                     SessionFlow.open(
                                         context = context,
                                         exerciseId = pendingIds.first(),
                                         pendingIds = pendingIds,
+                                        complexIds = allIds,
                                         isFirst = pendingIds.contains("ex1"),
                                         complexType = complexType,
                                     )
@@ -256,7 +244,7 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
 private fun ComplexCard(
     title: String,
     exercises: List<ScheduledExerciseEntity>,
-    onStart: (List<String>) -> Unit,
+    onStart: (List<String>, List<String>) -> Unit,
 ) {
     val doneCount = exercises.count { it.status == ScheduledStatus.DONE }
     val totalCount = exercises.size
@@ -266,10 +254,11 @@ private fun ComplexCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = !isAllDone) {
+                val allIds = exercises.map { it.exerciseId }
                 val pendingIds = exercises
                     .filter { it.status == ScheduledStatus.PLANNED }
                     .map { it.exerciseId }
-                if (pendingIds.isNotEmpty()) onStart(pendingIds)
+                if (pendingIds.isNotEmpty()) onStart(pendingIds, allIds)
             },
         colors = CardDefaults.cardColors(
             containerColor = if (isAllDone) MaterialTheme.colorScheme.surfaceVariant

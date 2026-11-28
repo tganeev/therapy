@@ -45,9 +45,10 @@ class ProgramsViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refresh() {
+        val patientId = sessionStore.current()?.patientId.orEmpty()
         viewModelScope.launch {
             _installedProgram.value = withContext(Dispatchers.IO) {
-                db.rehabProgramDao().getActive().firstOrNull()
+                db.rehabProgramDao().getActive(patientId).firstOrNull()
             }
         }
     }
@@ -89,16 +90,14 @@ class ProgramsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val success = withContext(Dispatchers.IO) {
                 try {
-                    ProgramInstaller.install(db, template, settings, startDate)
+                    val session = sessionStore.current()
+                        ?: throw IllegalStateException("Нет активной сессии пациента")
+                    ProgramInstaller.install(db, template, settings, startDate, session.patientId)
                     AppLogger.log(
                         "PROGRAM",
                         "Installed ${template.id} from $startDate for ${settings.durationDays} days"
                     )
                     if (assignmentId != null) {
-                        val session = sessionStore.current()
-                        if (session == null) {
-                            throw IllegalStateException("Нет активной сессии пациента")
-                        }
                         ApiClient.markProgramInstalled(session.token, assignmentId)
                         AppLogger.log("PROGRAM", "Marked assignment installed: $assignmentId")
                     }
@@ -109,7 +108,7 @@ class ProgramsViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             _installedProgram.value = withContext(Dispatchers.IO) {
-                db.rehabProgramDao().getActive().firstOrNull()
+                db.rehabProgramDao().getActive(sessionStore.current()?.patientId.orEmpty()).firstOrNull()
             }
             _isInstalling.value = false
             onResult(success)

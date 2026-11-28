@@ -12,7 +12,7 @@ import java.net.URL
 class ApiException(message: String, val code: Int = 0) : Exception(message)
 
 object ApiClient {
-    const val BASE_URL = "http://2.26.73.137:8080/api/v1"
+    const val BASE_URL = "http://2.26.73.137/api/v1"
 
     private val gson = GsonBuilder()
         .setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES)

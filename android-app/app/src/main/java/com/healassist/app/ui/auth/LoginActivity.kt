@@ -145,11 +145,5 @@ private fun LoginScreen(
                 Text("Войти")
             }
         }
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = "Вход врача в мобильном приложении недоступен.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }

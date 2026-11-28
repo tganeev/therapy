@@ -60,9 +60,18 @@ class MeasurementActivity : ComponentActivity() {
         val isFirst = intent.getBooleanExtra(SessionActivity.EXTRA_IS_FIRST, false)
         val complexType = intent.getStringExtra(SessionActivity.EXTRA_COMPLEX_TYPE)
             ?: ComplexType.MORNING
+        val complexIds = intent.getStringArrayListExtra(SessionActivity.EXTRA_COMPLEX_IDS)
+            ?: pendingIds
 
         if (!isMeasurementExercise(exerciseId)) {
-            SessionFlow.open(this, exerciseId, pendingIds, isFirst, complexType)
+            SessionFlow.open(
+                context = this,
+                exerciseId = exerciseId,
+                pendingIds = pendingIds,
+                isFirst = isFirst,
+                complexType = complexType,
+                complexIds = complexIds,
+            )
             finish()
             return
         }
@@ -73,6 +82,7 @@ class MeasurementActivity : ComponentActivity() {
                     MeasurementScreen(
                         pendingIds = pendingIds.toList(),
                         complexType = complexType,
+                        complexIds = complexIds.toList(),
                     )
                 }
             }
@@ -84,6 +94,7 @@ class MeasurementActivity : ComponentActivity() {
 private fun MeasurementScreen(
     pendingIds: List<String>,
     complexType: String,
+    complexIds: List<String>,
 ) {
     val context = LocalContext.current
     val activity = context as ComponentActivity
@@ -117,6 +128,7 @@ private fun MeasurementScreen(
                 message = null
                 activity.lifecycleScope.launch {
                     var uploadError: String? = null
+                    val session = AuthSessionStore(context).current()
                     withContext(Dispatchers.IO) {
                         try {
                             val db = PoseCounterDatabase.get(context)
@@ -125,7 +137,7 @@ private fun MeasurementScreen(
                                 .toInstant()
                                 .toEpochMilli()
                             val schedule = db.scheduledExerciseDao()
-                                .getForDate(todayUtc)
+                                .getForDate(todayUtc, session?.patientId.orEmpty())
                                 .find {
                                     it.exerciseId == MEASUREMENT_EXERCISE_ID &&
                                         it.complexType == complexType
@@ -138,7 +150,6 @@ private fun MeasurementScreen(
                             AppLogger.log("DB", "Measurement status save failed: ${e.message}")
                         }
 
-                        val session = AuthSessionStore(context).current()
                         if (session != null) {
                             val slot = when (complexType) {
                                 ComplexType.MORNING -> "morning"
@@ -194,6 +205,7 @@ private fun MeasurementScreen(
                             pendingIds = next,
                             isFirst = false,
                             complexType = complexType,
+                            complexIds = complexIds,
                         )
                         activity.finish()
                     }

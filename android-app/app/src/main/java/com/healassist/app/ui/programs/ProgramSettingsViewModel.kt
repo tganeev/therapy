@@ -2,6 +2,7 @@ package com.healassist.app.ui.programs
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import com.healassist.app.data.AuthSessionStore
 import com.healassist.app.data.DifficultyLevel
 import com.healassist.app.data.ExerciseSettings
 import com.healassist.app.data.ExerciseThresholds
@@ -11,7 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 class ProgramSettingsViewModel(app: Application) : AndroidViewModel(app) {
-    private val store = ProgramSettingsStore(app)
+    private val store = ProgramSettingsStore(app, AuthSessionStore(app).current()?.patientId)
 
     private val _settings = MutableStateFlow(store.load())
     val settings: StateFlow<ProgramSettings> = _settings

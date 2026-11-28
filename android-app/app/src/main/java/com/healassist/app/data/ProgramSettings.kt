@@ -157,8 +157,13 @@ data class ProgramSettings(
     }
 }
 
-class ProgramSettingsStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+class ProgramSettingsStore(context: Context, patientId: String? = null) {
+    private val prefsName = if (patientId.isNullOrBlank()) {
+        PREFS_NAME
+    } else {
+        "${PREFS_NAME}_$patientId"
+    }
+    private val prefs = context.applicationContext.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
 
     fun load(): ProgramSettings = ProgramSettings(
         durationDays = prefs.getInt(KEY_DURATION, DEFAULT_DURATION),

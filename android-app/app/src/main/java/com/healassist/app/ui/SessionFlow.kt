@@ -13,6 +13,7 @@ object SessionFlow {
         pendingIds: List<String>,
         isFirst: Boolean = false,
         complexType: String = ComplexType.MORNING,
+        complexIds: List<String> = pendingIds,
     ) {
         if (pendingIds.isEmpty()) return
         val target = if (isMeasurementExercise(exerciseId)) {
@@ -25,6 +26,7 @@ object SessionFlow {
             putExtra(SessionActivity.EXTRA_PENDING_LIST, ArrayList(pendingIds))
             putExtra(SessionActivity.EXTRA_IS_FIRST, isFirst)
             putExtra(SessionActivity.EXTRA_COMPLEX_TYPE, complexType)
+            putExtra(SessionActivity.EXTRA_COMPLEX_IDS, ArrayList(complexIds))
         }
         context.startActivity(intent)
     }

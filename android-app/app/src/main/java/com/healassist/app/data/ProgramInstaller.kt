@@ -55,17 +55,24 @@ object ProgramInstaller {
         template: RehabProgramTemplate,
         settings: ProgramSettings,
         startDate: LocalDate,
+        patientId: String,
     ): RehabProgramEntity {
         val durationDays = settings.durationDays.coerceAtLeast(1)
         val startUtc = startDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         val lastDate = startDate.plusDays((durationDays - 1).toLong())
         val endUtc = lastDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
+        val programId = "${template.id}_$patientId"
         return db.withTransaction {
-            db.rehabProgramDao().deleteAll()
+            db.rehabProgramDao().getActive(patientId).forEach { existing ->
+                db.programExerciseDao().deleteForProgram(existing.id)
+            }
+            db.scheduledExerciseDao().deleteForPatient(patientId)
+            db.rehabProgramDao().deleteForPatient(patientId)
 
             val program = RehabProgramEntity(
-                id = template.id,
+                id = programId,
+                patientId = patientId,
                 title = template.title,
                 description = template.description,
                 startDate = startUtc,
@@ -99,6 +106,7 @@ object ProgramInstaller {
                     for (exerciseId in complex.exerciseIds) {
                         scheduled += ScheduledExerciseEntity(
                             id = UUID.randomUUID().toString(),
+                            patientId = patientId,
                             exerciseId = exerciseId,
                             scheduledDate = dateUtc,
                             complexType = complex.key,
