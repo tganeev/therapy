@@ -42,10 +42,11 @@ interface ChartTip {
 const VB_W = 1000;
 const VB_H = 520;
 const PAD = { l: 55, r: 25, t: 20, b: 100 };
-const PLOT_W = VB_W - PAD.l - PAD.r;
 const PLOT_H = VB_H - PAD.t - PAD.b;
 const AXIS_Y = VB_H - PAD.b;
-const SLOT_OFFSETS: Record<Slot, number> = { morning: -13, day: 0, evening: 13 };
+
+const MIN_DAY_WIDTH = 80;
+const SLOT_OFFSETS: Record<Slot, number> = { morning: -16, day: 0, evening: 16 };
 
 function dayNumber(iso: string): number {
   const [year, month, day] = iso.slice(0, 10).split('-').map(Number);
@@ -71,7 +72,9 @@ function VitalSvgChart({
   const startDay = dayNumber(periodFrom);
   const endDay = dayNumber(periodTo);
   const daySpan = Math.max(1, endDay - startDay);
-  const xOfDate = (date: string) => PAD.l + ((dayNumber(date) - startDay) / daySpan) * PLOT_W;
+  const chartWidth = Math.max(VB_W, PAD.l + PAD.r + daySpan * MIN_DAY_WIDTH);
+  const plotWidth = chartWidth - PAD.l - PAD.r;
+  const xOfDate = (date: string) => PAD.l + ((dayNumber(date) - startDay) / daySpan) * plotWidth;
 
   const points = rows.flatMap((row) =>
     SLOTS.flatMap((slot) => {
@@ -123,14 +126,20 @@ function VitalSvgChart({
 
   return (
     <>
-      <svg className="pilot-vitals-svg" viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMid meet">
-        <rect x={0} y={0} width={VB_W} height={VB_H} fill="var(--card)" />
+      <div className="pilot-vitals-scroll">
+        <svg
+          className="pilot-vitals-svg"
+          viewBox={`0 0 ${chartWidth} ${VB_H}`}
+          preserveAspectRatio="xMinYMid meet"
+          style={{ width: `${chartWidth}px` }}
+        >
+          <rect x={0} y={0} width={chartWidth} height={VB_H} fill="var(--card)" />
         {Array.from({ length: 6 }, (_, index) => {
           const value = minV + ((maxV - minV) * index) / 5;
           const y = yOf(value);
           return (
             <g key={index}>
-              <line x1={PAD.l} x2={VB_W - PAD.r} y1={y} y2={y} stroke="var(--border)" strokeWidth={1} />
+              <line x1={PAD.l} x2={chartWidth - PAD.r} y1={y} y2={y} stroke="var(--border)" strokeWidth={1} />
               <text x={PAD.l - 10} y={y + 4} textAnchor="end" fontSize={12} fill="var(--muted)">
                 {Math.round(value)}
               </text>
@@ -192,7 +201,7 @@ function VitalSvgChart({
             />
           </g>
         ))}
-        <line x1={PAD.l} x2={VB_W - PAD.r} y1={AXIS_Y} y2={AXIS_Y} stroke="var(--border-strong)" strokeWidth={1} />
+        <line x1={PAD.l} x2={chartWidth - PAD.r} y1={AXIS_Y} y2={AXIS_Y} stroke="var(--border-strong)" strokeWidth={1} />
         {rows.map((row) =>
           SLOTS.map((slot) => (
             <text
@@ -237,7 +246,7 @@ function VitalSvgChart({
           );
         })}
         <text
-          x={PAD.l + PLOT_W / 2}
+          x={PAD.l + plotWidth / 2}
           y={VB_H - 14}
           textAnchor="middle"
           dominantBaseline="middle"
@@ -246,7 +255,8 @@ function VitalSvgChart({
         >
           дата / время суток (У–утро, Д–день, В–вечер)
         </text>
-      </svg>
+        </svg>
+      </div>
       {tip && (
         <div className="pilot-chart-tooltip" style={{ left: tip.left, top: tip.top }}>
           <b>{formatRuDate(tip.date)}</b> · {tip.slot}

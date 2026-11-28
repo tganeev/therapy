@@ -364,10 +364,15 @@
 .pilot-chart-head .field { margin: 0; min-width: 190px; }
 .pilot-chart-head .card-note { margin: 0; }
 
-.pilot-vitals-svg {
+.pilot-vitals-scroll {
   width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.pilot-vitals-svg {
   height: auto;
   display: block;
+  min-width: 100%;
 }
 .pilot-chart-tooltip {
   position: fixed;
