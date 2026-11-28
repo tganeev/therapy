@@ -8,6 +8,14 @@ export interface TimePoint {
   seconds: number;
 }
 
+export type VitalField = 'systolic' | 'diastolic' | 'pulse';
+
+export const VITAL_FIELDS: Array<{ key: VitalField; label: string }> = [
+  { key: 'systolic', label: 'Систолическое давление' },
+  { key: 'diastolic', label: 'Диастолическое давление' },
+  { key: 'pulse', label: 'Пульс' },
+];
+
 export interface VitalPoint {
   date: string;
   systolic: number | null;

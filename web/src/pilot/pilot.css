@@ -297,6 +297,37 @@
 .pilot-chart-head .field { min-width: 190px; }
 .pilot-chart-head .card-note { margin: 0; }
 
+.pilot-vitals-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.pilot-chart-tooltip {
+  position: fixed;
+  pointer-events: none;
+  background: rgba(20, 20, 30, 0.92);
+  color: #fff;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+  z-index: 10;
+}
+.pilot-vitals-legend {
+  display: flex;
+  gap: 18px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--text);
+}
+.pilot-vitals-legend span { display: flex; align-items: center; gap: 6px; }
+.pilot-vitals-legend i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
 @media (max-width: 700px) {
   .pilot-calendar-day { min-height: 52px; padding: 3px; }
   .pilot-marker { width: 17px; height: 17px; font-size: 9px; }

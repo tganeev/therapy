@@ -6,7 +6,7 @@ import { formatDuration, formatRuDate } from './duration';
 import { formatPercent } from '../lib/format';
 import { completionPercent, SLOTS } from './programSettings';
 import { PilotHistoryChart } from './PilotHistoryChart';
-import type { ChartMetric } from './chartData';
+import type { ChartMetric, VitalField } from './chartData';
 import { usePilotApi } from './usePilotApi';
 import type { PilotSession, Slot } from './types';
 
@@ -42,6 +42,7 @@ export function PilotPatientPage() {
   const { id = '' } = useParams();
   const api = usePilotApi();
   const [metric, setMetric] = useState<ChartMetric>('time');
+  const [vitalField, setVitalField] = useState<VitalField>('systolic');
   const [selectedSlots, setSelectedSlots] = useState<Slot[]>(() => SLOTS.map(({ key }) => key));
   const [newPassword, setNewPassword] = useState<string | null>(null);
   const [resetError, setResetError] = useState<string | null>(null);
@@ -143,6 +144,8 @@ export function PilotPatientPage() {
             onMetricChange={setMetric}
             selectedSlots={selectedSlots}
             onSelectedSlotsChange={setSelectedSlots}
+            vitalField={vitalField}
+            onVitalFieldChange={setVitalField}
           />
         )}
       </div>

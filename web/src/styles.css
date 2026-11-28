@@ -28,6 +28,10 @@
   --chart-systolic: #b4473c;
   --chart-diastolic: #6a6fc1;
   --chart-pulse: #d08a2d;
+  --chart-line: #334155;
+  --slot-morning: #f59e0b;
+  --slot-day: #3b82f6;
+  --slot-evening: #8b5cf6;
   font-family:
     system-ui,
     -apple-system,
@@ -64,6 +68,10 @@
   --chart-systolic: #be185d;
   --chart-diastolic: #4c1d95;
   --chart-pulse: #9333ea;
+  --chart-line: #4c1d95;
+  --slot-morning: #d97706;
+  --slot-day: #7c3aed;
+  --slot-evening: #db2777;
   --shadow: 0 1px 2px rgba(76, 29, 149, 0.08), 0 4px 16px rgba(76, 29, 149, 0.1);
 }
 
