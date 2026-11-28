@@ -10,25 +10,49 @@ import {
   YAxis,
 } from 'recharts';
 import { formatRuDate } from './duration';
+import { SLOTS } from './programSettings';
 import {
   timeSeries,
+  vitalKey,
   vitalSeries,
   type ChartMetric,
   type TimePoint,
   type VitalPoint,
 } from './chartData';
-import type { PilotSession } from './types';
+import type { PilotSession, Slot } from './types';
 
 interface PilotHistoryChartProps {
   sessions: PilotSession[];
   metric: ChartMetric;
   onMetricChange: (metric: ChartMetric) => void;
+  selectedSlots: Slot[];
+  onSelectedSlotsChange: (slots: Slot[]) => void;
 }
 
-export function PilotHistoryChart({ sessions, metric, onMetricChange }: PilotHistoryChartProps) {
+const VITAL_LINES = [
+  { field: 'systolic', label: 'Систолическое', color: 'var(--chart-systolic)' },
+  { field: 'diastolic', label: 'Диастолическое', color: 'var(--chart-diastolic)' },
+  { field: 'pulse', label: 'Пульс', color: 'var(--chart-pulse)' },
+] as const;
+
+export function PilotHistoryChart({
+  sessions,
+  metric,
+  onMetricChange,
+  selectedSlots,
+  onSelectedSlotsChange,
+}: PilotHistoryChartProps) {
   const timePoints = useMemo(() => timeSeries(sessions), [sessions]);
   const vitalPoints = useMemo(() => vitalSeries(sessions), [sessions]);
   const data: Array<TimePoint | VitalPoint> = metric === 'time' ? timePoints : vitalPoints;
+
+  function toggleSlot(slot: Slot) {
+    onSelectedSlotsChange(
+      selectedSlots.includes(slot)
+        ? selectedSlots.filter((item) => item !== slot)
+        : [...selectedSlots, slot],
+    );
+  }
 
   return (
     <div className="pilot-chart">
@@ -43,10 +67,24 @@ export function PilotHistoryChart({ sessions, metric, onMetricChange }: PilotHis
             <option value="vitals">Давление и пульс</option>
           </select>
         </label>
+        {metric === 'vitals' && (
+          <div className="pilot-slot-filters">
+            {SLOTS.map(({ key, title }) => (
+              <label className="pilot-slot-filter" key={key}>
+                <span>{title}</span>
+                <input
+                  type="checkbox"
+                  checked={selectedSlots.includes(key)}
+                  onChange={() => toggleSlot(key)}
+                />
+              </label>
+            ))}
+          </div>
+        )}
         <p className="card-note">
           {metric === 'time'
             ? 'Сумма времени выполненных комплексов по датам.'
-            : 'Средние показатели давления и пульса по датам.'}
+            : 'Показатели давления и пульса по датам и комплексам.'}
         </p>
       </div>
       <ResponsiveContainer width="100%" height={320}>
@@ -67,41 +105,26 @@ export function PilotHistoryChart({ sessions, metric, onMetricChange }: PilotHis
               type="monotone"
               dataKey="seconds"
               name="Время, с"
-              stroke="#287a55"
+              stroke="var(--chart-time)"
               strokeWidth={2}
               dot={{ r: 3 }}
               connectNulls
             />
           ) : (
-            <>
-              <Line
-                type="monotone"
-                dataKey="systolic"
-                name="Систолическое"
-                stroke="#b4473c"
-                strokeWidth={2}
-                dot={{ r: 3 }}
-                connectNulls
-              />
-              <Line
-                type="monotone"
-                dataKey="diastolic"
-                name="Диастолическое"
-                stroke="#6a6fc1"
-                strokeWidth={2}
-                dot={{ r: 3 }}
-                connectNulls
-              />
-              <Line
-                type="monotone"
-                dataKey="pulse"
-                name="Пульс"
-                stroke="#d08a2d"
-                strokeWidth={2}
-                dot={{ r: 3 }}
-                connectNulls
-              />
-            </>
+            SLOTS.filter(({ key }) => selectedSlots.includes(key)).flatMap(({ key, title }) =>
+              VITAL_LINES.map((line) => (
+                <Line
+                  key={`${key}-${line.field}`}
+                  type="monotone"
+                  dataKey={vitalKey(key, line.field)}
+                  name={`${title} · ${line.label}`}
+                  stroke={line.color}
+                  strokeWidth={2}
+                  dot={{ r: 3 }}
+                  connectNulls
+                />
+              )),
+            )
           )}
         </LineChart>
       </ResponsiveContainer>

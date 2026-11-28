@@ -200,9 +200,11 @@ function withProgress(state: DemoState, patient: PilotPatient): PilotPatient {
     (session) => session.date === today && session.status === 'COMPLETED',
   ).length;
   const settings = normalizeSettings(patient.program?.settings);
-  const planned = patientSessions.filter((session) => session.date <= today).length;
-  const done = patientSessions.filter(
-    (session) => session.date <= today && session.status === 'COMPLETED',
+  const plannedComplexes = patient.program
+    ? settings.duration_days * enabledSlots(settings).length
+    : 0;
+  const doneComplexes = patientSessions.filter(
+    (session) => session.status === 'COMPLETED',
   ).length;
   const doneDays = new Set(
     patientSessions
@@ -237,7 +239,9 @@ function withProgress(state: DemoState, patient: PilotPatient): PilotPatient {
     ...patient,
     today_completed: todayCompleted,
     today_total: patient.program ? enabledSlots(settings).length : 0,
-    program_completion: planned > 0 ? Math.min(1, done / planned) : patient.program_completion,
+    program_completion: plannedComplexes > 0
+      ? Math.min(1, doneComplexes / plannedComplexes)
+      : patient.program_completion,
     program_status: programStatus,
     strike,
     miss,

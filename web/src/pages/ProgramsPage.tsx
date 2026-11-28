@@ -37,8 +37,6 @@ export function ProgramsPage() {
         onReset={reset}
         onPrimary={save}
         primaryLabel="Сохранить"
-        badge="По умолчанию"
-        badgeActive
         subtitle="Эти комплексы и пороги будут использоваться в новых назначениях программы."
         onSettingsSave={save}
       />

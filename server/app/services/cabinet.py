@@ -161,26 +161,25 @@ def planned_completion(
     sessions: list[SessionModel],
     today: date | None = None,
 ) -> float | None:
-    """Выполнение плана на дату `today`: доля закрытых плановых упражнений.
+    """Выполнение всей программы: доля закрытых плановых комплексов.
 
-    Считается по `planned_sessions`: план закрыт, если на дату занятия
-    (<= today) есть факт-сессия с тем же `exercise_id`. Учитываются только
-    занятия «не в будущем» — иначе процент всегда был бы занижен.
-
-    `None`, если в плане ещё нет прошедших или сегодняшних занятий.
+    Комплекс считается выполненным, если для всех его упражнений есть
+    факт-сессии в тот же день. Знаменатель — все назначенные комплексы,
+    поэтому 100 % соответствуют полному прохождению программы.
     """
-    today = today or date.today()
-    done_exercise_ids = {(session.started_at.date(), session.exercise_id) for session in sessions}
+    done_by_date: dict[date, set[str]] = {}
+    for session in sessions:
+        done_by_date.setdefault(session.started_at.date(), set()).add(session.exercise_id)
 
     planned = 0
     done = 0
     for planned_session in assignment.planned_sessions:
-        if planned_session.date > today:
-            continue
-        for item in planned_session.exercises:
-            planned += 1
-            if (planned_session.date, item.exercise_id) in done_exercise_ids:
-                done += 1
+        planned += 1
+        exercises = {
+            item.exercise_id for item in planned_session.exercises
+        }
+        if exercises and exercises.issubset(done_by_date.get(planned_session.date, set())):
+            done += 1
     if planned == 0:
         return None
     return min(1.0, done / planned)

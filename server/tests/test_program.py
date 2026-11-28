@@ -218,8 +218,8 @@ def test_week_dates_helper() -> None:
     assert dates[-1] == date(2026, 10, 30)
 
 
-def test_completion_counts_only_past_plan(client, db, doctor_headers, patient) -> None:
-    """Процент выполнения считается по плановым занятиям не в будущем."""
+def test_completion_counts_all_planned_complexes(client, db, doctor_headers, patient) -> None:
+    """Процент выполнения считается по всем назначенным комплексам."""
     from datetime import datetime as dt
 
     from app.models.session import Session as SessionModel
@@ -241,17 +241,15 @@ def test_completion_counts_only_past_plan(client, db, doctor_headers, patient) -
     assignment = active_assignment(db, patient.id)
     assert assignment is not None
 
-    # Сегодня до старта — прошедших занятий нет, процент None
+    # План из двух комплексов: до старта и в день занятий без фактов — 0 %.
     before = date(2026, 10, 18)
-    assert planned_completion(assignment, [], before) is None
+    assert planned_completion(assignment, [], before) == 0.0
 
-    # Сегодня = день занятий, факта нет → 0 %
     on_day = date(2026, 10, 19)
     assert planned_completion(assignment, [], on_day) == 0.0
 
-    # План на день: утренний (squat + knee_flexion) и вечерний (squat) = 3 пункта.
-    # Одна факт-сессия squat закрывает оба плановых squat (связь по дате +
-    # exercise_id), knee_flexion остаётся → 2 из 3.
+    # Утренний комплекс (squat + knee_flexion) ещё не закрыт, вечерний
+    # (squat) закрыт одной факт-сессией → 1 из 2 комплексов.
     fact = SessionModel(
         id="fee00000-0000-4000-8000-000000000001",
         patient_id=patient.id,
@@ -264,7 +262,21 @@ def test_completion_counts_only_past_plan(client, db, doctor_headers, patient) -
     )
     db.add(fact)
     db.commit()
-    assert planned_completion(assignment, [fact], on_day) == pytest.approx(2 / 3)
+    assert planned_completion(assignment, [fact], on_day) == pytest.approx(1 / 2)
+
+    knee_fact = SessionModel(
+        id="fee00000-0000-4000-8000-000000000002",
+        patient_id=patient.id,
+        exercise_id="knee_flexion",
+        started_at=dt(2026, 10, 19, 11, 0),
+        device="android",
+        summary={"total_reps": 10, "correct_reps": 8},
+        reps=[],
+        technique_events=[],
+    )
+    db.add(knee_fact)
+    db.commit()
+    assert planned_completion(assignment, [fact, knee_fact], on_day) == pytest.approx(1.0)
 
 
 def test_patient_overview_uses_plan(client, doctor_headers, patient) -> None:

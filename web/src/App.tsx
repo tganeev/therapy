@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { AppShell } from './components/AppShell';
@@ -14,6 +14,7 @@ import { PilotPatientNewPage } from './pilot/PilotPatientNewPage';
 import { PilotPatientPage } from './pilot/PilotPatientPage';
 import { PilotPatientsPage } from './pilot/PilotPatientsPage';
 import { PilotProgramPage } from './pilot/PilotProgramPage';
+import { applyTheme, loadTheme } from './theme';
 import './pilot/pilot.css';
 
 // Тяжёлые страницы (recharts) — отдельными чанками.
@@ -110,6 +111,10 @@ function LegacyRedirect() {
 }
 
 export default function App() {
+  useEffect(() => {
+    applyTheme(loadTheme());
+  }, []);
+
   return (
     <ErrorBoundary>
       <AuthProvider>

@@ -1,9 +1,18 @@
 // Служебный раздел «Настройки»: профиль пользователя и режим интерфейса.
 
+import { useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
+import { applyTheme, loadTheme, saveTheme, type ThemeName } from '../theme';
 
 export function SettingsPage() {
   const { fullName, role, isDemoMode } = useAuth();
+  const [theme, setTheme] = useState<ThemeName>(loadTheme);
+
+  function changeTheme(next: ThemeName) {
+    setTheme(next);
+    saveTheme(next);
+    applyTheme(next);
+  }
 
   return (
     <section>
@@ -32,6 +41,21 @@ export function SettingsPage() {
           Данные профиля в прототипе не редактируются: они приходят из учётной
           записи.
         </p>
+      </div>
+
+      <div className="card">
+        <h2>Тема оформления</h2>
+        <label className="field">
+          <span>Цветовая тема сайта</span>
+          <select
+            value={theme}
+            onChange={(event) => changeTheme(event.target.value as ThemeName)}
+          >
+            <option value="default">По умолчанию</option>
+            <option value="violet">Фиолетово-белый</option>
+          </select>
+        </label>
+        <p className="card-note">Выбор темы сохраняется в этом браузере.</p>
       </div>
 
       <div className="card">

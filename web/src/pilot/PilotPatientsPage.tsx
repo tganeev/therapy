@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { EmptyState, ErrorBox, Loading } from '../components/ui';
+import { EmptyState, ErrorBox, Loading, ProgressBar } from '../components/ui';
 import { formatPercent } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
 import { usePilotApi } from './usePilotApi';
@@ -15,9 +15,6 @@ export function PilotPatientsPage() {
         <div className="page-head-row">
           <div>
             <h1>Пациенты</h1>
-            <p className="page-sub">
-              Реабилитация после инсульта: утренний, дневной и вечерний комплексы упражнений.
-            </p>
           </div>
           <Link className="btn btn-primary" to="/patients/new">
             + Добавить пациента
@@ -35,8 +32,8 @@ export function PilotPatientsPage() {
               <tr>
                 <th>Пациент</th>
                 <th>Назначенная программа</th>
-                <th>Статус</th>
-                <th>Strike</th>
+                <th className="th-status">Статус</th>
+                <th>Streak</th>
                 <th>Пропуск</th>
                 <th>Процент выполнения</th>
               </tr>
@@ -58,12 +55,15 @@ export function PilotPatientsPage() {
                     <span className="cell-primary">{patient.full_name}</span>
                   </td>
                   <td className="cell-secondary">{patient.program?.title ?? '—'}</td>
-                  <td>
+                  <td className="td-status">
                     <span className="pilot-status">{patient.program_status ?? '—'}</span>
                   </td>
                   <td className="cell-secondary">{patient.strike}</td>
                   <td className="cell-secondary">{patient.miss}</td>
-                  <td>{formatPercent(patient.program_completion)}</td>
+                  <td className="td-progress">
+                    <ProgressBar ratio={patient.program_completion} />
+                    <span className="progress-pct">{formatPercent(patient.program_completion)}</span>
+                  </td>
                 </tr>
               ))}
             </tbody>

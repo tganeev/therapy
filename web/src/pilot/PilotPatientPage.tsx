@@ -8,7 +8,7 @@ import { completionPercent, SLOTS } from './programSettings';
 import { PilotHistoryChart } from './PilotHistoryChart';
 import type { ChartMetric } from './chartData';
 import { usePilotApi } from './usePilotApi';
-import type { PilotSession } from './types';
+import type { PilotSession, Slot } from './types';
 
 function isoDay(date: Date): string {
   const y = date.getFullYear();
@@ -42,6 +42,7 @@ export function PilotPatientPage() {
   const { id = '' } = useParams();
   const api = usePilotApi();
   const [metric, setMetric] = useState<ChartMetric>('time');
+  const [selectedSlots, setSelectedSlots] = useState<Slot[]>(() => SLOTS.map(({ key }) => key));
   const [newPassword, setNewPassword] = useState<string | null>(null);
   const [resetError, setResetError] = useState<string | null>(null);
   const [isResetting, setIsResetting] = useState(false);
@@ -140,6 +141,8 @@ export function PilotPatientPage() {
             sessions={allSessions}
             metric={metric}
             onMetricChange={setMetric}
+            selectedSlots={selectedSlots}
+            onSelectedSlotsChange={setSelectedSlots}
           />
         )}
       </div>

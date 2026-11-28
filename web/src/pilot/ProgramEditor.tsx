@@ -28,7 +28,7 @@ interface ProgramEditorProps {
   primaryLabel: string;
   busy?: boolean;
   busyLabel?: string;
-  badge: string;
+  badge?: string;
   badgeActive?: boolean;
   subtitle: string;
   showStartDate?: boolean;
@@ -182,9 +182,11 @@ export function ProgramEditor({
           <div className="pilot-program-card-body">
             <div className="pilot-program-top-row">
               <h2>{PROGRAM_TITLE}</h2>
-              <span className={`pilot-badge${badgeActive ? ' pilot-badge--active' : ''}`}>
-                {badge}
-              </span>
+              {badge && (
+                <span className={`pilot-badge${badgeActive ? ' pilot-badge--active' : ''}`}>
+                  {badge}
+                </span>
+              )}
             </div>
             <p className="card-note">{PROGRAM_DESCRIPTION}</p>
             <div className="pilot-program-chips">

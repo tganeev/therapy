@@ -4,13 +4,13 @@
   justify-content: center;
   padding: 3px 9px;
   border-radius: 999px;
-  background: #eef3f4;
+  background: var(--surface-soft);
   color: var(--muted);
   font-weight: 650;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-.pilot-progress--done { background: #e3f3e8; color: #2f7d4b; }
+.pilot-progress--done { background: var(--good-soft); color: var(--text-good); }
 
 .pilot-card-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .pilot-card-head h2 { margin: 0 0 3px; }
@@ -40,7 +40,7 @@
   min-height: 63px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface-raised);
   padding: 4px 5px;
   display: flex;
   flex-direction: column;
@@ -63,9 +63,9 @@
   line-height: 1;
   cursor: help;
 }
-.pilot-marker--done { background: #d9f0e1; color: #247244; }
-.pilot-marker--pending { background: #edf1f2; color: #7d8c95; }
-.pilot-marker--overdue { background: #fbe1df; color: #a23a30; }
+.pilot-marker--done { background: var(--good-soft); color: var(--text-good); }
+.pilot-marker--pending { background: var(--surface-chip); color: var(--muted); }
+.pilot-marker--overdue { background: var(--bad-soft); color: var(--text-bad); }
 
 .pilot-legend {
   display: flex;
@@ -86,7 +86,7 @@
 
 .pilot-time { font-weight: 650; white-space: nowrap; }
 .pilot-row--missed td { color: var(--muted); }
-.pilot-row--missed td:nth-child(3) { color: #a23a30; }
+.pilot-row--missed td:nth-child(3) { color: var(--text-bad); }
 
 .pilot-program-summary {
   display: flex;
@@ -95,7 +95,7 @@
   margin: 14px 0;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #eef3f4;
+  background: var(--surface-soft);
   color: var(--muted);
   font-size: 13px;
   font-weight: 650;
@@ -106,7 +106,7 @@
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface-raised);
 }
 
 .pilot-exercise-card summary {
@@ -145,7 +145,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: #e8f0f7;
+  background: var(--surface-info);
   font-size: 24px;
 }
 .pilot-program-card-body { flex: 1; min-width: 0; }
@@ -160,12 +160,12 @@
   display: inline-flex;
   padding: 3px 10px;
   border-radius: 999px;
-  background: #eef3f4;
+  background: var(--surface-soft);
   color: var(--muted);
   font-size: 12px;
   font-weight: 700;
 }
-.pilot-badge--active { background: #e3f3e8; color: #2f7d4b; }
+.pilot-badge--active { background: var(--good-soft); color: var(--text-good); }
 .pilot-program-chips {
   display: flex;
   gap: 8px;
@@ -175,7 +175,7 @@
 .pilot-program-chips span {
   padding: 4px 10px;
   border-radius: 999px;
-  background: #f2f5f6;
+  background: var(--surface-chip);
   color: var(--muted);
   font-size: 12px;
   font-weight: 650;
@@ -193,7 +193,7 @@
   gap: 4px;
   padding: 12px;
   border-radius: 10px;
-  background: #f2f5f6;
+  background: var(--surface-chip);
 }
 .pilot-detail-grid span { color: var(--muted); font-size: 12px; }
 .pilot-complex-summary {
@@ -246,11 +246,14 @@
 .pilot-add-exercise select { flex: 1; min-width: 0; }
 
 .pilot-card-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.th-status,
+.td-status { text-align: center; width: 150px; }
+
 .pilot-status {
   display: inline-flex;
   padding: 3px 9px;
   border-radius: 999px;
-  background: #eef3f4;
+  background: var(--surface-soft);
   color: var(--muted);
   font-size: 12px;
   font-weight: 650;
@@ -264,8 +267,25 @@
   padding: 10px 14px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: #f4faf6;
+  background: var(--good-soft);
 }
+.pilot-slot-filters {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.pilot-slot-filter {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
 .pilot-chart { margin-top: 10px; min-height: 320px; }
 .pilot-chart-head {
   display: flex;
