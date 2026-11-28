@@ -167,6 +167,7 @@ fun ChatScreen(token: String, onBack: () -> Unit) {
                     modifier = Modifier.weight(1f),
                     placeholder = { Text("Напишите сообщение") },
                     singleLine = true,
+                    shape = RoundedCornerShape(24.dp),
                 )
                 IconButton(onClick = { send() }, enabled = !sending && draft.isNotBlank()) {
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Отправить")

@@ -1,4 +1,4 @@
-// Форма 1. Выбор роли: врач или пациент.
+// Форма 1. Вход в кабинет врача.
 
 import { Link } from 'react-router-dom';
 
@@ -21,18 +21,6 @@ export function RoleSelectPage() {
           </p>
           <Link className="btn btn-primary" to="/login">
             Войти как врач
-          </Link>
-        </div>
-
-        <div className="role-card">
-          <div className="role-card-head">
-            <span aria-hidden="true">🧑</span> Пациент
-          </div>
-          <p className="role-card-desc">
-            Тренировки: расписание, выполнение
-          </p>
-          <Link className="btn btn-ghost" to="/login/patient">
-            Войти как пациент
           </Link>
         </div>
       </div>

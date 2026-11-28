@@ -95,7 +95,7 @@ fun ProgramsScreen(
     val assigned by vm.assignedProgram.collectAsState()
     val assignedLoading by vm.isAssignedLoading.collectAsState()
     val assignedError by vm.assignedError.collectAsState()
-    var selectedTab by remember { mutableStateOf(0) }
+    var selectedTab by remember { mutableStateOf(1) }
     var selectedTemplate by remember { mutableStateOf<RehabProgramTemplate?>(null) }
     var pendingTemplate by remember { mutableStateOf<RehabProgramTemplate?>(null) }
     var configuredTemplate by remember { mutableStateOf<RehabProgramTemplate?>(null) }
@@ -164,14 +164,14 @@ fun ProgramsScreen(
         ) {
             TabRow(selectedTabIndex = selectedTab) {
                 Tab(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    text = { Text("Стандартные") },
-                )
-                Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
                     text = { Text("Назначенные") },
+                )
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = { Text("Стандартные") },
                 )
             }
             LazyColumn(

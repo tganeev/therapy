@@ -89,7 +89,7 @@ function DemoOnly({ children }: { children: ReactNode }) {
 /** Раздел пациента: только роль `patient`. */
 function PatientRoutes() {
   const { token, role } = useAuth();
-  if (!token) return <Navigate to="/login/patient" replace />;
+  if (!token) return <Navigate to="/login" replace />;
   if (role !== null && role !== 'patient') return <Navigate to="/patients" replace />;
   return (
     <Routes>
@@ -127,7 +127,6 @@ export default function App() {
             <Route path="/legacy" element={<RoleSelectPage />} />
             <Route path="/legacy/*" element={<LegacyRedirect />} />
             <Route path="/login" element={<LoginPage role="doctor" />} />
-            <Route path="/login/patient" element={<LoginPage role="patient" />} />
             <Route path="/prototype/*" element={<PrototypeApp />} />
             <Route path="/patient/*" element={<PatientRoutes />} />
             <Route path="/*" element={<DoctorRoutes />} />

@@ -34,7 +34,7 @@ export const PATIENT_ITEMS: SidebarItem[] = [
 
 export function Sidebar() {
   const navigate = useNavigate();
-  const { logout, role } = useAuth();
+  const { logout } = useAuth();
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem(STORAGE_KEY) === '1';
@@ -51,7 +51,7 @@ export function Sidebar() {
     }
   }, [collapsed]);
 
-  const items = role === 'patient' ? PATIENT_ITEMS : DOCTOR_ITEMS;
+  const items = DOCTOR_ITEMS;
 
   return (
     <aside className={`sidebar${collapsed ? ' sidebar--collapsed' : ''}`}>
@@ -92,8 +92,7 @@ export function Sidebar() {
         className="sidebar-item sidebar-exit"
         onClick={() => {
           logout();
-          // Пациента возвращаем на его форму входа, а не на врачебную.
-          navigate(role === 'patient' ? '/login/patient' : '/login');
+          navigate('/login');
         }}
         title="Выйти"
       >

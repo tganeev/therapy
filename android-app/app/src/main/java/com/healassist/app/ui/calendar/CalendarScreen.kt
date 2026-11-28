@@ -138,6 +138,13 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
                             onDismissRequest = { menuExpanded = false }
                         ) {
                             DropdownMenuItem(
+                                text = { Text("Личный кабинет") },
+                                onClick = {
+                                    menuExpanded = false
+                                    showProfile = true
+                                }
+                            )
+                            DropdownMenuItem(
                                 text = { Text("Программы") },
                                 onClick = {
                                     menuExpanded = false
@@ -149,13 +156,6 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
                                 onClick = {
                                     menuExpanded = false
                                     showLogs = true
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Личный кабинет") },
-                                onClick = {
-                                    menuExpanded = false
-                                    showProfile = true
                                 }
                             )
                             DropdownMenuItem(

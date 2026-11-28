@@ -18,8 +18,8 @@ export function LoginPage({ role = 'doctor' }: { role?: Role }) {
     setError(null);
     setBusy(true);
     try {
-      const loggedRole = await login(loginValue, password, role);
-      navigate(loggedRole === 'patient' ? '/patient' : '/patients');
+      await login(loginValue, password, role);
+      navigate('/patients');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Не удалось войти');
     } finally {

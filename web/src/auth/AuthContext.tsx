@@ -42,6 +42,11 @@ function loadStored(): StoredAuth | null {
       localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as StoredAuth;
+    if (parsed.role === 'patient') {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      return null;
+    }
     if (parsed.access_token && parsed.full_name) {
       // Записи от прежней версии (без role) считаем сессией врача: кабинет
       // исторически был только врачебным. Выход/повторный вход обновит поле.
@@ -65,6 +70,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (login: string, password: string, role: Role = 'doctor') => {
       const info = await loginApi.login(login, password, role);
+      if (info.role !== 'doctor') {
+        throw new Error('Вход пациента на сайте запрещён');
+      }
       const stored: StoredAuth = {
         access_token: info.access_token,
         full_name: info.full_name,
