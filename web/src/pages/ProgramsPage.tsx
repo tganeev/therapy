@@ -1,64 +1,47 @@
-import { Link } from 'react-router-dom';
-import {
-  EXERCISE_OPTIONS,
-  PROGRAM_DESCRIPTION,
-  PROGRAM_TITLE,
-  SLOTS,
-  defaultSettings,
-} from '../pilot/programSettings';
+import { useState } from 'react';
+import { loadDefaultSettings, resetDefaultSettings, saveDefaultSettings } from '../pilot/defaultProgramSettings';
+import { ProgramEditor } from '../pilot/ProgramEditor';
+import type { RehabProgramSettings } from '../pilot/types';
 
 export function ProgramsPage() {
-  const settings = defaultSettings();
+  const [settings, setSettings] = useState<RehabProgramSettings>(loadDefaultSettings);
+  const [saved, setSaved] = useState(false);
+
+  function changeSettings(next: RehabProgramSettings) {
+    setSettings(next);
+    setSaved(false);
+  }
+
+  function save() {
+    saveDefaultSettings(settings);
+    setSaved(true);
+  }
+
+  function reset() {
+    setSettings(resetDefaultSettings());
+    setSaved(false);
+  }
 
   return (
     <section>
       <div className="page-head">
-        <div className="page-head-row">
-          <div>
-            <h1>Программы реабилитации</h1>
-            <p className="page-sub">
-              Стандартная программа после инсульта и состав её комплексов.
-            </p>
-          </div>
-          <Link className="btn btn-primary" to="/patients">
-            К пациентам
-          </Link>
-        </div>
+        <h1>Программы</h1>
+        <p className="page-sub">Настройки программы по умолчанию</p>
       </div>
 
-      <div className="card">
-        <h2>{PROGRAM_TITLE}</h2>
-        <p className="cell-secondary">{PROGRAM_DESCRIPTION}</p>
-        <p className="cell-secondary">
-          Длительность: {settings.duration_days} дней. Каждый комплекс можно настроить при назначении
-          программы пациенту.
-        </p>
-      </div>
+      {saved && <p className="card-note">Настройки по умолчанию сохранены.</p>}
 
-      <div className="table-wrap">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Комплекс</th>
-              <th>Время</th>
-              <th>Задания</th>
-            </tr>
-          </thead>
-          <tbody>
-            {SLOTS.map((slot) => (
-              <tr key={slot.key}>
-                <td>{slot.title}</td>
-                <td className="cell-secondary">{slot.time}</td>
-                <td>
-                  {settings.complexes[slot.key].exercises
-                    .map((item) => EXERCISE_OPTIONS.find((option) => option.id === item.exercise_id)?.name ?? item.name)
-                    .join(', ')}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ProgramEditor
+        settings={settings}
+        onChange={changeSettings}
+        onReset={reset}
+        onPrimary={save}
+        primaryLabel="Сохранить"
+        badge="По умолчанию"
+        badgeActive
+        subtitle="Эти комплексы и пороги будут использоваться в новых назначениях программы."
+        onSettingsSave={save}
+      />
     </section>
   );
 }
