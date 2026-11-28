@@ -115,6 +115,7 @@ fun ProgramsScreen(
     }
 
     val visibleSettings = if (selectedTab == 0) settings else assigned?.settings ?: settings
+    val selectedTabPosition = if (selectedTab == 1) 0 else 1
 
     fun pickDate() {
         val current = selectedDate
@@ -162,7 +163,7 @@ fun ProgramsScreen(
                 .padding(padding)
                 .fillMaxSize(),
         ) {
-            TabRow(selectedTabIndex = selectedTab) {
+            TabRow(selectedTabIndex = selectedTabPosition) {
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
