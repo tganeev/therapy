@@ -12,12 +12,12 @@ import {
 import { formatRuDate } from './duration';
 import { SLOTS } from './programSettings';
 import {
+  historyBounds,
   timeSeries,
   vitalKey,
   vitalSeries,
   VITAL_FIELDS,
   type ChartMetric,
-  type TimePoint,
   type VitalField,
   type VitalPoint,
 } from './chartData';
@@ -29,8 +29,6 @@ interface PilotHistoryChartProps {
   onMetricChange: (metric: ChartMetric) => void;
   selectedSlots: Slot[];
   onSelectedSlotsChange: (slots: Slot[]) => void;
-  vitalField: VitalField;
-  onVitalFieldChange: (field: VitalField) => void;
 }
 
 interface ChartTip {
@@ -38,14 +36,8 @@ interface ChartTip {
   top: number;
   date: string;
   slot: string;
-  value: number;
+  values: Array<{ label: string; value: number; color: string }>;
 }
-
-const SLOT_COLORS: Record<Slot, string> = {
-  morning: 'var(--slot-morning)',
-  day: 'var(--slot-day)',
-  evening: 'var(--slot-evening)',
-};
 
 const VB_W = 1000;
 const VB_H = 520;
@@ -57,11 +49,11 @@ const DAY_GAP = 0.6;
 
 function VitalSvgChart({
   rows,
-  field,
+  fields,
   selectedSlots,
 }: {
   rows: VitalPoint[];
-  field: VitalField;
+  fields: VitalField[];
   selectedSlots: Slot[];
 }) {
   const [tip, setTip] = useState<ChartTip | null>(null);
@@ -69,16 +61,24 @@ function VitalSvgChart({
   const points = rows.flatMap((row, dayIndex) =>
     SLOTS.flatMap((slot, slotIndex) => {
       if (!selectedSlots.includes(slot.key)) return [];
-      const value = row[vitalKey(slot.key, field)];
-      if (typeof value !== 'number') return [];
-      return [{
-        x: PAD.l + ((dayIndex * (SLOTS.length + DAY_GAP) + slotIndex) /
-          (rows.length * (SLOTS.length + DAY_GAP) - 1 - DAY_GAP)) * PLOT_W,
-        y: value,
+      const values = fields.flatMap((field) => {
+        const meta = VITAL_FIELDS.find((item) => item.key === field);
+        const value = row[vitalKey(slot.key, field)];
+        if (!meta || typeof value !== 'number') return [];
+        return [{ label: meta.label, value, color: meta.color }];
+      });
+      if (values.length === 0) return [];
+      const baseX = PAD.l + ((dayIndex * (SLOTS.length + DAY_GAP) + slotIndex) /
+        (rows.length * (SLOTS.length + DAY_GAP) - 1 - DAY_GAP)) * PLOT_W;
+      return values.map((value, fieldIndex) => ({
+        x: baseX + (fieldIndex - (values.length - 1) / 2) * 5,
+        y: value.value,
         date: row.date,
         slot: slot.title,
-        color: SLOT_COLORS[slot.key],
-      }];
+        values,
+        color: value.color,
+        field: fields[fieldIndex],
+      }));
     }),
   );
 
@@ -86,14 +86,14 @@ function VitalSvgChart({
     return (
       <div className="empty-state">
         <div className="empty-title">Нет показателей для выбранных комплексов</div>
-        <div className="empty-hint">Выберите хотя бы один комплекс с записанными замерами.</div>
+        <div className="empty-hint">Выберите показатели и комплексы с записанными замерами.</div>
       </div>
     );
   }
 
-  const values = points.map((point) => point.y);
-  const rawMin = Math.min(...values);
-  const rawMax = Math.max(...values);
+  const allValues = points.map((point) => point.y);
+  const rawMin = Math.min(...allValues);
+  const rawMax = Math.max(...allValues);
   const padding = (rawMax - rawMin) * 0.15 || 1;
   const minV = Math.floor(rawMin - padding);
   const maxV = Math.ceil(rawMax + padding);
@@ -132,20 +132,28 @@ function VitalSvgChart({
             strokeDasharray="3 4"
           />
         ))}
-        <polyline
-          points={points.map((point) => `${point.x},${yOf(point.y)}`).join(' ')}
-          fill="none"
-          stroke="var(--chart-line)"
-          strokeWidth={2.5}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
+        {fields.map((field) => {
+          const meta = VITAL_FIELDS.find((item) => item.key === field);
+          const fieldPoints = points.filter((point) => point.field === field);
+          if (!meta || fieldPoints.length === 0) return null;
+          return (
+            <polyline
+              key={field}
+              points={fieldPoints.map((point) => `${point.x},${yOf(point.y)}`).join(' ')}
+              fill="none"
+              stroke={meta.color}
+              strokeWidth={2.5}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+          );
+        })}
         {points.map((point, index) => (
-          <g key={`${point.date}-${point.slot}-${index}`}>
+          <g key={`${point.date}-${point.slot}-${point.field}-${index}`}>
             <circle
               cx={point.x}
               cy={yOf(point.y)}
-              r={5}
+              r={4}
               fill={point.color}
               stroke="var(--card)"
               strokeWidth={1.5}
@@ -153,7 +161,7 @@ function VitalSvgChart({
             <circle
               cx={point.x}
               cy={yOf(point.y)}
-              r={12}
+              r={10}
               fill="transparent"
               style={{ cursor: 'pointer' }}
               onMouseMove={(event) => setTip({
@@ -161,7 +169,7 @@ function VitalSvgChart({
                 top: event.clientY - 10,
                 date: point.date,
                 slot: point.slot,
-                value: point.y,
+                values: point.values,
               })}
               onMouseLeave={() => setTip(null)}
             />
@@ -226,8 +234,12 @@ function VitalSvgChart({
       {tip && (
         <div className="pilot-chart-tooltip" style={{ left: tip.left, top: tip.top }}>
           <b>{formatRuDate(tip.date)}</b> · {tip.slot}
-          <br />
-          Значение: <b>{tip.value}</b>
+          {tip.values.map((value) => (
+            <div key={value.label}>
+              <i style={{ background: value.color }} />
+              {value.label}: <b>{value.value}</b>
+            </div>
+          ))}
         </div>
       )}
     </>
@@ -240,12 +252,27 @@ export function PilotHistoryChart({
   onMetricChange,
   selectedSlots,
   onSelectedSlotsChange,
-  vitalField,
-  onVitalFieldChange,
 }: PilotHistoryChartProps) {
-  const timePoints = useMemo(() => timeSeries(sessions), [sessions]);
-  const vitalPoints = useMemo(() => vitalSeries(sessions), [sessions]);
-  const data: TimePoint[] = timePoints;
+  const [selectedFields, setSelectedFields] = useState<VitalField[]>(
+    () => VITAL_FIELDS.map(({ key }) => key),
+  );
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+
+  const bounds = useMemo(() => historyBounds(sessions), [sessions]);
+  const effectiveFrom = fromDate || bounds.from || '';
+  const effectiveTo = toDate || bounds.to || '';
+  const inPeriod = (date: string) =>
+    (!effectiveFrom || date >= effectiveFrom) && (!effectiveTo || date <= effectiveTo);
+
+  const timePoints = useMemo(
+    () => timeSeries(sessions).filter((point) => inPeriod(point.date)),
+    [sessions, effectiveFrom, effectiveTo],
+  );
+  const vitalPoints = useMemo(
+    () => vitalSeries(sessions).filter((point) => inPeriod(point.date)),
+    [sessions, effectiveFrom, effectiveTo],
+  );
 
   function toggleSlot(slot: Slot) {
     onSelectedSlotsChange(
@@ -254,6 +281,29 @@ export function PilotHistoryChart({
         : [...selectedSlots, slot],
     );
   }
+
+  function toggleField(field: VitalField) {
+    setSelectedFields((current) =>
+      current.includes(field) ? current.filter((item) => item !== field) : [...current, field],
+    );
+  }
+
+  function changeFrom(value: string) {
+    setFromDate(value);
+    if (value && effectiveTo && value > effectiveTo) setToDate(value);
+  }
+
+  function changeTo(value: string) {
+    setToDate(value);
+    if (value && effectiveFrom && value < effectiveFrom) setFromDate(value);
+  }
+
+  const allFieldsSelected = selectedFields.length === VITAL_FIELDS.length;
+  const fieldsSummary = allFieldsSelected
+    ? 'Все показатели'
+    : selectedFields.length
+      ? `${selectedFields.length} из ${VITAL_FIELDS.length}`
+      : 'Не выбрано';
 
   return (
     <div className="pilot-chart">
@@ -268,19 +318,66 @@ export function PilotHistoryChart({
             <option value="vitals">Давление и пульс</option>
           </select>
         </label>
+        <div className="pilot-period-filters">
+          <label className="field">
+            <span>С</span>
+            <input
+              type="date"
+              value={effectiveFrom}
+              min={bounds.from ?? undefined}
+              max={effectiveTo || undefined}
+              onChange={(event) => changeFrom(event.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>По</span>
+            <input
+              type="date"
+              value={effectiveTo}
+              min={effectiveFrom || undefined}
+              max={bounds.to ?? undefined}
+              onChange={(event) => changeTo(event.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            onClick={() => {
+              setFromDate('');
+              setToDate('');
+            }}
+          >
+            Весь период
+          </button>
+        </div>
         {metric === 'vitals' && (
           <>
-            <label className="field">
-              <span>Значение</span>
-              <select
-                value={vitalField}
-                onChange={(event) => onVitalFieldChange(event.target.value as VitalField)}
-              >
+            <details className="pilot-field-menu">
+              <summary>Значения: {fieldsSummary}</summary>
+              <div className="pilot-field-menu-popover">
+                <label className="pilot-field-menu-option">
+                  <input
+                    type="checkbox"
+                    checked={allFieldsSelected}
+                    onChange={() => setSelectedFields(
+                      allFieldsSelected ? [] : VITAL_FIELDS.map(({ key }) => key),
+                    )}
+                  />
+                  Все три
+                </label>
                 {VITAL_FIELDS.map((field) => (
-                  <option key={field.key} value={field.key}>{field.label}</option>
+                  <label className="pilot-field-menu-option" key={field.key}>
+                    <input
+                      type="checkbox"
+                      checked={selectedFields.includes(field.key)}
+                      onChange={() => toggleField(field.key)}
+                    />
+                    <i style={{ background: field.color }} />
+                    {field.label}
+                  </label>
                 ))}
-              </select>
-            </label>
+              </div>
+            </details>
             <div className="pilot-slot-filters">
               {SLOTS.map(({ key, title }) => (
                 <label className="pilot-slot-filter" key={key}>
@@ -298,12 +395,12 @@ export function PilotHistoryChart({
         <p className="card-note">
           {metric === 'time'
             ? 'Сумма времени выполненных комплексов по датам.'
-            : 'Одна кривая проходит по утрам, дням и вечерам выбранных дат.'}
+            : 'Несколько кривых проходят по утрам, дням и вечерам выбранного периода.'}
         </p>
       </div>
       {metric === 'time' ? (
         <ResponsiveContainer width="100%" height={320}>
-          <LineChart data={data} margin={{ top: 10, right: 16, bottom: 8, left: 0 }}>
+          <LineChart data={timePoints} margin={{ top: 10, right: 16, bottom: 8, left: 0 }}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} />
             <XAxis dataKey="date" tickFormatter={(value) => String(value).slice(5)} />
             <YAxis width={44} />
@@ -325,18 +422,22 @@ export function PilotHistoryChart({
         </ResponsiveContainer>
       ) : (
         <>
-          <VitalSvgChart rows={vitalPoints} field={vitalField} selectedSlots={selectedSlots} />
+          <VitalSvgChart
+            rows={vitalPoints}
+            fields={selectedFields}
+            selectedSlots={selectedSlots}
+          />
           <div className="pilot-vitals-legend">
-            {SLOTS.map(({ key, title }) => (
-              <span key={key}>
-                <i style={{ background: SLOT_COLORS[key] }} />
-                {title}
+            {VITAL_FIELDS.filter(({ key }) => selectedFields.includes(key)).map((field) => (
+              <span key={field.key}>
+                <i style={{ background: field.color }} />
+                {field.label}
               </span>
             ))}
           </div>
         </>
       )}
-      {metric === 'time' && data.length === 0 && (
+      {metric === 'time' && timePoints.length === 0 && (
         <div className="empty-state">
           <div className="empty-title">Данных для графика пока нет</div>
           <div className="empty-hint">График появится после первого выполненного комплекса.</div>

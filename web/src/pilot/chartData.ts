@@ -10,10 +10,10 @@ export interface TimePoint {
 
 export type VitalField = 'systolic' | 'diastolic' | 'pulse';
 
-export const VITAL_FIELDS: Array<{ key: VitalField; label: string }> = [
-  { key: 'systolic', label: 'Систолическое давление' },
-  { key: 'diastolic', label: 'Диастолическое давление' },
-  { key: 'pulse', label: 'Пульс' },
+export const VITAL_FIELDS: Array<{ key: VitalField; label: string; color: string }> = [
+  { key: 'systolic', label: 'Систолическое давление', color: 'var(--chart-systolic)' },
+  { key: 'diastolic', label: 'Диастолическое давление', color: 'var(--chart-diastolic)' },
+  { key: 'pulse', label: 'Пульс', color: 'var(--chart-pulse)' },
 ];
 
 export interface VitalPoint {
@@ -43,6 +43,14 @@ function average(values: number[]): number | null {
 
 export function vitalKey(slot: Slot, field: keyof Vitals): string {
   return `${slot}_${field}`;
+}
+
+export function historyBounds(sessions: PilotSession[]): { from: string | null; to: string | null } {
+  const dates = sessions
+    .filter((session) => session.status === 'COMPLETED')
+    .map((session) => session.date)
+    .sort();
+  return { from: dates[0] ?? null, to: dates[dates.length - 1] ?? null };
 }
 
 export function timeSeries(sessions: PilotSession[]): TimePoint[] {

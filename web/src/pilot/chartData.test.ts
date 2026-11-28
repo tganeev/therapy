@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { timeSeries, vitalKey, vitalSeries } from './chartData';
+import { historyBounds, timeSeries, vitalKey, vitalSeries } from './chartData';
 import type { PilotSession } from './types';
 
 function session(
@@ -23,6 +23,14 @@ function session(
 }
 
 describe('pilot history chart data', () => {
+  it('находит границы истории выполненных занятий', () => {
+    expect(historyBounds([
+      { ...session('2026-11-25', 600, null, null) },
+      { ...session('2026-11-20', 600, null, null) },
+      { ...session('2026-11-30', 600, null, null), status: 'PENDING' as const },
+    ])).toEqual({ from: '2026-11-20', to: '2026-11-25' });
+  });
+
   it('суммирует время выполненных комплексов по датам', () => {
     const rows = [
       session('2026-11-25', 600, null, null),

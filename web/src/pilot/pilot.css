@@ -269,6 +269,67 @@
   border-radius: 12px;
   background: var(--good-soft);
 }
+.pilot-period-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pilot-period-filters .field { min-width: 150px; }
+
+.pilot-field-menu {
+  position: relative;
+  min-width: 190px;
+  font-size: 13px;
+}
+.pilot-field-menu > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 9px 34px 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font-weight: 600;
+}
+.pilot-field-menu > summary::-webkit-details-marker { display: none; }
+.pilot-field-menu > summary::after {
+  content: '▾';
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+.pilot-field-menu-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  min-width: 230px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pilot-field-menu-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pilot-field-menu-option i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
 .pilot-slot-filters {
   display: flex;
   align-items: center;
@@ -312,6 +373,18 @@
   font-size: 12px;
   white-space: nowrap;
   z-index: 10;
+}
+.pilot-chart-tooltip div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.pilot-chart-tooltip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
 }
 .pilot-vitals-legend {
   display: flex;
