@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
@@ -34,6 +35,7 @@ import com.healassist.app.data.ScheduledExerciseEntity
 import com.healassist.app.data.ScheduledStatus
 import com.healassist.app.ui.SessionFlow
 import com.healassist.app.ui.auth.LoginActivity
+import com.healassist.app.ui.chat.ChatScreen
 import com.healassist.app.ui.logs.LogsScreen
 import com.healassist.app.ui.profile.ProfileScreen
 import com.healassist.app.ui.programs.ProgramsScreen
@@ -65,6 +67,8 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
 
     var showProfile by remember { mutableStateOf(false) }
 
+    var showChat by remember { mutableStateOf(false) }
+
     val currentSession = remember { AuthSessionStore(context).current() }
 
     // Состояние меню-бургера
@@ -87,6 +91,14 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+
+    if (showChat && currentSession != null) {
+        ChatScreen(
+            token = currentSession.token,
+            onBack = { showChat = false },
+        )
+        return
+    }
 
     if (showProfile && currentSession != null) {
         ProfileScreen(
@@ -163,6 +175,11 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
                     }
                 }
             )
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { showChat = true }) {
+                Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = "Чат")
+            }
         }
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {

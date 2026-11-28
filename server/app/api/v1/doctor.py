@@ -16,6 +16,7 @@ from app.db.session import get_db
 from app.models.planning import ProgramAssignment
 from app.models.session import Session as SessionModel
 from app.models.user import User
+from app.schemas.chat import ChatMessageCreateIn, ChatMessageOut, ChatThreadOut
 from app.schemas.patient import PatientDetailOut, PatientOverviewOut
 from app.schemas.planning import (
     LoginSuggestionOut,
@@ -27,6 +28,7 @@ from app.schemas.planning import (
     ProgramDetailOut,
 )
 from app.schemas.session import SessionOut
+from app.services import chat as chat_service
 from app.services import planning as planning_service
 from app.services import rehab_program as rehab_service
 from app.services.cabinet import patient_out, patient_overview
@@ -73,6 +75,35 @@ def list_patients(db: DbSession = Depends(get_db)) -> list[PatientOverviewOut]:
     ]
     overviews.sort(key=_last_session_key, reverse=True)
     return overviews
+
+
+@router.get("/chats", response_model=list[ChatThreadOut])
+def list_chats(db: DbSession = Depends(get_db)) -> list[ChatThreadOut]:
+    return chat_service.chat_threads(db)
+
+
+@router.get("/patients/{patient_id}/messages", response_model=list[ChatMessageOut])
+def list_messages(
+    patient_id: str,
+    db: DbSession = Depends(get_db),
+) -> list[ChatMessageOut]:
+    patient = _patient_or_404(db, patient_id)
+    return chat_service.list_messages(db, patient.id)
+
+
+@router.post(
+    "/patients/{patient_id}/messages",
+    response_model=ChatMessageOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_message(
+    patient_id: str,
+    payload: ChatMessageCreateIn,
+    db: DbSession = Depends(get_db),
+    author: User = Depends(require_doctor),
+) -> ChatMessageOut:
+    patient = _patient_or_404(db, patient_id)
+    return chat_service.create_message(db, patient.id, author.id, payload)
 
 
 def _assignments_by_patient(

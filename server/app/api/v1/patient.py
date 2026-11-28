@@ -8,6 +8,7 @@ from app.core.security import hash_password, verify_password
 from app.db.session import get_db
 from app.models.session import Session as SessionModel
 from app.models.user import User
+from app.schemas.chat import ChatMessageCreateIn, ChatMessageOut
 from app.schemas.patient_app import (
     PasswordChangeIn,
     PatientCabinetOverview,
@@ -15,6 +16,7 @@ from app.schemas.patient_app import (
     ProgramInstallOut,
 )
 from app.schemas.session import ClientSessionCreate, SessionDetailOut, SessionOut
+from app.services import chat as chat_service
 from app.services import planning as planning_service
 from app.services.cabinet import patient_out
 from app.services.sessions import save_session
@@ -94,3 +96,24 @@ def create_patient_session(
 ) -> SessionDetailOut:
     """Сохраняет сессию пациента; `patient_id` берётся из токена."""
     return save_session(db, patient.id, payload)
+
+
+@router.get("/messages", response_model=list[ChatMessageOut])
+def list_messages(
+    patient: User = Depends(require_patient),
+    db: DbSession = Depends(get_db),
+) -> list[ChatMessageOut]:
+    return chat_service.list_messages(db, patient.id)
+
+
+@router.post(
+    "/messages",
+    response_model=ChatMessageOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_message(
+    payload: ChatMessageCreateIn,
+    patient: User = Depends(require_patient),
+    db: DbSession = Depends(get_db),
+) -> ChatMessageOut:
+    return chat_service.create_message(db, patient.id, patient.id, payload)

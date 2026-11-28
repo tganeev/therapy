@@ -10,6 +10,7 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { ProgramsPage } from './pages/ProgramsPage';
 import { RoleSelectPage } from './pages/RoleSelectPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { ChatPage } from './pilot/ChatPage';
 import { PilotPatientNewPage } from './pilot/PilotPatientNewPage';
 import { PilotPatientPage } from './pilot/PilotPatientPage';
 import { PilotPatientsPage } from './pilot/PilotPatientsPage';
@@ -69,6 +70,8 @@ function DoctorRoutes() {
         <Route path="/patients/new" element={<PilotPatientNewPage />} />
         <Route path="/patients/:id" element={<PilotPatientPage />} />
         <Route path="/patients/:id/program" element={<PilotProgramPage />} />
+        <Route path="/chat" element={<ChatPage />} />
+        <Route path="/chat/:patientId" element={<ChatPage />} />
         <Route path="/programs" element={<ProgramsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/about" element={<AboutPage />} />

@@ -58,6 +58,24 @@ object ApiClient {
             ?: throw ApiException("Пустой ответ сервера")
     }
 
+    suspend fun chatMessages(token: String): List<ChatMessageDto> = withContext(Dispatchers.IO) {
+        val json = request("GET", "/patient/messages", token = token, body = null)
+        val messages = gson.fromJson(json, Array<ChatMessageDto>::class.java) ?: emptyArray()
+        messages.toList()
+    }
+
+    suspend fun sendChatMessage(token: String, body: String): ChatMessageDto =
+        withContext(Dispatchers.IO) {
+            val json = request(
+                "POST",
+                "/patient/messages",
+                token = token,
+                body = gson.toJson(ChatMessageInput(body)),
+            )
+            gson.fromJson(json, ChatMessageDto::class.java)
+                ?: throw ApiException("Пустой ответ сервера")
+        }
+
     private fun request(
 method: String, path: String, token: String?, body: String?): String {
         val connection = URL("$BASE_URL$path").openConnection() as HttpURLConnection

@@ -12,6 +12,8 @@ import {
   SLOTS,
 } from './programSettings';
 import type {
+  ChatMessage,
+  ChatThread,
   PilotApi,
   PilotCreateInput,
   PilotCreatedPatient,
@@ -27,6 +29,7 @@ interface DemoState {
   anchor: string;
   patients: PilotPatient[];
   sessions: PilotSession[];
+  messages: ChatMessage[];
 }
 
 function isoDay(date: Date): string {
@@ -86,6 +89,22 @@ function makeSessions(
   }
   return sessions;
 }
+function chatMessage(
+  patientId: string,
+  senderRole: ChatMessage['sender_role'],
+  body: string,
+  minutesAgo: number,
+): ChatMessage {
+  return {
+    id: `m-${patientId}-${minutesAgo}`,
+    patient_id: patientId,
+    sender_id: senderRole === 'doctor' ? 'doctor' : patientId,
+    sender_role: senderRole,
+    body,
+    created_at: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+  };
+}
+
 function seed(): DemoState {
   const anchor = isoDay(new Date());
   const patients: PilotPatient[] = [
@@ -142,6 +161,13 @@ function seed(): DemoState {
     anchor,
     patients,
     sessions: patients.flatMap((patient, index) => makeSessions(patient.id, anchor, index)),
+    messages: [
+      chatMessage('anna', 'patient', 'Здравствуйте! Мне сегодня было немного тяжело.', 180),
+      chatMessage('anna', 'doctor', 'Здравствуйте, Анна. Спасибо, что написали. Как самочувствие сейчас?', 170),
+      chatMessage('anna', 'patient', 'Улучшилось после отдыха.', 24),
+      chatMessage('petrov', 'doctor', 'Напоминаю: сегодня нужно выполнить утренний комплекс.', 90),
+      chatMessage('kozlov', 'patient', 'Все упражнения выполнены, давление нормальное.', 300),
+    ],
   };
 }
 
@@ -172,6 +198,7 @@ function load(): DemoState {
                   }
                 : null,
             })),
+            messages: Array.isArray(parsed.messages) ? parsed.messages : [],
           };
         }
     }
@@ -259,6 +286,30 @@ function randomPassword(): string {
 
 export function createDemoPilotApi(): PilotApi {
   const state = load();
+
+  function sortedMessages(patientId: string): ChatMessage[] {
+    return state.messages
+      .filter((message) => message.patient_id === patientId)
+      .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+  }
+
+  function threads(): ChatThread[] {
+    return state.patients
+      .map((patient) => {
+        const patientMessages = sortedMessages(patient.id);
+        return {
+          patient_id: patient.id,
+          patient_name: patient.full_name,
+          login: patient.login,
+          last_message: patientMessages[patientMessages.length - 1] ?? null,
+        } satisfies ChatThread;
+      })
+      .sort((a, b) => {
+        const aTime = a.last_message ? Date.parse(a.last_message.created_at) : 0;
+        const bTime = b.last_message ? Date.parse(b.last_message.created_at) : 0;
+        return bTime - aTime;
+      });
+  }
 
   return {
     async patients() {
@@ -365,6 +416,35 @@ export function createDemoPilotApi(): PilotApi {
         login: patient.login,
         initial_password: randomPassword(),
       };
+    },
+
+    async chats() {
+      return threads();
+    },
+
+    async messages(patientId) {
+      if (!state.patients.some((patient) => patient.id === patientId)) {
+        throw new ApiError(404, 'Пациент не найден');
+      }
+      return sortedMessages(patientId);
+    },
+
+    async sendMessage(patientId, body) {
+      const patient = state.patients.find((item) => item.id === patientId);
+      if (!patient) throw new ApiError(404, 'Пациент не найден');
+      const text = body.trim();
+      if (!text) throw new ApiError(422, 'Сообщение не может быть пустым');
+      const message: ChatMessage = {
+        id: `m-${Date.now().toString(36)}`,
+        patient_id: patientId,
+        sender_id: 'doctor',
+        sender_role: 'doctor',
+        body: text,
+        created_at: new Date().toISOString(),
+      };
+      state.messages.push(message);
+      save(state);
+      return message;
     },
 
     async sessions(patientId, from, to) {

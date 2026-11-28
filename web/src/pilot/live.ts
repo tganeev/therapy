@@ -5,6 +5,8 @@ import { API_BASE } from '../api/live';
 import { ApiError } from '../api/types';
 import { enabledSlots, normalizeSettings, PROGRAM_TITLE } from './programSettings';
 import type {
+  ChatMessage,
+  ChatThread,
   PilotProgram,
   PilotApi,
   PilotCreateInput,
@@ -131,6 +133,27 @@ function normalizeSession(raw: Json): PilotSession {
   };
 }
 
+function normalizeChatMessage(raw: Json): ChatMessage {
+  return {
+    id: asString(raw.id),
+    patient_id: asString(raw.patient_id),
+    sender_id: asString(raw.sender_id),
+    sender_role: raw.sender_role === 'doctor' ? 'doctor' : 'patient',
+    body: asString(raw.body),
+    created_at: asString(raw.created_at),
+  };
+}
+
+function normalizeChatThread(raw: Json): ChatThread {
+  const last = raw.last_message as Json | null | undefined;
+  return {
+    patient_id: asString(raw.patient_id),
+    patient_name: asString(raw.patient_name ?? raw.full_name),
+    login: asString(raw.login),
+    last_message: last ? normalizeChatMessage(last) : null,
+  };
+}
+
 async function listPatients(token: string): Promise<PilotPatient[]> {
   const data = await request<unknown>('/doctor/patients', token);
   const rows = Array.isArray(data) ? data : (data as Json)?.items;
@@ -200,6 +223,29 @@ export function createLivePilotApi(token: string): PilotApi {
         login: asString(data.login),
         initial_password: asString(data.initial_password),
       };
+    },
+
+    async chats() {
+      const data = await request<unknown>('/doctor/chats', token);
+      const rows = Array.isArray(data) ? data : (data as Json)?.items;
+      if (!Array.isArray(rows)) return [];
+      return rows.map((row) => normalizeChatThread(row as Json));
+    },
+
+    async messages(patientId) {
+      const data = await request<unknown>(`/doctor/patients/${patientId}/messages`, token);
+      const rows = Array.isArray(data) ? data : (data as Json)?.items;
+      if (!Array.isArray(rows)) return [];
+      return rows.map((row) => normalizeChatMessage(row as Json));
+    },
+
+    async sendMessage(patientId, body) {
+      const data = await request<Json>(
+        `/doctor/patients/${patientId}/messages`,
+        token,
+        { method: 'POST', body: JSON.stringify({ body }) },
+      );
+      return normalizeChatMessage(data);
     },
 
     async sessions(patientId, from, to) {

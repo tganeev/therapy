@@ -107,6 +107,22 @@ export interface PilotAssignInput {
   settings: RehabProgramSettings;
 }
 
+export interface ChatMessage {
+  id: string;
+  patient_id: string;
+  sender_id: string;
+  sender_role: 'doctor' | 'patient';
+  body: string;
+  created_at: string;
+}
+
+export interface ChatThread {
+  patient_id: string;
+  patient_name: string;
+  login: string;
+  last_message: ChatMessage | null;
+}
+
 export interface PilotApi {
   suggestLogin(): Promise<PilotLoginSuggestion>;
   patients(): Promise<PilotPatient[]>;
@@ -116,4 +132,7 @@ export interface PilotApi {
   assignProgram(patientId: string, input: PilotAssignInput): Promise<void>;
   sessions(patientId: string, from: string, to: string): Promise<PilotSession[]>;
   resetPassword(patientId: string): Promise<PilotCreatedPatient>;
+  chats(): Promise<ChatThread[]>;
+  messages(patientId: string): Promise<ChatMessage[]>;
+  sendMessage(patientId: string, body: string): Promise<ChatMessage>;
 }

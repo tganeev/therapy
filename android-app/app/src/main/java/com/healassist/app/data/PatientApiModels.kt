@@ -15,6 +15,17 @@ data class PatientDto(
     @SerializedName("full_name") val fullName: String? = null,
 )
 
+data class ChatMessageDto(
+    val id: String = "",
+    @SerializedName("patient_id") val patientId: String = "",
+    @SerializedName("sender_id") val senderId: String = "",
+    @SerializedName("sender_role") val senderRole: String = "",
+    val body: String = "",
+    @SerializedName("created_at") val createdAt: String = "",
+)
+
+data class ChatMessageInput(val body: String)
+
 data class SessionDto(
     val id: String = "",
     val date: String? = null,

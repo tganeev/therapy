@@ -168,4 +168,40 @@ describe('live pilot api', () => {
     });
     expect(program?.settings?.duration_days).toBe(14);
   });
+
+  it('читает чаты, историю и отправляет сообщение', async () => {
+    const requests: Array<{ url: string; init?: RequestInit }> = [];
+    const message = {
+      id: 'm1',
+      patient_id: 'p1',
+      sender_id: 'd1',
+      sender_role: 'doctor',
+      body: 'Привет',
+      created_at: '2026-11-28T12:00:00',
+    };
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      requests.push({ url: String(url), init });
+      if (String(url).includes('/doctor/chats')) {
+        return json([
+          {
+            patient_id: 'p1',
+            patient_name: 'Иванова Анна',
+            login: 'kindanna',
+            last_message: message,
+          },
+        ]);
+      }
+      if (init?.method === 'POST') return json(message, 201);
+      return json([message]);
+    });
+    const api = createLivePilotApi('token');
+    const chats = await api.chats();
+    expect(chats[0]).toMatchObject({ patient_id: 'p1', login: 'kindanna' });
+    expect(chats[0].last_message?.sender_role).toBe('doctor');
+    expect((await api.messages('p1'))[0].body).toBe('Привет');
+    expect((await api.sendMessage('p1', 'Привет')).id).toBe('m1');
+    const post = requests.find((request) => request.init?.method === 'POST');
+    expect(post?.url).toContain('/doctor/patients/p1/messages');
+    expect(post?.init?.body).toBe(JSON.stringify({ body: 'Привет' }));
+  });
 });

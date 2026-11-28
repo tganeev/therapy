@@ -4,6 +4,7 @@
 (`alembic/env.py` импортирует этот пакет).
 """
 
+from app.models.chat import ChatMessage
 from app.models.planning import (
     PlannedSession,
     PlannedSessionExercise,
@@ -16,6 +17,7 @@ from app.models.session import Session
 from app.models.user import User
 
 __all__ = [
+    "ChatMessage",
     "PlannedSession",
     "PlannedSessionExercise",
     "Program",
