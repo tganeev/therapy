@@ -45,31 +45,45 @@ const PAD = { l: 55, r: 25, t: 20, b: 100 };
 const PLOT_W = VB_W - PAD.l - PAD.r;
 const PLOT_H = VB_H - PAD.t - PAD.b;
 const AXIS_Y = VB_H - PAD.b;
-const DAY_GAP = 0.6;
+const SLOT_OFFSETS: Record<Slot, number> = { morning: -13, day: 0, evening: 13 };
+
+function dayNumber(iso: string): number {
+  const [year, month, day] = iso.slice(0, 10).split('-').map(Number);
+  return Date.UTC(year, month - 1, day) / 86_400_000;
+}
 
 function VitalSvgChart({
   rows,
   fields,
   selectedSlots,
+  from,
+  to,
 }: {
   rows: VitalPoint[];
   fields: VitalField[];
   selectedSlots: Slot[];
+  from: string;
+  to: string;
 }) {
   const [tip, setTip] = useState<ChartTip | null>(null);
+  const periodFrom = from || rows[0]?.date || '';
+  const periodTo = to || rows[rows.length - 1]?.date || '';
+  const startDay = dayNumber(periodFrom);
+  const endDay = dayNumber(periodTo);
+  const daySpan = Math.max(1, endDay - startDay);
+  const xOfDate = (date: string) => PAD.l + ((dayNumber(date) - startDay) / daySpan) * PLOT_W;
 
-  const points = rows.flatMap((row, dayIndex) =>
-    SLOTS.flatMap((slot, slotIndex) => {
+  const points = rows.flatMap((row) =>
+    SLOTS.flatMap((slot) => {
       if (!selectedSlots.includes(slot.key)) return [];
       const values = fields.flatMap((field) => {
         const meta = VITAL_FIELDS.find((item) => item.key === field);
         const value = row[vitalKey(slot.key, field)];
         if (!meta || typeof value !== 'number') return [];
-        return [{ label: meta.label, value, color: meta.color }];
+        return [{ field, label: meta.label, value, color: meta.color }];
       });
       if (values.length === 0) return [];
-      const baseX = PAD.l + ((dayIndex * (SLOTS.length + DAY_GAP) + slotIndex) /
-        (rows.length * (SLOTS.length + DAY_GAP) - 1 - DAY_GAP)) * PLOT_W;
+      const baseX = xOfDate(row.date) + SLOT_OFFSETS[slot.key];
       return values.map((value, fieldIndex) => ({
         x: baseX + (fieldIndex - (values.length - 1) / 2) * 5,
         y: value.value,
@@ -77,7 +91,7 @@ function VitalSvgChart({
         slot: slot.title,
         values,
         color: value.color,
-        field: fields[fieldIndex],
+        field: value.field,
       }));
     }),
   );
@@ -98,11 +112,14 @@ function VitalSvgChart({
   const minV = Math.floor(rawMin - padding);
   const maxV = Math.ceil(rawMax + padding);
   const yOf = (value: number) => PAD.t + PLOT_H - ((value - minV) / (maxV - minV)) * PLOT_H;
-  const centerOfDay = (dayIndex: number) =>
-    PAD.l + ((dayIndex * (SLOTS.length + DAY_GAP) + 1) /
-      (rows.length * (SLOTS.length + DAY_GAP) - 1 - DAY_GAP)) * PLOT_W;
-  const maxLabels = Math.max(1, Math.floor(PLOT_W / 52));
-  const stepDays = Math.max(1, Math.ceil(rows.length / maxLabels));
+  const minDateLabelGap = 52;
+  let lastLabelX = -Infinity;
+  const showDateLabel = (date: string, isLast: boolean) => {
+    const x = xOfDate(date);
+    if (!isLast && x - lastLabelX < minDateLabelGap) return false;
+    lastLabelX = x;
+    return true;
+  };
 
   return (
     <>
@@ -120,11 +137,11 @@ function VitalSvgChart({
             </g>
           );
         })}
-        {rows.map((_, dayIndex) => (
+        {rows.map((row) => (
           <line
-            key={dayIndex}
-            x1={centerOfDay(dayIndex)}
-            x2={centerOfDay(dayIndex)}
+            key={row.date}
+            x1={xOfDate(row.date)}
+            x2={xOfDate(row.date)}
             y1={PAD.t}
             y2={AXIS_Y}
             stroke="var(--border)"
@@ -176,12 +193,11 @@ function VitalSvgChart({
           </g>
         ))}
         <line x1={PAD.l} x2={VB_W - PAD.r} y1={AXIS_Y} y2={AXIS_Y} stroke="var(--border-strong)" strokeWidth={1} />
-        {rows.map((row, dayIndex) =>
-          SLOTS.map((slot, slotIndex) => (
+        {rows.map((row) =>
+          SLOTS.map((slot) => (
             <text
               key={`${row.date}-${slot.key}`}
-              x={PAD.l + ((dayIndex * (SLOTS.length + DAY_GAP) + slotIndex) /
-                (rows.length * (SLOTS.length + DAY_GAP) - 1 - DAY_GAP)) * PLOT_W}
+              x={xOfDate(row.date) + SLOT_OFFSETS[slot.key]}
               y={AXIS_Y + 18}
               textAnchor="middle"
               dominantBaseline="middle"
@@ -194,20 +210,20 @@ function VitalSvgChart({
           )),
         )}
         {rows.map((row, dayIndex) => {
-          if (dayIndex % stepDays !== 0) return null;
+          if (!showDateLabel(row.date, dayIndex === rows.length - 1)) return null;
           const [, month, day] = row.date.split('-');
           return (
             <g key={`date-${row.date}`}>
               <line
-                x1={centerOfDay(dayIndex)}
-                x2={centerOfDay(dayIndex)}
+                x1={xOfDate(row.date)}
+                x2={xOfDate(row.date)}
                 y1={AXIS_Y}
                 y2={AXIS_Y + 5}
                 stroke="var(--muted)"
                 strokeWidth={1}
               />
               <text
-                x={centerOfDay(dayIndex)}
+                x={xOfDate(row.date)}
                 y={AXIS_Y + 44}
                 textAnchor="middle"
                 dominantBaseline="middle"
@@ -410,6 +426,8 @@ export function PilotHistoryChart({
             rows={vitalPoints}
             fields={selectedFields}
             selectedSlots={selectedSlots}
+            from={effectiveFrom}
+            to={effectiveTo}
           />
           <div className="pilot-vitals-legend">
             {VITAL_FIELDS.filter(({ key }) => selectedFields.includes(key)).map((field) => (
