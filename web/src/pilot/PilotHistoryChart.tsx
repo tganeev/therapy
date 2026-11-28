@@ -53,6 +53,10 @@ function dayNumber(iso: string): number {
   return Date.UTC(year, month - 1, day) / 86_400_000;
 }
 
+function dateFromDayNumber(value: number): string {
+  return new Date(value * 86_400_000).toISOString().slice(0, 10);
+}
+
 function VitalSvgChart({
   rows,
   fields,
@@ -72,6 +76,10 @@ function VitalSvgChart({
   const startDay = dayNumber(periodFrom);
   const endDay = dayNumber(periodTo);
   const daySpan = Math.max(1, endDay - startDay);
+  const axisDates: string[] = [];
+  for (let day = startDay; day <= endDay; day += 1) {
+    axisDates.push(dateFromDayNumber(day));
+  }
   const chartWidth = Math.max(VB_W, PAD.l + PAD.r + daySpan * MIN_DAY_WIDTH);
   const plotWidth = chartWidth - PAD.l - PAD.r;
   const xOfDate = (date: string) => PAD.l + ((dayNumber(date) - startDay) / daySpan) * plotWidth;
@@ -146,11 +154,11 @@ function VitalSvgChart({
             </g>
           );
         })}
-        {rows.map((row) => (
+        {axisDates.map((date) => (
           <line
-            key={row.date}
-            x1={xOfDate(row.date)}
-            x2={xOfDate(row.date)}
+            key={date}
+            x1={xOfDate(date)}
+            x2={xOfDate(date)}
             y1={PAD.t}
             y2={AXIS_Y}
             stroke="var(--border)"
@@ -202,11 +210,11 @@ function VitalSvgChart({
           </g>
         ))}
         <line x1={PAD.l} x2={chartWidth - PAD.r} y1={AXIS_Y} y2={AXIS_Y} stroke="var(--border-strong)" strokeWidth={1} />
-        {rows.map((row) =>
+        {axisDates.map((date) =>
           SLOTS.map((slot) => (
             <text
-              key={`${row.date}-${slot.key}`}
-              x={xOfDate(row.date) + SLOT_OFFSETS[slot.key]}
+              key={`${date}-${slot.key}`}
+              x={xOfDate(date) + SLOT_OFFSETS[slot.key]}
               y={AXIS_Y + 18}
               textAnchor="middle"
               dominantBaseline="middle"
@@ -218,21 +226,21 @@ function VitalSvgChart({
             </text>
           )),
         )}
-        {rows.map((row, dayIndex) => {
-          if (!showDateLabel(row.date, dayIndex === rows.length - 1)) return null;
-          const [, month, day] = row.date.split('-');
+        {axisDates.map((date, dayIndex) => {
+          if (!showDateLabel(date, dayIndex === axisDates.length - 1)) return null;
+          const [, month, day] = date.split('-');
           return (
-            <g key={`date-${row.date}`}>
+            <g key={`date-${date}`}>
               <line
-                x1={xOfDate(row.date)}
-                x2={xOfDate(row.date)}
+                x1={xOfDate(date)}
+                x2={xOfDate(date)}
                 y1={AXIS_Y}
                 y2={AXIS_Y + 5}
                 stroke="var(--muted)"
                 strokeWidth={1}
               />
               <text
-                x={xOfDate(row.date)}
+                x={xOfDate(date)}
                 y={AXIS_Y + 44}
                 textAnchor="middle"
                 dominantBaseline="middle"
