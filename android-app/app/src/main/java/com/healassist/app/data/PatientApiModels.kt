@@ -7,6 +7,7 @@ data class PatientOverviewResponse(
     val patient: PatientDto? = null,
     val program: ProgramDetailDto? = null,
     val sessions: List<SessionDto> = emptyList(),
+    @SerializedName("only_current_date") val onlyCurrentDate: Boolean = true,
 )
 
 data class PatientDto(
@@ -26,10 +27,17 @@ data class ChatMessageDto(
 
 data class ChatMessageInput(val body: String)
 
+data class SessionSummaryDto(
+    val slot: String? = null,
+    @SerializedName("exercise_id") val exerciseId: String? = null,
+)
+
 data class SessionDto(
     val id: String = "",
     val date: String? = null,
     @SerializedName("started_at") val startedAt: String? = null,
+    @SerializedName("exercise_id") val exerciseId: String? = null,
+    val summary: SessionSummaryDto? = null,
 )
 
 data class ProgramDetailDto(
@@ -143,6 +151,7 @@ data class AssignedProgram(
     val template: RehabProgramTemplate,
     val settings: ProgramSettings,
     val startDate: LocalDate,
+    val assignmentId: String? = null,
 )
 
 object AssignedProgramMapper {
@@ -219,6 +228,7 @@ object AssignedProgramMapper {
                 exercises = exercises.map(::toExerciseSettings),
             ),
             startDate = startDate,
+            assignmentId = assignment.id,
         )
     }
 

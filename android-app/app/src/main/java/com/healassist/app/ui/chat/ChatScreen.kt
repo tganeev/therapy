@@ -33,10 +33,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.healassist.app.data.ApiClient
+import com.healassist.app.data.AuthSessionStore
 import com.healassist.app.data.ChatMessageDto
+import com.healassist.app.data.ChatMessageEntity
+import com.healassist.app.data.PoseCounterDatabase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -51,6 +57,9 @@ private fun formatTime(value: String): String = try {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatScreen(token: String, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val chatDao = remember { PoseCounterDatabase.get(context).chatMessageDao() }
+    val patientId = remember { AuthSessionStore(context).current()?.patientId.orEmpty() }
     val messages = remember { mutableStateListOf<ChatMessageDto>() }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -59,14 +68,26 @@ fun ChatScreen(token: String, onBack: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
     var sending by remember { mutableStateOf(false) }
 
-    LaunchedEffect(token) {
+    LaunchedEffect(token, patientId) {
         loading = true
         error = null
         try {
+            val cached = withContext(Dispatchers.IO) { chatDao.getForPatient(patientId) }
             messages.clear()
-            messages.addAll(ApiClient.chatMessages(token))
+            messages.addAll(cached.map { it.toDto() })
         } catch (e: Exception) {
-            error = e.message ?: "Не удалось загрузить сообщения"
+            error = e.message ?: "Не удалось загрузить сохранённые сообщения"
+        }
+        try {
+            val remote = ApiClient.chatMessages(token)
+            withContext(Dispatchers.IO) {
+                chatDao.deleteForPatient(patientId)
+                chatDao.upsertAll(remote.map { ChatMessageEntity.from(it, patientId) })
+            }
+            messages.clear()
+            messages.addAll(remote)
+        } catch (e: Exception) {
+            error = "Нет соединения. Показаны сохранённые сообщения."
         } finally {
             loading = false
         }
@@ -83,7 +104,11 @@ fun ChatScreen(token: String, onBack: () -> Unit) {
             sending = true
             error = null
             try {
-                messages.add(ApiClient.sendChatMessage(token, body))
+                val sent = ApiClient.sendChatMessage(token, body)
+                messages.add(sent)
+                withContext(Dispatchers.IO) {
+                    chatDao.upsertAll(listOf(ChatMessageEntity.from(sent, patientId)))
+                }
                 draft = ""
             } catch (e: Exception) {
                 error = e.message ?: "Не удалось отправить сообщение"

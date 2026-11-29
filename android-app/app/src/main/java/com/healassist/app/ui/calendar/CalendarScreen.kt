@@ -31,14 +31,17 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.healassist.app.data.AuthSessionStore
 import com.healassist.app.data.ComplexType
+import com.healassist.app.data.PatientPreferences
 import com.healassist.app.data.ScheduledExerciseEntity
 import com.healassist.app.data.ScheduledStatus
+import com.healassist.app.data.TrainingMode
 import com.healassist.app.ui.SessionFlow
 import com.healassist.app.ui.auth.LoginActivity
 import com.healassist.app.ui.chat.ChatScreen
 import com.healassist.app.ui.logs.LogsScreen
 import com.healassist.app.ui.profile.ProfileScreen
 import com.healassist.app.ui.programs.ProgramsScreen
+import com.healassist.app.ui.stats.StatsScreen
 import com.healassist.app.utils.AppLogger
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -58,9 +61,10 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
     val context = LocalContext.current
     val selectedDate by vm.selectedDate.collectAsState()
     val dailyExercises by vm.dailyExercises.collectAsState()
+    val onlyCurrentDate by vm.onlyCurrentDate.collectAsState()
 
-    // Состояние "показать экран логов"
     var showLogs by remember { mutableStateOf(false) }
+    var showStats by remember { mutableStateOf(false) }
 
     // Состояние "показать экран программ"
     var showPrograms by remember { mutableStateOf(false) }
@@ -70,6 +74,12 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
     var showChat by remember { mutableStateOf(false) }
 
     val currentSession = remember { AuthSessionStore(context).current() }
+    val patientPreferences = remember { PatientPreferences(context) }
+    val isSelfDirected = remember(currentSession) {
+        currentSession != null &&
+            patientPreferences.mode(currentSession.patientId) == TrainingMode.SELF_DIRECTED
+    }
+    val dateSelectionEnabled = !onlyCurrentDate
 
     // Состояние меню-бургера
     var menuExpanded by remember { mutableStateOf(false) }
@@ -119,6 +129,14 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
         return
     }
 
+    if (showStats) {
+        StatsScreen(onBack = {
+            showStats = false
+            vm.refresh()
+        })
+        return
+    }
+
     if (showLogs) {
         LogsScreen(onBack = { showLogs = false })
         return
@@ -152,6 +170,13 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
                                 }
                             )
                             DropdownMenuItem(
+                                text = { Text("Статистика") },
+                                onClick = {
+                                    menuExpanded = false
+                                    showStats = true
+                                }
+                            )
+                            DropdownMenuItem(
                                 text = { Text("Логи") },
                                 onClick = {
                                     menuExpanded = false
@@ -177,8 +202,10 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showChat = true }) {
-                Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = "Чат")
+            if (!isSelfDirected && currentSession != null) {
+                FloatingActionButton(onClick = { showChat = true }) {
+                    Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = "Чат")
+                }
             }
         }
     ) { padding ->
@@ -190,9 +217,10 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = {
-                    vm.selectDate(selectedDate.minusWeeks(1))
-                }) { Icon(Icons.Default.ChevronLeft, "Предыдущая неделя") }
+                IconButton(
+                    onClick = { vm.selectDate(selectedDate.minusWeeks(1)) },
+                    enabled = dateSelectionEnabled,
+                ) { Icon(Icons.Default.ChevronLeft, "Предыдущая неделя") }
 
                 Text(
                     text = selectedDate.month
@@ -200,13 +228,19 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
                         .replaceFirstChar { it.uppercase() } + " " + selectedDate.year,
                     fontSize = 18.sp, fontWeight = FontWeight.Bold
                 )
-                IconButton(onClick = {
-                    vm.selectDate(selectedDate.plusWeeks(1))
-                }) { Icon(Icons.Default.ChevronRight, "Следующая неделя") }
+                IconButton(
+                    onClick = { vm.selectDate(selectedDate.plusWeeks(1)) },
+                    enabled = dateSelectionEnabled,
+                ) { Icon(Icons.Default.ChevronRight, "Следующая неделя") }
             }
 
             // Лента дней: ровно пн–вс недели, содержащей selectedDate
-            DaysStrip(days = weekDays, selectedDate = selectedDate, onDateClick = { vm.selectDate(it) })
+            DaysStrip(
+                days = weekDays,
+                selectedDate = selectedDate,
+                dateSelectionEnabled = dateSelectionEnabled,
+                onDateClick = { vm.selectDate(it) },
+            )
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
             // Список комплексов на день
@@ -246,6 +280,7 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
                                         complexIds = allIds,
                                         isFirst = pendingIds.contains("ex1"),
                                         complexType = complexType,
+                                        date = selectedDate,
                                     )
                                 }
                             )
@@ -323,6 +358,7 @@ private fun ComplexCard(
 private fun DaysStrip(
     days: List<LocalDate>,
     selectedDate: LocalDate,
+    dateSelectionEnabled: Boolean = true,
     onDateClick: (LocalDate) -> Unit
 ) {
     LazyRow(
@@ -336,7 +372,7 @@ private fun DaysStrip(
                 modifier = Modifier
                     .width(48.dp)
                     .clip(CircleShape)
-                    .clickable { onDateClick(date) }
+                    .clickable(enabled = dateSelectionEnabled) { onDateClick(date) }
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {

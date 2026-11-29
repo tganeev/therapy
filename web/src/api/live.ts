@@ -7,6 +7,7 @@
 // в демо-режиме. Пациентский контур чтения уже поддержан.
 
 import type {
+  AppSettings,
   AuthInfo,
   CabinetApi,
   LoginSuggestion,
@@ -145,5 +146,12 @@ export function liveApi(token: string): CabinetApi {
     ): Promise<PatientFeedback> => notInDemo(),
     saveSession: (_input: SaveSessionInput): Promise<SessionDetail> =>
       notInDemo(),
+    appSettings: (): Promise<AppSettings> =>
+      request<AppSettings>('/api/v1/doctor/settings/only-current-date', token),
+    updateAppSettings: (patch: Partial<AppSettings>): Promise<AppSettings> =>
+      request<AppSettings>('/api/v1/doctor/settings/only-current-date', token, {
+        method: 'PUT',
+        body: JSON.stringify({ only_current_date: patch.only_current_date }),
+      }),
   };
 }

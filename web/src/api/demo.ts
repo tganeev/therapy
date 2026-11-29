@@ -4,6 +4,7 @@
 // Всё, что создаётся в интерфейсе, живёт только в памяти текущей сессии.
 
 import type {
+  AppSettings,
   AuthInfo,
   CabinetApi,
   MedicalCard,
@@ -144,6 +145,19 @@ const feedbacks = new Map<string, PatientFeedback>();
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+const APP_SETTINGS_KEY = 'therapy.app-settings.v1';
+
+function loadAppSettings(): AppSettings {
+  try {
+    const raw = localStorage.getItem(APP_SETTINGS_KEY);
+    if (!raw) return { only_current_date: true };
+    const parsed = JSON.parse(raw) as Partial<AppSettings>;
+    return { only_current_date: parsed.only_current_date !== false };
+  } catch {
+    return { only_current_date: true };
+  }
 }
 
 /** Программа пациента: сохранённая в сессии или синтетическая из program. */
@@ -410,6 +424,20 @@ export const demoApi: CabinetApi = {
     feedbacks.set(sessionId, saved);
     session.feedback = saved;
     return saved;
+  },
+
+  async appSettings(): Promise<AppSettings> {
+    await delay(120);
+    return loadAppSettings();
+  },
+
+  async updateAppSettings(patch): Promise<AppSettings> {
+    await delay(120);
+    const next: AppSettings = {
+      only_current_date: patch.only_current_date ?? loadAppSettings().only_current_date,
+    };
+    localStorage.setItem(APP_SETTINGS_KEY, JSON.stringify(next));
+    return next;
   },
 };
 

@@ -63,6 +63,16 @@
 Ответ 401 на любой запрос с протухшим токеном: клиент разлогинивает
 пользователя.
 
+### `GET /api/v1/doctor/settings/only-current-date`
+
+Возвращает глобальную настройку мобильного приложения.
+
+→ 200: `{ "only_current_date": true }`
+
+### `PUT /api/v1/doctor/settings/only-current-date`
+
+Тело: `{ "only_current_date": false }`. Ответ — актуальная настройка.
+
 ## Пациентский контур
 
 ### `GET /api/v1/patient/overview`
@@ -101,13 +111,16 @@
     "planned_sessions": [],
     "history": []
   },
-  "sessions": []
+  "sessions": [],
+  "only_current_date": true
 }
 ```
 
 - `program` — текущее назначение с плановыми занятиями; `null`, если нового
   назначения нет (legacy-программа остаётся в `patient.program`);
 - `sessions` — только сессии этого пациента, по убыванию даты;
+- `only_current_date` — мобильный клиент разрешает выполнение только за
+  текущую дату; при `false` доступны прошлые и будущие даты;
 - клиент собирает занятия (`WorkoutView`) существующей функцией
   `web/src/lib/workouts.ts::buildWorkouts`; для legacy-программы без
   `planned_sessions` используется `planFromProgram`.

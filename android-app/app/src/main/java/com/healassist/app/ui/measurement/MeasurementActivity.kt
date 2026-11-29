@@ -45,7 +45,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.UUID
 
@@ -62,6 +61,9 @@ class MeasurementActivity : ComponentActivity() {
             ?: ComplexType.MORNING
         val complexIds = intent.getStringArrayListExtra(SessionActivity.EXTRA_COMPLEX_IDS)
             ?: pendingIds
+        val sessionDate = intent.getStringExtra(SessionActivity.EXTRA_DATE)
+            ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            ?: LocalDate.now()
 
         if (!isMeasurementExercise(exerciseId)) {
             SessionFlow.open(
@@ -71,6 +73,7 @@ class MeasurementActivity : ComponentActivity() {
                 isFirst = isFirst,
                 complexType = complexType,
                 complexIds = complexIds,
+                date = sessionDate,
             )
             finish()
             return
@@ -83,6 +86,7 @@ class MeasurementActivity : ComponentActivity() {
                         pendingIds = pendingIds.toList(),
                         complexType = complexType,
                         complexIds = complexIds.toList(),
+                        date = sessionDate,
                     )
                 }
             }
@@ -95,6 +99,7 @@ private fun MeasurementScreen(
     pendingIds: List<String>,
     complexType: String,
     complexIds: List<String>,
+    date: LocalDate,
 ) {
     val context = LocalContext.current
     val activity = context as ComponentActivity
@@ -132,7 +137,7 @@ private fun MeasurementScreen(
                     withContext(Dispatchers.IO) {
                         try {
                             val db = PoseCounterDatabase.get(context)
-                            val todayUtc = LocalDate.now()
+                            val todayUtc = date
                                 .atStartOfDay(ZoneOffset.UTC)
                                 .toInstant()
                                 .toEpochMilli()
@@ -157,7 +162,7 @@ private fun MeasurementScreen(
                                 ComplexType.EVENING -> "evening"
                                 else -> "morning"
                             }
-                            val today = LocalDate.now().toString()
+                            val today = date.toString()
                             val id = UUID.nameUUIDFromBytes(
                                 "${session.patientId}|$today|$slot|$MEASUREMENT_EXERCISE_ID"
                                     .toByteArray()
@@ -165,7 +170,7 @@ private fun MeasurementScreen(
                             val upload = SessionUpload(
                                 id = id,
                                 exerciseId = MEASUREMENT_EXERCISE_ID,
-                                startedAt = LocalDateTime.now().toString(),
+                                startedAt = date.atStartOfDay().toString(),
                                 summary = SessionSummaryUpload(
                                     exerciseId = MEASUREMENT_EXERCISE_ID,
                                     totalReps = 1,

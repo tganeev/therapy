@@ -279,6 +279,10 @@ export interface SaveSessionInput {
   started_at?: string;
 }
 
+export interface AppSettings {
+  only_current_date: boolean;
+}
+
 /** Единый интерфейс доступа к данным: live-бэкенд или демо-режим. */
 export interface CabinetApi {
   login(login: string, password: string, role?: Role): Promise<AuthInfo>;
@@ -305,6 +309,9 @@ export interface CabinetApi {
   saveFeedback(sessionId: string, feedback: PatientFeedback): Promise<PatientFeedback>;
   /** Сохранение результата тренировки пациентом (форма 13). */
   saveSession(input: SaveSessionInput): Promise<SessionDetail>;
+  /** Глобальные настройки приложения, доступные врачу. */
+  appSettings(): Promise<AppSettings>;
+  updateAppSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
 }
 
 export class ApiError extends Error {

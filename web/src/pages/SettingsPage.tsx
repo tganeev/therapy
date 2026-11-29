@@ -1,17 +1,57 @@
 // Служебный раздел «Настройки»: профиль пользователя и режим интерфейса.
 
-import { useState } from 'react';
-import { useAuth } from '../auth/AuthContext';
+import { useEffect, useState } from 'react';
+import { useApi, useAuth } from '../auth/AuthContext';
 import { applyTheme, loadTheme, saveTheme, type ThemeName } from '../theme';
 
 export function SettingsPage() {
   const { fullName, role, isDemoMode } = useAuth();
+  const api = useApi();
   const [theme, setTheme] = useState<ThemeName>(loadTheme);
+  const [onlyCurrentDate, setOnlyCurrentDate] = useState(true);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [savingSettings, setSavingSettings] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.appSettings()
+      .then((settings) => {
+        if (!cancelled) setOnlyCurrentDate(settings.only_current_date);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setSettingsError(
+            err instanceof Error ? err.message : 'Не удалось загрузить настройки',
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [api]);
 
   function changeTheme(next: ThemeName) {
     setTheme(next);
     saveTheme(next);
     applyTheme(next);
+  }
+
+  async function changeOnlyCurrentDate(value: boolean) {
+    const previous = onlyCurrentDate;
+    setOnlyCurrentDate(value);
+    setSettingsError(null);
+    setSavingSettings(true);
+    try {
+      const saved = await api.updateAppSettings({ only_current_date: value });
+      setOnlyCurrentDate(saved.only_current_date);
+    } catch (err) {
+      setOnlyCurrentDate(previous);
+      setSettingsError(
+        err instanceof Error ? err.message : 'Не удалось сохранить настройку',
+      );
+    } finally {
+      setSavingSettings(false);
+    }
   }
 
   return (
@@ -56,6 +96,28 @@ export function SettingsPage() {
           </select>
         </label>
         <p className="card-note">Выбор темы сохраняется в этом браузере.</p>
+      </div>
+
+      <div className="card">
+        <h2>Выполнение упражнений</h2>
+        <label className="field">
+          <span>
+            Разрешить пользователю выполнять упражнения только за текущую дату
+          </span>
+          <select
+            value={onlyCurrentDate ? 'yes' : 'no'}
+            disabled={savingSettings}
+            onChange={(event) => changeOnlyCurrentDate(event.target.value === 'yes')}
+          >
+            <option value="yes">Да</option>
+            <option value="no">Нет</option>
+          </select>
+        </label>
+        {settingsError && <div className="error-box">{settingsError}</div>}
+        <p className="card-note">
+          При ответе «нет» пациент сможет открывать прошлые и будущие даты в
+          календаре мобильного приложения.
+        </p>
       </div>
 
       <div className="card">

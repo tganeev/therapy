@@ -48,6 +48,10 @@ VITE_API_BASE=http://localhost:8000 npm run dev
 справа; в демо-режиме сообщения хранятся в localStorage, в live — через
 `/doctor/chats` и `/doctor/patients/{id}/messages`.
 
+Раздел «Настройки» содержит переключатель «Разрешить пользователю выполнять
+упражнения только за текущую дату». В live-режиме значение сохраняется на сервере
+и попадает в `GET /patient/overview`; в демо — в localStorage браузера.
+
 ## Камера
 
 Экран `/patient/run/:plannedId` работает в двух режимах: камера и симуляция.

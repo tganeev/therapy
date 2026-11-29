@@ -70,11 +70,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.healassist.app.data.AuthSessionStore
 import com.healassist.app.data.ComplexType
+import com.healassist.app.data.PatientPreferences
 import com.healassist.app.data.ProgramSettings
 import com.healassist.app.data.ProgramSettingsStore
 import com.healassist.app.data.RehabProgramCatalog
 import com.healassist.app.data.RehabProgramEntity
 import com.healassist.app.data.RehabProgramTemplate
+import com.healassist.app.data.TrainingMode
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -95,12 +97,16 @@ fun ProgramsScreen(
     val assigned by vm.assignedProgram.collectAsState()
     val assignedLoading by vm.isAssignedLoading.collectAsState()
     val assignedError by vm.assignedError.collectAsState()
-    var selectedTab by remember { mutableStateOf(1) }
+    val patientId = remember { AuthSessionStore(context).current()?.patientId }
+    val isSelfDirected = remember {
+        patientId != null &&
+            PatientPreferences(context).mode(patientId) == TrainingMode.SELF_DIRECTED
+    }
+    var selectedTab by remember { mutableStateOf(if (isSelfDirected) 0 else 1) }
     var selectedTemplate by remember { mutableStateOf<RehabProgramTemplate?>(null) }
     var pendingTemplate by remember { mutableStateOf<RehabProgramTemplate?>(null) }
     var configuredTemplate by remember { mutableStateOf<RehabProgramTemplate?>(null) }
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
-    val patientId = remember { AuthSessionStore(context).current()?.patientId }
     var settings by remember { mutableStateOf(ProgramSettingsStore(context, patientId).load()) }
 
     configuredTemplate?.let { template ->
@@ -114,8 +120,7 @@ fun ProgramsScreen(
         return
     }
 
-    val visibleSettings = if (selectedTab == 0) settings else assigned?.settings ?: settings
-    val selectedTabPosition = if (selectedTab == 1) 0 else 1
+    val visibleSettings = if (isSelfDirected) settings else assigned?.settings ?: settings
 
     fun pickDate() {
         val current = selectedDate
@@ -163,17 +168,20 @@ fun ProgramsScreen(
                 .padding(padding)
                 .fillMaxSize(),
         ) {
-            TabRow(selectedTabIndex = selectedTabPosition) {
-                Tab(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    text = { Text("Назначенные") },
-                )
-                Tab(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    text = { Text("Стандартные") },
-                )
+            TabRow(selectedTabIndex = 0) {
+                if (isSelfDirected) {
+                    Tab(
+                        selected = true,
+                        onClick = { selectedTab = 0 },
+                        text = { Text("Стандартные") },
+                    )
+                } else {
+                    Tab(
+                        selected = true,
+                        onClick = { selectedTab = 1 },
+                        text = { Text("Назначенные") },
+                    )
+                }
             }
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -182,7 +190,7 @@ fun ProgramsScreen(
             ) {
                 item {
                     Text(
-                        text = if (selectedTab == 0) {
+                        text = if (isSelfDirected) {
                             "Выберите стандартную программу реабилитации"
                         } else {
                             "Программа, назначенная врачом"
@@ -191,7 +199,7 @@ fun ProgramsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (selectedTab == 0) {
+                if (isSelfDirected) {
                     items(RehabProgramCatalog.all, key = { it.id }) { template ->
                         ProgramCard(
                             template = template,
@@ -257,12 +265,13 @@ fun ProgramsScreen(
             installing = installing,
             selectedDate = selectedDate,
             onPickDate = ::pickDate,
-            onConfigure = if (selectedTab == 0) { { configuredTemplate = template } } else null,
+            readOnly = !isSelfDirected,
+            onConfigure = if (isSelfDirected) { { configuredTemplate = template } } else null,
             onInstall = {
                 if (installed?.id == template.id) {
                     pendingTemplate = template
                 } else {
-                    install(template, visibleSettings, if (selectedTab == 1) assigned?.template?.id else null)
+                    install(template, visibleSettings, if (!isSelfDirected) assigned?.assignmentId else null)
                 }
             },
             onDismiss = { selectedTemplate = null },
@@ -282,7 +291,7 @@ fun ProgramsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     pendingTemplate = null
-                    install(template, visibleSettings, if (selectedTab == 1) assigned?.template?.id else null)
+                    install(template, visibleSettings, if (!isSelfDirected) assigned?.assignmentId else null)
                 }) { Text("Переустановить") }
             },
             dismissButton = {
@@ -399,6 +408,7 @@ private fun ProgramDetailSheet(
     installing: Boolean,
     selectedDate: LocalDate,
     onPickDate: () -> Unit,
+    readOnly: Boolean = false,
     onConfigure: (() -> Unit)?,
     onInstall: () -> Unit,
     onDismiss: () -> Unit,
@@ -427,49 +437,57 @@ private fun ProgramDetailSheet(
                 }
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = onPickDate,
-                    enabled = !installing,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.Default.Event, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Дата начала: ${selectedDate.format(DateFormat)}")
-                }
-                if (onConfigure != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                if (readOnly) {
+                    Text(
+                        text = "Программа назначена врачом и доступна только для просмотра.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
                     OutlinedButton(
-                        onClick = onConfigure,
+                        onClick = onPickDate,
                         enabled = !installing,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Icon(Icons.Default.Settings, contentDescription = null)
+                        Icon(Icons.Default.Event, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Настроить программу")
+                        Text("Дата начала: ${selectedDate.format(DateFormat)}")
                     }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Button(
-                    onClick = onInstall,
-                    enabled = !installing,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = RoundedCornerShape(16.dp),
-                ) {
-                    if (installing) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Установка...")
-                    } else {
-                        Text(
-                            if (installedProgram != null) "Переустановить программу"
-                            else "Установить программу"
-                        )
+                    if (onConfigure != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = onConfigure,
+                            enabled = !installing,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Default.Settings, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Настроить программу")
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(
+                        onClick = onInstall,
+                        enabled = !installing,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(16.dp),
+                    ) {
+                        if (installing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Установка...")
+                        } else {
+                            Text(
+                                if (installedProgram != null) "Переустановить программу"
+                                else "Установить программу"
+                            )
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(12.dp))

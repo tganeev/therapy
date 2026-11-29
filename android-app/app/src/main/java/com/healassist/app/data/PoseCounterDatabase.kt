@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [
@@ -11,29 +13,55 @@ import androidx.room.RoomDatabase
         ProgramExerciseEntity::class,
         ScheduledExerciseEntity::class,
         ExerciseSessionEntity::class,
-        AppLogEntity::class // <-- 1. ДОБАВЛЯЕМ ЛОГИ СЮДА
+        AppLogEntity::class,
+        ChatMessageEntity::class,
     ],
-    version = 3,
-    exportSchema = false
+    version = 4,
+    exportSchema = false,
 )
 abstract class PoseCounterDatabase : RoomDatabase() {
     abstract fun rehabProgramDao(): RehabProgramDao
     abstract fun programExerciseDao(): ProgramExerciseDao
     abstract fun scheduledExerciseDao(): ScheduledExerciseDao
     abstract fun exerciseSessionDao(): ExerciseSessionDao
-    abstract fun appLogDao(): AppLogDao // <-- 2. ДОБАВЛЯЕМ ЭТОТ МЕТОД
+    abstract fun appLogDao(): AppLogDao
+    abstract fun chatMessageDao(): ChatMessageDao
 
     companion object {
         @Volatile
         private var INSTANCE: PoseCounterDatabase? = null
+
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `chat_message` (" +
+                        "`id` TEXT NOT NULL, " +
+                        "`patientId` TEXT NOT NULL, " +
+                        "`senderId` TEXT NOT NULL, " +
+                        "`senderRole` TEXT NOT NULL, " +
+                        "`body` TEXT NOT NULL, " +
+                        "`createdAt` TEXT NOT NULL, " +
+                        "PRIMARY KEY(`id`))",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_chat_message_patientId` " +
+                        "ON `chat_message` (`patientId`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_chat_message_createdAt` " +
+                        "ON `chat_message` (`createdAt`)",
+                )
+            }
+        }
 
         fun get(context: Context): PoseCounterDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     PoseCounterDatabase::class.java,
-                    "heal_assist.db"
+                    "heal_assist.db",
                 )
+                    .addMigrations(MIGRATION_3_4)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

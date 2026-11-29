@@ -48,6 +48,9 @@ interface ScheduledExerciseDao {
     """)
     suspend fun getForDate(date: Long, patientId: String): List<ScheduledExerciseEntity>
 
+    @Query("SELECT * FROM scheduled_exercise WHERE patientId = :patientId ORDER BY scheduledDate DESC")
+    suspend fun getAllForPatient(patientId: String): List<ScheduledExerciseEntity>
+
     @Query("DELETE FROM scheduled_exercise WHERE patientId = :patientId")
     suspend fun deleteForPatient(patientId: String)
 
@@ -65,4 +68,7 @@ interface ScheduledExerciseDao {
 interface ExerciseSessionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(session: ExerciseSessionEntity)
+
+    @Query("SELECT * FROM exercise_session WHERE patientId = :patientId ORDER BY startedAt DESC")
+    suspend fun getAllForPatient(patientId: String): List<ExerciseSessionEntity>
 }

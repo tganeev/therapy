@@ -54,7 +54,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ExecutorService
@@ -68,6 +67,7 @@ class SessionActivity : AppCompatActivity() {
         const val EXTRA_IS_FIRST = "is_first"
         const val EXTRA_COMPLEX_TYPE = "complex_type"
         const val EXTRA_COMPLEX_IDS = "complex_ids"
+        const val EXTRA_DATE = "session_date"
         private const val EXERCISE_FIRST_ID = "ex1"
         private const val EXERCISE_FAN_ID = "ex2"
         private const val EXERCISE_CLAW_ID = "ex3"
@@ -100,6 +100,7 @@ class SessionActivity : AppCompatActivity() {
     private lateinit var circleContainer: LinearLayout
     private val circleViews = mutableListOf<TextView>()
     private lateinit var sessionExerciseIds: List<String>
+    private var sessionDate: LocalDate = LocalDate.now()
 
     private var helper: HandLandmarkerHelper? = null
     private var cameraProvider: ProcessCameraProvider? = null
@@ -200,6 +201,9 @@ class SessionActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        sessionDate = intent.getStringExtra(EXTRA_DATE)
+            ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            ?: LocalDate.now()
         val initialExerciseId = intent.getStringExtra(EXTRA_EXERCISE_ID) ?: "ex1"
         val initialPendingIds = intent.getStringArrayListExtra(EXTRA_PENDING_LIST)
             ?: mutableListOf(initialExerciseId)
@@ -219,6 +223,7 @@ class SessionActivity : AppCompatActivity() {
                 isFirst = initialIsFirst,
                 complexType = initialComplexType,
                 complexIds = sessionExerciseIds,
+                date = sessionDate,
             )
             finish()
             return
@@ -944,7 +949,7 @@ class SessionActivity : AppCompatActivity() {
         val durationMs = (SystemClock.elapsedRealtime() - exerciseStartedAtMs).coerceAtLeast(0)
         val authSession = AuthSessionStore(this).current()
         val upload = if (authSession != null) {
-            val today = LocalDate.now().toString()
+            val today = sessionDate.toString()
             val slot = when (currentComplexType) {
                 ComplexType.MORNING -> "morning"
                 ComplexType.DAY -> "day"
@@ -959,7 +964,7 @@ class SessionActivity : AppCompatActivity() {
             SessionUpload(
                 id = sessionId,
                 exerciseId = exercise.id,
-                startedAt = LocalDateTime.now().toString(),
+                startedAt = sessionDate.atStartOfDay().toString(),
                 summary = SessionSummaryUpload(
                     exerciseId = exercise.id,
                     totalReps = totalReps,
@@ -977,7 +982,7 @@ class SessionActivity : AppCompatActivity() {
             withContext(Dispatchers.IO) {
                 try {
                     val db = PoseCounterDatabase.get(this@SessionActivity)
-                    val todayUtc = java.time.LocalDate.now().atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+                    val todayUtc = sessionDate.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
                     val schedules = db.scheduledExerciseDao().getForDate(
                         todayUtc,
                         authSession?.patientId.orEmpty(),

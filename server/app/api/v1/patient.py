@@ -16,6 +16,7 @@ from app.schemas.patient_app import (
     ProgramInstallOut,
 )
 from app.schemas.session import ClientSessionCreate, SessionDetailOut, SessionOut
+from app.services import app_settings as app_settings_service
 from app.services import chat as chat_service
 from app.services import planning as planning_service
 from app.services.cabinet import patient_out
@@ -46,6 +47,7 @@ def overview(
         patient=patient_out(patient, assignment),
         program=planning_service.program_detail(db, patient.id),
         sessions=[SessionOut.model_validate(row) for row in sessions],
+        only_current_date=app_settings_service.get_only_current_date(db),
     )
 
 

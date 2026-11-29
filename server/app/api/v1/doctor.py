@@ -16,6 +16,7 @@ from app.db.session import get_db
 from app.models.planning import ProgramAssignment
 from app.models.session import Session as SessionModel
 from app.models.user import User
+from app.schemas.app_settings import AppSettingsIn, AppSettingsOut
 from app.schemas.chat import ChatMessageCreateIn, ChatMessageOut, ChatThreadOut
 from app.schemas.patient import PatientDetailOut, PatientOverviewOut
 from app.schemas.planning import (
@@ -28,6 +29,7 @@ from app.schemas.planning import (
     ProgramDetailOut,
 )
 from app.schemas.session import SessionOut
+from app.services import app_settings as app_settings_service
 from app.services import chat as chat_service
 from app.services import planning as planning_service
 from app.services import rehab_program as rehab_service
@@ -297,3 +299,21 @@ def pilot_sessions(
             detail="to должен быть не раньше from",
         )
     return rehab_service.pilot_sessions(db, patient.id, from_date, to_date)
+
+
+@router.get("/settings/only-current-date", response_model=AppSettingsOut)
+def get_only_current_date(db: DbSession = Depends(get_db)) -> AppSettingsOut:
+    return AppSettingsOut(only_current_date=app_settings_service.get_only_current_date(db))
+
+
+@router.put("/settings/only-current-date", response_model=AppSettingsOut)
+def put_only_current_date(
+    payload: AppSettingsIn,
+    db: DbSession = Depends(get_db),
+) -> AppSettingsOut:
+    return AppSettingsOut(
+        only_current_date=app_settings_service.set_only_current_date(
+            db,
+            payload.only_current_date,
+        ),
+    )

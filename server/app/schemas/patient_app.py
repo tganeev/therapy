@@ -20,6 +20,7 @@ class PatientCabinetOverview(BaseModel):
     patient: PatientOut
     program: ProgramDetailOut | None
     sessions: list[SessionOut]
+    only_current_date: bool = True
 
 
 class ProgramInstallIn(BaseModel):

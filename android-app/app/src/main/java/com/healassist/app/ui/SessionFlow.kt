@@ -5,6 +5,7 @@ import android.content.Intent
 import com.healassist.app.data.ComplexType
 import com.healassist.app.data.isMeasurementExercise
 import com.healassist.app.ui.measurement.MeasurementActivity
+import java.time.LocalDate
 
 object SessionFlow {
     fun open(
@@ -14,6 +15,7 @@ object SessionFlow {
         isFirst: Boolean = false,
         complexType: String = ComplexType.MORNING,
         complexIds: List<String> = pendingIds,
+        date: LocalDate = LocalDate.now(),
     ) {
         if (pendingIds.isEmpty()) return
         val target = if (isMeasurementExercise(exerciseId)) {
@@ -27,6 +29,7 @@ object SessionFlow {
             putExtra(SessionActivity.EXTRA_IS_FIRST, isFirst)
             putExtra(SessionActivity.EXTRA_COMPLEX_TYPE, complexType)
             putExtra(SessionActivity.EXTRA_COMPLEX_IDS, ArrayList(complexIds))
+            putExtra(SessionActivity.EXTRA_DATE, date.toString())
         }
         context.startActivity(intent)
     }

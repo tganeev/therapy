@@ -15,9 +15,13 @@ class CalendarViewModel(app: Application) : AndroidViewModel(app) {
     private val db = PoseCounterDatabase.get(app)
     private val scheduledDao = db.scheduledExerciseDao()
     private val sessionStore = AuthSessionStore(app)
+    private val patientPreferences = PatientPreferences(app)
 
     private val _selectedDate = MutableStateFlow(LocalDate.now())
     val selectedDate: StateFlow<LocalDate> = _selectedDate
+
+    private val _onlyCurrentDate = MutableStateFlow(patientPreferences.onlyCurrentDate())
+    val onlyCurrentDate: StateFlow<Boolean> = _onlyCurrentDate
 
     private val _dailyExercises = MutableStateFlow<List<ScheduledExerciseEntity>>(emptyList())
     val dailyExercises: StateFlow<List<ScheduledExerciseEntity>> = _dailyExercises
@@ -25,6 +29,20 @@ class CalendarViewModel(app: Application) : AndroidViewModel(app) {
     init {
         viewModelScope.launch(Dispatchers.IO) {
             loadForDate(LocalDate.now())
+        }
+        refreshDateRestriction()
+    }
+
+    fun refreshDateRestriction() {
+        val session = sessionStore.current() ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val overview = ApiClient.patientOverview(session.token)
+                patientPreferences.saveOnlyCurrentDate(overview.onlyCurrentDate)
+                _onlyCurrentDate.value = overview.onlyCurrentDate
+            } catch (e: Exception) {
+                _onlyCurrentDate.value = patientPreferences.onlyCurrentDate()
+            }
         }
     }
 
