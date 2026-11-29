@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   completionPercent,
   complexesTotal,
+  defaultExercise,
   defaultSettings,
   enabledSlots,
   exercisesTotal,
@@ -65,6 +66,20 @@ describe('реабилитация после инсульта', () => {
     );
     expect(complexesTotal(settings)).toBe(365);
     expect(exercisesTotal(settings)).toBe(365);
+  });
+
+  it('возвращает настройки для упражнения, удалённого из комплекса', () => {
+    const exercise = defaultExercise('ex3');
+    expect(exercise).toMatchObject({
+      exercise_id: 'ex3',
+      name: 'Когти',
+      sets: 2,
+      reps: 5,
+      rest_seconds: 10,
+      difficulty: 'MEDIUM',
+    });
+    expect(exercise?.custom_thresholds).toEqual(THRESHOLDS_BY_DIFFICULTY.MEDIUM);
+    expect(defaultExercise('unknown')).toBeUndefined();
   });
 
   it('понимает старые настройки без комплексов', () => {

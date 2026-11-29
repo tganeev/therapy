@@ -120,20 +120,24 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+export function defaultExercise(id: string): RehabExerciseSettings | undefined {
+  const option = EXERCISE_OPTIONS.find((item) => item.id === id);
+  if (!option) return undefined;
+  const isMeasurement = id === MEASUREMENT_EXERCISE_ID;
+  return {
+    exercise_id: id,
+    name: option.name,
+    sets: isMeasurement ? 1 : 2,
+    reps: isMeasurement ? 1 : 5,
+    rest_seconds: isMeasurement ? 0 : 10,
+    difficulty: 'MEDIUM',
+    use_custom_thresholds: false,
+    custom_thresholds: clone(DEFAULT_THRESHOLDS),
+  };
+}
+
 function defaultExercises(): RehabExerciseSettings[] {
-  return EXERCISE_OPTIONS.map(({ id, name }) => {
-    const isMeasurement = id === MEASUREMENT_EXERCISE_ID;
-    return {
-      exercise_id: id,
-      name,
-      sets: isMeasurement ? 1 : 2,
-      reps: isMeasurement ? 1 : 5,
-      rest_seconds: isMeasurement ? 0 : 10,
-      difficulty: 'MEDIUM',
-      use_custom_thresholds: false,
-      custom_thresholds: clone(DEFAULT_THRESHOLDS),
-    };
-  });
+  return EXERCISE_OPTIONS.map(({ id }) => defaultExercise(id)!);
 }
 
 export function defaultSettings(): RehabProgramSettings {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   complexesTotal,
+  defaultExercise,
   DIFFICULTY_LABELS,
   enabledSlots,
   EXERCISE_OPTIONS,
@@ -136,10 +137,11 @@ export function ProgramEditor({
       EXERCISE_OPTIONS.find((item) => item.id === exerciseToAdd[slot] && !used.has(item.id)) ??
       EXERCISE_OPTIONS.find((item) => !used.has(item.id));
     if (!option) return;
-    const template = settings.complexes[slot].exercises.find(
-      (item) => item.exercise_id === option.id,
-    ) ?? EXERCISE_OPTIONS.find((item) => item.id === option.id);
-    if (!template || !('sets' in template)) return;
+    const template =
+      SLOTS.map(({ key }) => settings.complexes[key].exercises.find(
+        (item) => item.exercise_id === option.id,
+      )).find((item) => item !== undefined) ?? defaultExercise(option.id);
+    if (!template) return;
     onChange({
       ...settings,
       complexes: {
