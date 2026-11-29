@@ -99,8 +99,7 @@ fun ProgramsScreen(
     val assignedError by vm.assignedError.collectAsState()
     val patientId = remember { AuthSessionStore(context).current()?.patientId }
     val isSelfDirected = remember {
-        patientId != null &&
-            PatientPreferences(context).mode(patientId) == TrainingMode.SELF_DIRECTED
+        PatientPreferences(context).mode() == TrainingMode.SELF_DIRECTED
     }
     var selectedTab by remember { mutableStateOf(if (isSelfDirected) 0 else 1) }
     var selectedTemplate by remember { mutableStateOf<RehabProgramTemplate?>(null) }

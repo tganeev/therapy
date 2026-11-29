@@ -66,8 +66,7 @@ private fun LoginScreen(
     var login by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showSaveDialog by remember { mutableStateOf(false) }
-    var showModeDialog by remember { mutableStateOf(false) }
-    var selectedMode by remember { mutableStateOf(TrainingMode.ASSIGNED) }
+    var selectedMode by remember { mutableStateOf(patientPreferences.mode()) }
     val loading by vm.isLoading.collectAsState()
     val error by vm.error.collectAsState()
     val session by vm.session.collectAsState()
@@ -81,9 +80,12 @@ private fun LoginScreen(
     }
 
     LaunchedEffect(session) {
-        val current = session
-        if (current != null && !showSaveDialog && !showModeDialog) {
-            selectedMode = patientPreferences.mode(current.patientId)
+        val current = session ?: return@LaunchedEffect
+        if (current.patientId == LoginViewModel.SELF_DIRECTED_PATIENT_ID ||
+            credentialStore.hasCredentials()
+        ) {
+            onAuthenticated()
+        } else {
             showSaveDialog = true
         }
     }
@@ -99,30 +101,36 @@ private fun LoginScreen(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Используйте логин и пароль, выданные администратором.",
+            text = if (selectedMode == TrainingMode.ASSIGNED) {
+                "Используйте логин и пароль, выданные администратором."
+            } else {
+                "Самостоятельные занятия без учётной записи врача."
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.height(24.dp))
-        OutlinedTextField(
-            value = login,
-            onValueChange = { login = it },
-            label = { Text("Логин") },
-            singleLine = true,
-            enabled = !loading,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        OutlinedTextField(
-            value = password,
-            onValueChange = { password = it },
-            label = { Text("Пароль") },
-            singleLine = true,
-            enabled = !loading,
-            visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(modifier = Modifier.height(12.dp))
+        if (selectedMode == TrainingMode.ASSIGNED) {
+            OutlinedTextField(
+                value = login,
+                onValueChange = { login = it },
+                label = { Text("Логин") },
+                singleLine = true,
+                enabled = !loading,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                label = { Text("Пароль") },
+                singleLine = true,
+                enabled = !loading,
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+        }
         error?.let {
             Text(
                 text = it,
@@ -131,8 +139,42 @@ private fun LoginScreen(
             )
             Spacer(modifier = Modifier.height(12.dp))
         }
+        Text(
+            text = "Заниматься",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(
+                selected = selectedMode == TrainingMode.ASSIGNED,
+                onClick = { selectedMode = TrainingMode.ASSIGNED },
+            )
+            Text("По назначению")
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(
+                selected = selectedMode == TrainingMode.SELF_DIRECTED,
+                onClick = { selectedMode = TrainingMode.SELF_DIRECTED },
+            )
+            Text("Самостоятельно")
+        }
+        Spacer(modifier = Modifier.height(12.dp))
         Button(
-            onClick = { vm.login(login, password) },
+            onClick = {
+                patientPreferences.saveMode(selectedMode)
+                if (selectedMode == TrainingMode.SELF_DIRECTED) {
+                    vm.loginSelfDirected()
+                } else {
+                    vm.login(login, password)
+                }
+            },
             enabled = !loading,
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) {
@@ -158,47 +200,15 @@ private fun LoginScreen(
                 TextButton(onClick = {
                     credentialStore.save(activeSession.login, password)
                     showSaveDialog = false
-                    showModeDialog = true
+                    onAuthenticated()
                 }) { Text("Сохранить") }
             },
             dismissButton = {
                 TextButton(onClick = {
                     credentialStore.clear()
                     showSaveDialog = false
-                    showModeDialog = true
-                }) { Text("Не сохранять") }
-            },
-        )
-    }
-
-    if (activeSession != null && showModeDialog) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text("Заниматься") },
-            text = {
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(
-                            selected = selectedMode == TrainingMode.ASSIGNED,
-                            onClick = { selectedMode = TrainingMode.ASSIGNED },
-                        )
-                        Text("По назначению")
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(
-                            selected = selectedMode == TrainingMode.SELF_DIRECTED,
-                            onClick = { selectedMode = TrainingMode.SELF_DIRECTED },
-                        )
-                        Text("Самостоятельно")
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    patientPreferences.saveMode(activeSession.patientId, selectedMode)
-                    showModeDialog = false
                     onAuthenticated()
-                }) { Text("Продолжить") }
+                }) { Text("Не сохранять") }
             },
         )
     }

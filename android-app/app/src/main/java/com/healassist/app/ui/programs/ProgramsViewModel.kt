@@ -63,6 +63,11 @@ class ProgramsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshAssigned() {
         if (_isAssignedLoading.value) return
+        if (patientPreferences.mode() == TrainingMode.SELF_DIRECTED) {
+            _assignedProgram.value = null
+            _assignedError.value = null
+            return
+        }
         val session = sessionStore.current()
         if (session == null) {
             _assignedError.value = "Войдите как пациент, чтобы увидеть назначенную программу"
@@ -77,7 +82,7 @@ class ProgramsViewModel(app: Application) : AndroidViewModel(app) {
                     patientPreferences.saveOnlyCurrentDate(overview.onlyCurrentDate)
                     val mapped = AssignedProgramMapper.map(overview)
                     if (mapped != null &&
-                        patientPreferences.mode(session.patientId) == TrainingMode.ASSIGNED
+                        patientPreferences.mode() == TrainingMode.ASSIGNED
                     ) {
                         val active = db.rehabProgramDao()
                             .getActive(session.patientId)

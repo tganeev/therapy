@@ -75,9 +75,8 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
 
     val currentSession = remember { AuthSessionStore(context).current() }
     val patientPreferences = remember { PatientPreferences(context) }
-    val isSelfDirected = remember(currentSession) {
-        currentSession != null &&
-            patientPreferences.mode(currentSession.patientId) == TrainingMode.SELF_DIRECTED
+    val isSelfDirected = remember {
+        patientPreferences.mode() == TrainingMode.SELF_DIRECTED
     }
     val dateSelectionEnabled = !onlyCurrentDate
 
@@ -155,13 +154,15 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
                             expanded = menuExpanded,
                             onDismissRequest = { menuExpanded = false }
                         ) {
-                            DropdownMenuItem(
-                                text = { Text("Личный кабинет") },
-                                onClick = {
-                                    menuExpanded = false
-                                    showProfile = true
-                                }
-                            )
+                            if (!isSelfDirected) {
+                                DropdownMenuItem(
+                                    text = { Text("Личный кабинет") },
+                                    onClick = {
+                                        menuExpanded = false
+                                        showProfile = true
+                                    }
+                                )
+                            }
                             DropdownMenuItem(
                                 text = { Text("Программы") },
                                 onClick = {

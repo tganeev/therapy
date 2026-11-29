@@ -22,6 +22,21 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
     private val _session = MutableStateFlow<AuthSession?>(null)
     val session: StateFlow<AuthSession?> = _session
 
+    fun loginSelfDirected() {
+        if (_isLoading.value) return
+        _isLoading.value = true
+        _error.value = null
+        val session = AuthSession(
+            token = "",
+            patientId = SELF_DIRECTED_PATIENT_ID,
+            login = "",
+            fullName = "Самостоятельно",
+        )
+        sessionStore.save(session)
+        _session.value = session
+        _isLoading.value = false
+    }
+
     fun login(login: String, password: String) {
         if (_isLoading.value) return
         val cleanLogin = login.trim()
@@ -43,5 +58,9 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
                 _isLoading.value = false
             }
         }
+    }
+
+    companion object {
+        const val SELF_DIRECTED_PATIENT_ID = "self-directed"
     }
 }
