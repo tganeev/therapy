@@ -63,6 +63,10 @@ object ProgramInstaller {
         val endUtc = lastDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
         val programId = "${template.id}_$patientId"
+        val exerciseIds = template.exerciseIds.withMeasurementLast { it }
+        val complexExercises = template.complexes.map { complex ->
+            complex.copy(exerciseIds = complex.exerciseIds.withMeasurementLast { it })
+        }
         return db.withTransaction {
             db.rehabProgramDao().getActive(patientId).forEach { existing ->
                 db.programExerciseDao().deleteForProgram(existing.id)
@@ -81,7 +85,7 @@ object ProgramInstaller {
             )
             db.rehabProgramDao().upsert(program)
 
-            val exercises = template.exerciseIds.mapIndexed { index, exerciseId ->
+            val exercises = exerciseIds.mapIndexed { index, exerciseId ->
                 val exerciseSettings = settings.exercise(exerciseId)
                 ProgramExerciseEntity(
                     id = exerciseId,
@@ -97,12 +101,12 @@ object ProgramInstaller {
             db.programExerciseDao().upsertAll(exercises)
 
             val scheduled = ArrayList<ScheduledExerciseEntity>(
-                durationDays * template.exerciseIds.size * template.complexes.size
+                durationDays * exerciseIds.size * complexExercises.size
             )
             for (day in 0 until durationDays) {
                 val dateUtc = startDate.plusDays(day.toLong())
                     .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-                for (complex in template.complexes) {
+                for (complex in complexExercises) {
                     for (exerciseId in complex.exerciseIds) {
                         scheduled += ScheduledExerciseEntity(
                             id = UUID.randomUUID().toString(),

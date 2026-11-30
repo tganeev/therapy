@@ -326,6 +326,7 @@ class SessionActivity : AppCompatActivity() {
                 isFirst = false,
                 complexType = currentComplexType,
                 complexIds = sessionExerciseIds,
+                date = sessionDate,
             )
             finish()
             return
@@ -1038,6 +1039,7 @@ class SessionActivity : AppCompatActivity() {
                     isFirst = false,
                     complexType = currentComplexType,
                     complexIds = sessionExerciseIds,
+                    date = sessionDate,
                 )
                 finish()
                 return@launch

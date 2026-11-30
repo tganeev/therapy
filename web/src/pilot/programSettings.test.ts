@@ -9,6 +9,7 @@ import {
   normalizeSettings,
   repsPerComplex,
   THRESHOLDS_BY_DIFFICULTY,
+  withMeasurementLast,
 } from './programSettings';
 
 describe('реабилитация после инсульта', () => {
@@ -80,6 +81,32 @@ describe('реабилитация после инсульта', () => {
     });
     expect(exercise?.custom_thresholds).toEqual(THRESHOLDS_BY_DIFFICULTY.MEDIUM);
     expect(defaultExercise('unknown')).toBeUndefined();
+  });
+
+  it('держит замер давления последним заданием в комплексе', () => {
+    const settings = normalizeSettings({
+      complexes: {
+        morning: {
+          enabled: true,
+          exercises: [
+            { exercise_id: 'ex7', sets: 1, reps: 1 },
+            { exercise_id: 'ex1', sets: 3, reps: 8 },
+          ],
+        },
+        day: { enabled: false, exercises: [] },
+        evening: { enabled: false, exercises: [] },
+      },
+    });
+    expect(settings.complexes.morning.exercises.map((item) => item.exercise_id)).toEqual([
+      'ex1', 'ex7',
+    ]);
+    expect(
+      withMeasurementLast([
+        { exercise_id: 'ex7' },
+        { exercise_id: 'ex3' },
+        { exercise_id: 'ex2' },
+      ]).map((item) => item.exercise_id),
+    ).toEqual(['ex3', 'ex2', 'ex7']);
   });
 
   it('понимает старые настройки без комплексов', () => {

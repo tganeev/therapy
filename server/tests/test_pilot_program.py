@@ -72,6 +72,26 @@ def test_build_assign_payload_accepts_maximum_settings() -> None:
     assert assign.planned_sessions[0].exercises[0].sets == 20
 
 
+def test_build_assign_payload_keeps_measurement_last() -> None:
+    settings = copy.deepcopy(default_settings())
+    settings["duration_days"] = 2
+    settings["complexes"]["day"]["enabled"] = False
+    settings["complexes"]["evening"]["enabled"] = False
+    settings["complexes"]["morning"]["exercises"] = [
+        settings["complexes"]["morning"]["exercises"][6],
+        settings["complexes"]["morning"]["exercises"][0],
+    ]
+    payload = PilotAssignProgramIn(start_date=date(2026, 1, 1), settings=settings)
+
+    assign = build_assign_payload(payload, 1)
+
+    assert [item.exercise_id for item in assign.templates[0].exercises] == ["ex1", "ex7"]
+    assert [item.exercise_id for item in assign.planned_sessions[0].exercises] == ["ex1", "ex7"]
+    assert [
+        item.exercise_id for item in assign.settings.complexes["morning"].exercises
+    ] == ["ex1", "ex7"]
+
+
 def test_assign_program_creates_daily_complexes(client, db, doctor_headers, rehab_patient) -> None:
     response = client.post(
         f"/api/v1/doctor/patients/{rehab_patient.id}/assign-program",

@@ -2,6 +2,7 @@ package com.healassist.app.ui.calendar
 
 import android.app.Activity
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -35,6 +36,7 @@ import com.healassist.app.data.PatientPreferences
 import com.healassist.app.data.ScheduledExerciseEntity
 import com.healassist.app.data.ScheduledStatus
 import com.healassist.app.data.TrainingMode
+import com.healassist.app.data.withMeasurementLast
 import com.healassist.app.ui.SessionFlow
 import com.healassist.app.ui.auth.LoginActivity
 import com.healassist.app.ui.chat.ChatScreen
@@ -78,8 +80,6 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
     val isSelfDirected = remember {
         patientPreferences.mode() == TrainingMode.SELF_DIRECTED
     }
-    val dateSelectionEnabled = !onlyCurrentDate
-
     // Состояние меню-бургера
     var menuExpanded by remember { mutableStateOf(false) }
 
@@ -94,6 +94,7 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
             if (event == Lifecycle.Event.ON_RESUME) {
                 AppLogger.log("CALENDAR", "ON_RESUME triggered, refreshing data")
                 vm.refresh()
+                vm.refreshDateRestriction()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -124,6 +125,7 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
         ProgramsScreen(onBack = {
             showPrograms = false
             vm.refresh()
+            vm.refreshDateRestriction()
         })
         return
     }
@@ -220,7 +222,6 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
             ) {
                 IconButton(
                     onClick = { vm.selectDate(selectedDate.minusWeeks(1)) },
-                    enabled = dateSelectionEnabled,
                 ) { Icon(Icons.Default.ChevronLeft, "Предыдущая неделя") }
 
                 Text(
@@ -231,7 +232,6 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
                 )
                 IconButton(
                     onClick = { vm.selectDate(selectedDate.plusWeeks(1)) },
-                    enabled = dateSelectionEnabled,
                 ) { Icon(Icons.Default.ChevronRight, "Следующая неделя") }
             }
 
@@ -239,7 +239,6 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
             DaysStrip(
                 days = weekDays,
                 selectedDate = selectedDate,
-                dateSelectionEnabled = dateSelectionEnabled,
                 onDateClick = { vm.selectDate(it) },
             )
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -274,15 +273,24 @@ fun CalendarScreen(vm: CalendarViewModel = viewModel()) {
                                 title = title,
                                 exercises = exercises,
                                 onStart = { pendingIds, allIds ->
-                                    SessionFlow.open(
-                                        context = context,
-                                        exerciseId = pendingIds.first(),
-                                        pendingIds = pendingIds,
-                                        complexIds = allIds,
-                                        isFirst = pendingIds.contains("ex1"),
-                                        complexType = complexType,
-                                        date = selectedDate,
-                                    )
+                                    val blockedDate = blockedSessionDate(onlyCurrentDate, selectedDate)
+                                    if (blockedDate != null) {
+                                        Toast.makeText(
+                                            context,
+                                            sessionLaunchMessage(blockedDate),
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    } else {
+                                        SessionFlow.open(
+                                            context = context,
+                                            exerciseId = pendingIds.first(),
+                                            pendingIds = pendingIds,
+                                            complexIds = allIds,
+                                            isFirst = pendingIds.contains("ex1"),
+                                            complexType = complexType,
+                                            date = selectedDate,
+                                        )
+                                    }
                                 }
                             )
                         }
@@ -307,10 +315,11 @@ private fun ComplexCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = !isAllDone) {
-                val allIds = exercises.map { it.exerciseId }
+                val allIds = exercises.map { it.exerciseId }.withMeasurementLast { it }
                 val pendingIds = exercises
                     .filter { it.status == ScheduledStatus.PLANNED }
                     .map { it.exerciseId }
+                    .withMeasurementLast { it }
                 if (pendingIds.isNotEmpty()) onStart(pendingIds, allIds)
             },
         colors = CardDefaults.cardColors(
@@ -359,7 +368,6 @@ private fun ComplexCard(
 private fun DaysStrip(
     days: List<LocalDate>,
     selectedDate: LocalDate,
-    dateSelectionEnabled: Boolean = true,
     onDateClick: (LocalDate) -> Unit
 ) {
     LazyRow(
@@ -373,7 +381,7 @@ private fun DaysStrip(
                 modifier = Modifier
                     .width(48.dp)
                     .clip(CircleShape)
-                    .clickable(enabled = dateSelectionEnabled) { onDateClick(date) }
+                    .clickable { onDateClick(date) }
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {

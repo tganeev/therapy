@@ -10,6 +10,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+fun blockedSessionDate(
+    onlyCurrentDate: Boolean,
+    selectedDate: LocalDate,
+    currentDate: LocalDate = LocalDate.now(),
+): LocalDate? = if (onlyCurrentDate && selectedDate != currentDate) selectedDate else null
+
+fun sessionLaunchMessage(date: LocalDate): String =
+    "Запуск комплекса будет возможен только " +
+        date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("ru")))
 
 class CalendarViewModel(app: Application) : AndroidViewModel(app) {
     private val db = PoseCounterDatabase.get(app)

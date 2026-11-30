@@ -69,6 +69,52 @@ class AssignedProgramMapperTest {
     }
 
     @Test
+    fun keepsMeasurementExerciseLastWhenAssignmentOrderIsReversed() {
+        val overview = gson.fromJson(
+            """
+            {
+              "program": {
+                "assignment": {
+                  "id": "assignment-3",
+                  "title": "Реабилитация после инсульта",
+                  "period_weeks": 5,
+                  "starts_on": "2026-11-26",
+                  "settings": {
+                    "duration_days": 30,
+                    "complexes": {
+                      "morning": {
+                        "enabled": true,
+                        "exercises": [
+                          {"exercise_id": "ex7", "sets": 1, "reps": 1, "rest_seconds": 0,
+                           "difficulty": "MEDIUM", "use_custom_thresholds": false},
+                          {"exercise_id": "ex1", "sets": 4, "reps": 7, "rest_seconds": 15,
+                           "difficulty": "HARD", "use_custom_thresholds": false}
+                        ]
+                      },
+                      "day": {"enabled": false, "exercises": []},
+                      "evening": {"enabled": false, "exercises": []}
+                    }
+                  }
+                },
+                "templates": [],
+                "planned_sessions": []
+              }
+            }
+            """.trimIndent(),
+            PatientOverviewResponse::class.java,
+        )
+
+        val assigned = AssignedProgramMapper.map(overview)!!
+
+        assertEquals(listOf("ex1", "ex7"), assigned.template.exerciseIds)
+        assertEquals(listOf("ex1", "ex7"), assigned.template.complexes[0].exerciseIds)
+        assertEquals(
+            listOf("ex1", "ex7"),
+            assigned.settings.exercises.map { it.exerciseId },
+        )
+    }
+
+    @Test
     fun fallsBackToLegacyExercises() {
         val overview = gson.fromJson(
             """

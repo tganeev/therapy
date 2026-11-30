@@ -10,7 +10,12 @@ from sqlalchemy.orm import Session as DbSession
 from app.models.planning import PlannedSession, ProgramAssignment
 from app.models.session import Session as SessionModel
 from app.models.user import User
-from app.rehab_program import SLOTS, STROKE_PROGRAM_TITLE, default_settings
+from app.rehab_program import (
+    MEASUREMENT_EXERCISE_ID,
+    SLOTS,
+    STROKE_PROGRAM_TITLE,
+    default_settings,
+)
 from app.schemas.patient import ProgramStatus
 from app.schemas.planning import (
     PilotAssignProgramIn,
@@ -31,11 +36,37 @@ def _default_settings() -> RehabProgramSettingsIn:
     return RehabProgramSettingsIn.model_validate(default_settings())
 
 
+def _measurement_last(
+    exercises: list[RehabExerciseSettingsIn],
+) -> list[RehabExerciseSettingsIn]:
+    return [
+        item for item in exercises if item.exercise_id != MEASUREMENT_EXERCISE_ID
+    ] + [
+        item for item in exercises if item.exercise_id == MEASUREMENT_EXERCISE_ID
+    ]
+
+
+def _ordered_settings(settings: RehabProgramSettingsIn) -> RehabProgramSettingsIn:
+    return settings.model_copy(
+        update={
+            "complexes": {
+                slot: complex_settings.model_copy(
+                    update={"exercises": _measurement_last(complex_settings.exercises)}
+                )
+                for slot, complex_settings in settings.complexes.items()
+            },
+            "exercises": (
+                _measurement_last(settings.exercises) if settings.exercises is not None else None
+            ),
+        }
+    )
+
+
 def build_assign_payload(
     payload: PilotAssignProgramIn,
     start_seq: int,
 ) -> ProgramAssignIn:
-    settings = payload.settings or _default_settings()
+    settings = _ordered_settings(payload.settings or _default_settings())
     active_slots = [
         (slot, time_of_day, title)
         for slot, time_of_day, title in _SLOTS

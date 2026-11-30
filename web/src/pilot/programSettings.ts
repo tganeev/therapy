@@ -120,6 +120,14 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+export function withMeasurementLast<T extends { exercise_id: string }>(exercises: T[]): T[] {
+  const measurement = exercises.filter((item) => item.exercise_id === MEASUREMENT_EXERCISE_ID);
+  return [
+    ...exercises.filter((item) => item.exercise_id !== MEASUREMENT_EXERCISE_ID),
+    ...measurement,
+  ];
+}
+
 export function defaultExercise(id: string): RehabExerciseSettings | undefined {
   const option = EXERCISE_OPTIONS.find((item) => item.id === id);
   if (!option) return undefined;
@@ -185,7 +193,7 @@ function normalizeExercises(value: unknown): RehabExerciseSettings[] {
         : clone(THRESHOLDS_BY_DIFFICULTY[difficulty]),
     });
   }
-  return result;
+  return withMeasurementLast(result);
 }
 
 export function normalizeSettings(value: unknown): RehabProgramSettings {

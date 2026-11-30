@@ -185,8 +185,10 @@ object AssignedProgramMapper {
             enabledComplexes.isNotEmpty() -> enabledComplexes.values
                 .flatMap { it.exercises }
                 .distinctBy { it.exerciseId }
+                .withMeasurementLast { it.exerciseId }
             !apiSettings?.exercises.isNullOrEmpty() -> apiSettings?.exercises.orEmpty()
                 .distinctBy { it.exerciseId }
+                .withMeasurementLast { it.exerciseId }
             else -> fallbackExercises(detail)
         }
         if (exercises.isEmpty()) return null
@@ -197,7 +199,7 @@ object AssignedProgramMapper {
                 ProgramComplex(
                     key = complexKeys[slot] ?: ComplexType.MORNING,
                     title = complexTitles[slot] ?: "Комплекс",
-                    exerciseIds = complex.exercises.map { it.exerciseId },
+                    exerciseIds = complex.exercises.map { it.exerciseId }.withMeasurementLast { it },
                 )
             }
         } else {
@@ -237,11 +239,14 @@ object AssignedProgramMapper {
             .flatMap { it.exercises }
             .sortedBy { it.orderInSession }
             .map { ExerciseSettingsDto(exerciseId = it.exerciseId) }
-        if (fromTemplates.isNotEmpty()) return fromTemplates.distinctBy { it.exerciseId }
+        if (fromTemplates.isNotEmpty()) {
+            return fromTemplates.distinctBy { it.exerciseId }.withMeasurementLast { it.exerciseId }
+        }
         return detail.plannedSessions
             .flatMap { it.exercises }
             .distinctBy { it.exerciseId }
             .map { ExerciseSettingsDto(exerciseId = it.exerciseId) }
+            .withMeasurementLast { it.exerciseId }
     }
 
     private fun toExerciseSettings(dto: ExerciseSettingsDto): ExerciseSettings {

@@ -12,6 +12,7 @@ import {
   SLOTS,
   THRESHOLDS_BY_DIFFICULTY,
   THRESHOLD_FIELDS,
+  withMeasurementLast,
 } from './programSettings';
 import type {
   RehabDifficulty,
@@ -148,7 +149,10 @@ export function ProgramEditor({
         ...settings.complexes,
         [slot]: {
           ...settings.complexes[slot],
-          exercises: [...settings.complexes[slot].exercises, template as RehabExerciseSettings],
+          exercises: withMeasurementLast([
+            ...settings.complexes[slot].exercises,
+            template as RehabExerciseSettings,
+          ]),
         },
       },
     });

@@ -199,7 +199,7 @@ private fun MeasurementScreen(
                         return@launch
                     }
 
-                    val next = pendingIds.drop(1)
+                    val next = pendingIds.filterNot(::isMeasurementExercise)
                     if (next.isEmpty()) {
                         Toast.makeText(context, "Все задания выполнены!", Toast.LENGTH_LONG).show()
                         activity.finish()
@@ -211,6 +211,7 @@ private fun MeasurementScreen(
                             isFirst = false,
                             complexType = complexType,
                             complexIds = complexIds,
+                            date = date,
                         )
                         activity.finish()
                     }
