@@ -72,3 +72,18 @@ interface ExerciseSessionDao {
     @Query("SELECT * FROM exercise_session WHERE patientId = :patientId ORDER BY startedAt DESC")
     suspend fun getAllForPatient(patientId: String): List<ExerciseSessionEntity>
 }
+
+@Dao
+interface PendingSessionUploadDao {
+    @Query("SELECT * FROM pending_session_upload WHERE patientId = :patientId ORDER BY createdAt ASC")
+    suspend fun getForPatient(patientId: String): List<PendingSessionUploadEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(item: PendingSessionUploadEntity)
+
+    @Query("DELETE FROM pending_session_upload WHERE id = :id")
+    suspend fun delete(id: String)
+
+    @Query("SELECT COUNT(*) FROM pending_session_upload WHERE patientId = :patientId")
+    suspend fun countForPatient(patientId: String): Int
+}

@@ -41,6 +41,7 @@ import com.healassist.app.data.ScheduledStatus
 import com.healassist.app.data.SessionSummaryUpload
 import com.healassist.app.data.SessionUpload
 import com.healassist.app.data.isMeasurementExercise
+import com.healassist.app.data.SessionUploadQueue
 import com.healassist.app.ui.SessionActivity
 import com.healassist.app.ui.SessionFlow
 import com.healassist.app.utils.AppLogger
@@ -153,7 +154,6 @@ fun MeasurementScreen(
                 isSaving = true
                 message = null
                 activity.lifecycleScope.launch {
-                    var uploadError: String? = null
                     val session = AuthSessionStore(context).current()
                     withContext(Dispatchers.IO) {
                         try {
@@ -208,18 +208,13 @@ fun MeasurementScreen(
                                 ApiClient.saveSession(session.token, upload)
                                 AppLogger.log("API", "Measurement saved: $id")
                             } catch (e: Exception) {
-                                uploadError = e.message
-                                AppLogger.log("API", "Measurement upload failed: ${e.message}")
+                                SessionUploadQueue.enqueue(context, session.patientId, upload)
+                                AppLogger.log("API", "Measurement upload queued: ${e.message}")
                             }
                         }
                     }
 
                     isSaving = false
-                    if (uploadError != null) {
-                        message = "Сохранено на устройстве, но не отправлено: $uploadError"
-                        return@launch
-                    }
-
                     onDone(pendingIds.filterNot(::isMeasurementExercise))
                 }
             }

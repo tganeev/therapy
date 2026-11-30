@@ -51,6 +51,7 @@ import com.healassist.app.data.isMeasurementExercise
 import com.healassist.app.data.ProgramSettings
 import com.healassist.app.data.ProgramSettingsStore
 import com.healassist.app.data.ScheduledStatus
+import com.healassist.app.data.SessionUploadQueue
 import com.healassist.app.ui.measurement.MeasurementScreen
 import com.healassist.app.utils.AppLogger
 import kotlinx.coroutines.Dispatchers
@@ -1085,7 +1086,15 @@ class SessionActivity : AppCompatActivity() {
                             "Session saved: ${upload.exerciseId}, duration=${upload.summary.durationMs}ms, slot=${upload.summary.slot}"
                         )
                     } catch (e: Exception) {
-                        AppLogger.log("API", "Session save failed: ${e.message}")
+                        SessionUploadQueue.enqueue(this@SessionActivity, authSession.patientId, upload)
+                        AppLogger.log("API", "Session save queued: ${e.message}")
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(
+                                this@SessionActivity,
+                                "Сохранено на устройстве, отправка будет повторена",
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
                     }
                 }
             }

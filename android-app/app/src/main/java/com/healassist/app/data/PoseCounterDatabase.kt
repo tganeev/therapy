@@ -15,8 +15,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ExerciseSessionEntity::class,
         AppLogEntity::class,
         ChatMessageEntity::class,
+        PendingSessionUploadEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class PoseCounterDatabase : RoomDatabase() {
@@ -26,6 +27,7 @@ abstract class PoseCounterDatabase : RoomDatabase() {
     abstract fun exerciseSessionDao(): ExerciseSessionDao
     abstract fun appLogDao(): AppLogDao
     abstract fun chatMessageDao(): ChatMessageDao
+    abstract fun pendingSessionUploadDao(): PendingSessionUploadDao
 
     companion object {
         @Volatile
@@ -54,6 +56,23 @@ abstract class PoseCounterDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `pending_session_upload` (" +
+                        "`id` TEXT NOT NULL, " +
+                        "`patientId` TEXT NOT NULL, " +
+                        "`payloadJson` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`id`))",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_pending_session_upload_patientId` " +
+                        "ON `pending_session_upload` (`patientId`)",
+                )
+            }
+        }
+
         fun get(context: Context): PoseCounterDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -61,7 +80,7 @@ abstract class PoseCounterDatabase : RoomDatabase() {
                     PoseCounterDatabase::class.java,
                     "heal_assist.db",
                 )
-                    .addMigrations(MIGRATION_3_4)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

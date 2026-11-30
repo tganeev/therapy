@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.healassist.app.data.*
+import com.healassist.app.data.SessionUploadQueue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,6 +49,10 @@ class CalendarViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshDateRestriction() {
         val session = sessionStore.current() ?: return
         viewModelScope.launch(Dispatchers.IO) {
+            try {
+                SessionUploadQueue.flush(getApplication(), session.token, session.patientId)
+            } catch (_: Exception) {
+            }
             try {
                 val overview = ApiClient.patientOverview(session.token)
                 patientPreferences.saveOnlyCurrentDate(overview.onlyCurrentDate)
