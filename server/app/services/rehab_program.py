@@ -4,7 +4,7 @@ from collections import defaultdict
 from datetime import date, datetime, time, timedelta
 from math import ceil
 from uuid import UUID
-
+from app.schemas.rehab import RehabExerciseSettingsIn, RehabProgramSettingsIn
 from sqlalchemy.orm import Session as DbSession
 
 from app.models.planning import PlannedSession, ProgramAssignment
