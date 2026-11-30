@@ -21,6 +21,10 @@ import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.mediapipe.framework.image.BitmapImageBuilder
@@ -47,6 +51,7 @@ import com.healassist.app.data.isMeasurementExercise
 import com.healassist.app.data.ProgramSettings
 import com.healassist.app.data.ProgramSettingsStore
 import com.healassist.app.data.ScheduledStatus
+import com.healassist.app.ui.measurement.MeasurementScreen
 import com.healassist.app.utils.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -92,6 +97,7 @@ class SessionActivity : AppCompatActivity() {
 
     private lateinit var viewFinder: PreviewView
     private lateinit var overlay: OverlayView
+    private lateinit var sessionContent: ComposeView
     private lateinit var targetText: TextView
     private lateinit var progressText: TextView
     private lateinit var statusText: TextView
@@ -99,6 +105,8 @@ class SessionActivity : AppCompatActivity() {
     private lateinit var restTimerText: TextView
     private lateinit var circleContainer: LinearLayout
     private val circleViews = mutableListOf<TextView>()
+    private var measurementPendingIds by mutableStateOf(listOf<String>())
+    private var measurementComplexIds by mutableStateOf(listOf<String>())
     private lateinit var sessionExerciseIds: List<String>
     private var sessionDate: LocalDate = LocalDate.now()
 
@@ -233,6 +241,7 @@ class SessionActivity : AppCompatActivity() {
 
         viewFinder = findViewById(R.id.sessionViewFinder)
         overlay = findViewById(R.id.sessionOverlay)
+        sessionContent = findViewById(R.id.sessionContent)
         targetText = findViewById(R.id.sessionTarget)
         progressText = findViewById(R.id.sessionProgress)
         statusText = findViewById(R.id.sessionStatus)
@@ -255,6 +264,18 @@ class SessionActivity : AppCompatActivity() {
         pendingIds = initialPendingIds
         isFirstExerciseInSession = initialIsFirst
         currentComplexType = initialComplexType
+        measurementPendingIds = pendingIds.toList()
+        measurementComplexIds = sessionExerciseIds
+
+        sessionContent.setContent {
+            MeasurementScreen(
+                pendingIds = measurementPendingIds,
+                complexType = currentComplexType,
+                complexIds = measurementComplexIds,
+                date = sessionDate,
+                onDone = { handleMeasurementDone(it) },
+            )
+        }
 
         AppLogger.log(
             "SESSION",
@@ -279,12 +300,7 @@ class SessionActivity : AppCompatActivity() {
             beginWallCalibration()
         }
 
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-            startCamera()
-        } else {
-            AppLogger.log("CAMERA", "Camera permission not granted, requesting")
-            requestPermission.launch(Manifest.permission.CAMERA)
-        }
+        applyExerciseMode()
     }
 
     private fun setupCircles() {
@@ -319,16 +335,16 @@ class SessionActivity : AppCompatActivity() {
         if (isMeasurementExercise(newExerciseId)) {
             val nextPending = (listOf(newExerciseId) + pendingIds.filter { it != newExerciseId })
                 .distinct()
-            SessionFlow.open(
-                context = this,
-                exerciseId = newExerciseId,
-                pendingIds = nextPending,
-                isFirst = false,
-                complexType = currentComplexType,
-                complexIds = sessionExerciseIds,
-                date = sessionDate,
-            )
-            finish()
+            pendingIds = nextPending.toMutableList()
+            measurementPendingIds = pendingIds.toList()
+            measurementComplexIds = sessionExerciseIds
+            currentExerciseId = newExerciseId
+            isResting = false
+            restTimerText.visibility = View.GONE
+            statusText.text = "Ожидание..."
+            updateCircles()
+            updateUi()
+            applyExerciseMode()
             return
         }
         currentExerciseId = newExerciseId
@@ -342,6 +358,7 @@ class SessionActivity : AppCompatActivity() {
         statusText.text = "Ожидание..."
         updateCircles()
         updateUi()
+        applyExerciseMode()
         TtsManager.speak(exerciseAnnouncement())
         if (currentExerciseId == EXERCISE_WALL_ID) {
             beginWallCalibration()
@@ -380,6 +397,57 @@ class SessionActivity : AppCompatActivity() {
         1 -> "первое"; 2 -> "второе"; 3 -> "третье"; 4 -> "четвёртое"
         5 -> "пятое"; 6 -> "шестое"; 7 -> "седьмое"; 8 -> "восьмое"
         9 -> "девятое"; 10 -> "десятое"; else -> "$n-е"
+    }
+
+    private fun applyExerciseMode() {
+        val isMeasurement = isMeasurementExercise(currentExerciseId)
+        viewFinder.visibility = if (isMeasurement) View.GONE else View.VISIBLE
+        overlay.visibility = if (isMeasurement) View.GONE else View.VISIBLE
+        sessionContent.visibility = if (isMeasurement) View.VISIBLE else View.GONE
+        restTimerText.visibility = if (isMeasurement) View.GONE else restTimerText.visibility
+        targetText.visibility = if (isMeasurement) View.GONE else View.VISIBLE
+        progressText.visibility = if (isMeasurement) View.GONE else View.VISIBLE
+        statusText.visibility = if (isMeasurement) View.GONE else View.VISIBLE
+
+        if (isMeasurement) {
+            cameraProvider?.unbindAll()
+            cameraProvider = null
+            measurementPendingIds = pendingIds.toList()
+            measurementComplexIds = sessionExerciseIds
+            TtsManager.stop()
+        } else if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+            == PackageManager.PERMISSION_GRANTED
+        ) {
+            if (cameraProvider == null) startCamera() else bindCamera()
+        } else {
+            requestPermission.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    private fun handleMeasurementDone(nextPending: List<String>) {
+        pendingIds = nextPending.toMutableList()
+        measurementPendingIds = pendingIds.toList()
+        if (pendingIds.isEmpty()) {
+            Toast.makeText(this, "Все задания выполнены!", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+        currentExerciseId = pendingIds.first()
+        currentSet = 1
+        repsInSet = 0
+        exerciseStartedAtMs = SystemClock.elapsedRealtime()
+        resetSequenceState()
+        resetGestureState()
+        isResting = false
+        restTimerText.visibility = View.GONE
+        statusText.text = "Ожидание..."
+        updateCircles()
+        updateUi()
+        applyExerciseMode()
+        if (!isMeasurementExercise(currentExerciseId)) {
+            TtsManager.speak(exerciseAnnouncement())
+            if (currentExerciseId == EXERCISE_WALL_ID) beginWallCalibration()
+        }
     }
 
     private fun startCamera() {
@@ -1027,21 +1095,16 @@ class SessionActivity : AppCompatActivity() {
             delay(2500L)
 
             pendingIds.remove(currentExerciseId)
+            measurementPendingIds = pendingIds.toList()
             if (pendingIds.isNotEmpty() && isMeasurementExercise(pendingIds.first())) {
-                val nextExerciseId = pendingIds.first()
-                AppLogger.log("SESSION", "Next task is measurement: $nextExerciseId")
-                TtsManager.speak("Измерьте давление и пульс.")
-                delay(1000L)
-                SessionFlow.open(
-                    context = this@SessionActivity,
-                    exerciseId = nextExerciseId,
-                    pendingIds = pendingIds,
-                    isFirst = false,
-                    complexType = currentComplexType,
-                    complexIds = sessionExerciseIds,
-                    date = sessionDate,
-                )
-                finish()
+                currentExerciseId = pendingIds.first()
+                isProcessingTransition = false
+                isResting = false
+                restTimerText.visibility = View.GONE
+                statusText.text = "Ожидание..."
+                updateCircles()
+                updateUi()
+                applyExerciseMode()
                 return@launch
             }
             if (pendingIds.isNotEmpty()) {
@@ -1054,6 +1117,7 @@ class SessionActivity : AppCompatActivity() {
                 AppLogger.log("SESSION", "Next exercise: $currentExerciseId, pending=$pendingIds")
                 updateCircles()
                 updateUi()
+                applyExerciseMode()
                 TtsManager.speak(exerciseAnnouncement())
                 if (currentExerciseId == EXERCISE_WALL_ID) {
                     beginWallCalibration()

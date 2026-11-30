@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -12,11 +13,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -81,12 +84,29 @@ class MeasurementActivity : ComponentActivity() {
 
         setContent {
             MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
+                androidx.compose.material3.Surface(modifier = Modifier.fillMaxSize()) {
                     MeasurementScreen(
                         pendingIds = pendingIds.toList(),
                         complexType = complexType,
                         complexIds = complexIds.toList(),
                         date = sessionDate,
+                        onDone = { next ->
+                            if (next.isEmpty()) {
+                                Toast.makeText(this, "Все задания выполнены!", Toast.LENGTH_LONG).show()
+                                finish()
+                            } else {
+                                SessionFlow.open(
+                                    context = this,
+                                    exerciseId = next.first(),
+                                    pendingIds = next,
+                                    isFirst = false,
+                                    complexType = complexType,
+                                    complexIds = complexIds.toList(),
+                                    date = sessionDate,
+                                )
+                                finish()
+                            }
+                        },
                     )
                 }
             }
@@ -95,11 +115,12 @@ class MeasurementActivity : ComponentActivity() {
 }
 
 @Composable
-private fun MeasurementScreen(
+fun MeasurementScreen(
     pendingIds: List<String>,
     complexType: String,
     complexIds: List<String>,
     date: LocalDate,
+    onDone: (List<String>) -> Unit,
 ) {
     val context = LocalContext.current
     val activity = context as ComponentActivity
@@ -199,29 +220,18 @@ private fun MeasurementScreen(
                         return@launch
                     }
 
-                    val next = pendingIds.filterNot(::isMeasurementExercise)
-                    if (next.isEmpty()) {
-                        Toast.makeText(context, "Все задания выполнены!", Toast.LENGTH_LONG).show()
-                        activity.finish()
-                    } else {
-                        SessionFlow.open(
-                            context = context,
-                            exerciseId = next.first(),
-                            pendingIds = next,
-                            isFirst = false,
-                            complexType = complexType,
-                            complexIds = complexIds,
-                            date = date,
-                        )
-                        activity.finish()
-                    }
+                    onDone(pendingIds.filterNot(::isMeasurementExercise))
                 }
             }
         }
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -239,9 +249,7 @@ private fun MeasurementScreen(
             label = { Text("Давление сверху (систолическое)") },
             singleLine = true,
             enabled = !isSaving,
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-            ),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(12.dp))
@@ -251,9 +259,7 @@ private fun MeasurementScreen(
             label = { Text("Давление снизу (диастолическое)") },
             singleLine = true,
             enabled = !isSaving,
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-            ),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(12.dp))
@@ -263,9 +269,7 @@ private fun MeasurementScreen(
             label = { Text("Пульс") },
             singleLine = true,
             enabled = !isSaving,
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-            ),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(12.dp))
