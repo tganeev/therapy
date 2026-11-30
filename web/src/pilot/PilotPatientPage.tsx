@@ -4,7 +4,7 @@ import { ErrorBox, Loading } from '../components/ui';
 import { useAsync } from '../lib/useAsync';
 import { formatDuration, formatRuDate } from './duration';
 import { formatPercent } from '../lib/format';
-import { completionPercent, SLOTS } from './programSettings';
+import { completionPercent, normalizeSettings, SLOTS } from './programSettings';
 import { PilotHistoryChart } from './PilotHistoryChart';
 import type { ChartMetric } from './chartData';
 import { usePilotApi } from './usePilotApi';
@@ -50,8 +50,18 @@ export function PilotPatientPage() {
 
   const patientQuery = useAsync(() => api.patient(id), [api, id]);
   const programStart = patientQuery.data?.program?.assigned_at;
+  const programEnd = useMemo(() => {
+    const program = patientQuery.data?.program;
+    if (!program?.assigned_at) return today;
+    const settings = normalizeSettings(program.settings);
+    const end = new Date(`${program.assigned_at}T12:00:00`);
+    end.setDate(end.getDate() + Math.max(1, settings.duration_days) - 1);
+    const endIso = isoDay(end);
+    return endIso > today ? endIso : today;
+  }, [patientQuery.data?.program, today]);
   const from = programStart && programStart < today ? programStart : daysBeforeIso(30);
-  const sessionsQuery = useAsync(() => api.sessions(id, from, today), [api, id, from, today]);
+  const to = programEnd;
+  const sessionsQuery = useAsync(() => api.sessions(id, from, to), [api, id, from, to]);
 
   const allSessions = useMemo(
     () =>
@@ -65,7 +75,7 @@ export function PilotPatientPage() {
     [sessionsQuery.data],
   );
   const historySessions = useMemo(
-    () => allSessions.filter((session) => session.date <= today),
+    () => allSessions.filter((session) => session.status === 'COMPLETED' || session.date <= today),
     [allSessions, today],
   );
 
@@ -153,8 +163,8 @@ export function PilotPatientPage() {
         {sessionsQuery.error && <ErrorBox message={sessionsQuery.error} />}
         {!sessionsQuery.loading && !sessionsQuery.error && historySessions.length === 0 && (
           <div className="empty-state">
-            <div className="empty-title">Пациент еще не приступал к выполнению программы</div>
-            <div className="empty-hint">После первого занятия здесь появятся время, давление, пульс и процент выполнения.</div>
+            <div className="empty-title">Нет данных о выполнении</div>
+            <div className="empty-hint">Здесь появятся выполненные комплексы, включая будущие даты при разрешенной настройке.</div>
           </div>
         )}
         {historySessions.length > 0 && (
